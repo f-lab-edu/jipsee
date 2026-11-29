@@ -36,7 +36,6 @@ public class DealGroupRefreshRepository {
             """;
 
     private static final List<String> REBUILD_STATEMENTS = List.of(
-            "set session innodb_ft_enable_stopword = off",
             "drop table if exists deal_group_new",
             "drop table if exists deal_group_old",
             "create table deal_group_new like deal_group",
@@ -46,12 +45,18 @@ public class DealGroupRefreshRepository {
 
     private final JdbcTemplate jdbcTemplate;
 
-    /** 한 Connection에서 순서대로 실행. 세션 변수와 create table like가 같은 세션이어야 함 */
+    /** 한 Connection에서 순서대로 실행. stopword 해제와 create table like는 같은 세션이어야 하며 종료 시 기본값으로 복원 */
     public void rebuild() {
         jdbcTemplate.execute((ConnectionCallback<Void>) connection -> {
             try (Statement statement = connection.createStatement()) {
-                for (String sql : REBUILD_STATEMENTS) {
-                    statement.execute(sql);
+                statement.execute("set session innodb_ft_enable_stopword = off");
+
+                try {
+                    for (String sql : REBUILD_STATEMENTS) {
+                        statement.execute(sql);
+                    }
+                } finally {
+                    statement.execute("set session innodb_ft_enable_stopword = default");
                 }
             }
 
