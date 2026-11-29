@@ -14,7 +14,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * 검색어를 단어로 나누고 종류별로 분류해 SearchCondition 생성
- * - 지번, 시군구, 법정동, 이름 순서로 처음 맞는 종류로 분류
+ * - 지번, 정확 일치 시군구, 정확 일치 법정동, 접두 일치 시군구, 접두 일치 법정동, 이름 순서로 처음 맞는 종류로 분류
  */
 @Component
 @RequiredArgsConstructor
@@ -39,7 +39,10 @@ public class SearchKeywordParser {
         for (String word : splitWords(keyword)) {
             if (LOT_WORD.matcher(word).matches()) {
                 lotWords.add(word);
-            } else if (!addSigungu(word, sigunguCodeSets) && !addLegalDong(word, legalDongLists)) {
+            } else if (!addSigungu(regionService.sigunguCodesByName(word), sigunguCodeSets)
+                    && !addLegalDong(regionService.legalDongsByName(word), legalDongLists)
+                    && !addSigungu(regionService.sigunguCodesByPrefix(word), sigunguCodeSets)
+                    && !addLegalDong(regionService.legalDongsByPrefix(word), legalDongLists)) {
                 nameWords.add(word);
 
                 if (word.length() >= FULLTEXT_MIN_LENGTH) {
@@ -51,10 +54,8 @@ public class SearchKeywordParser {
         return new SearchCondition(lotWords, toRegionFilter(sigunguCodeSets, legalDongLists), fulltextWords, nameWords);
     }
 
-    /** 시군구 이름이면 코드 집합을 추가하고 true 반환 */
-    private boolean addSigungu(String word, List<Set<String>> sigunguCodeSets) {
-        List<String> sigunguCodes = regionService.sigunguCodesByName(word);
-
+    /** 시군구 코드가 있으면 코드 집합을 추가하고 true 반환 */
+    private boolean addSigungu(List<String> sigunguCodes, List<Set<String>> sigunguCodeSets) {
         if (sigunguCodes.isEmpty()) {
             return false;
         }
@@ -64,10 +65,8 @@ public class SearchKeywordParser {
         return true;
     }
 
-    /** 법정동 이름이면 법정동 목록을 추가하고 true 반환 */
-    private boolean addLegalDong(String word, List<List<LegalDong>> legalDongLists) {
-        List<LegalDong> legalDongs = regionService.legalDongsByName(word);
-
+    /** 법정동이 있으면 법정동 목록을 추가하고 true 반환 */
+    private boolean addLegalDong(List<LegalDong> legalDongs, List<List<LegalDong>> legalDongLists) {
         if (legalDongs.isEmpty()) {
             return false;
         }
