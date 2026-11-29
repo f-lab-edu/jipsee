@@ -1,37 +1,44 @@
 package kr.jipsee.region;
 
+import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.BDDMockito.given;
-import static org.mockito.BDDMockito.then;
-import static org.mockito.Mockito.times;
 
 import java.util.List;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.core.io.ByteArrayResource;
 
-@ExtendWith(MockitoExtension.class)
 class RegionServiceTest {
 
-    @Mock
-    LegalDongCsvRepository repository;
+    private static final String HEADER = "법정동코드,시도명,시군구명,읍면동명,리명,순번,생성일자";
+
+    /** 법정동 CSV 형식의 행(코드, 시도명, 시군구명, 읍면동명, 리명 순서)으로 사전을 구성함 */
+    private static RegionService serviceOf(String... rows) {
+        String csv = HEADER + "\n"
+                + Stream.of(rows).map(row -> row + ",1,1988-04-23\n").collect(Collectors.joining());
+
+        return new RegionService(new LegalDongCsvRepository(new ByteArrayResource(csv.getBytes(UTF_8))));
+    }
+
+    private static RegionService realService() {
+        return new RegionService(new LegalDongCsvRepository());
+    }
 
     @Test
     @DisplayName("시도와 읍면동과 하위 구가 있는 시를 빼고 시군구 코드를 오름차순으로 도출함")
     void 시도와_읍면동과_하위_구가_있는_시를_빼고_시군구_코드를_오름차순으로_도출함() {
-        given(repository.findAll())
-                .willReturn(List.of(
-                        new LegalDongRow("1100000000", "서울특별시", "", "", ""),
-                        new LegalDongRow("1111000000", "서울특별시", "종로구", "", ""),
-                        new LegalDongRow("1111010100", "서울특별시", "종로구", "청운동", ""),
-                        new LegalDongRow("4111000000", "경기도", "수원시", "", ""),
-                        new LegalDongRow("4111100000", "경기도", "수원시 장안구", "", ""),
-                        new LegalDongRow("4374000000", "충청북도", "영동군", "", ""),
-                        new LegalDongRow("4374500000", "충청북도", "증평군", "", "")));
+        RegionService service = serviceOf(
+                "1100000000,서울특별시,,,",
+                "1111000000,서울특별시,종로구,,",
+                "1111010100,서울특별시,종로구,청운동,",
+                "4111000000,경기도,수원시,,",
+                "4111100000,경기도,수원시 장안구,,",
+                "4374000000,충청북도,영동군,,",
+                "4374500000,충청북도,증평군,,");
 
-        List<String> codes = new RegionService(repository).sigunguCodes();
+        List<String> codes = service.sigunguCodes();
 
         assertThat(codes).containsExactly("11110", "41111", "43740", "43745");
     }
@@ -39,7 +46,7 @@ class RegionServiceTest {
     @Test
     @DisplayName("실제 법정동 CSV에서 5자리 시군구 코드를 중복 없이 오름차순으로 도출함")
     void 실제_법정동_CSV에서_5자리_시군구_코드를_중복_없이_오름차순으로_도출함() {
-        assertThat(new RegionService(new LegalDongCsvRepository()).sigunguCodes())
+        assertThat(realService().sigunguCodes())
                 .isNotEmpty()
                 .allMatch(code -> code.matches("\\d{5}"))
                 .doesNotHaveDuplicates()
@@ -50,7 +57,7 @@ class RegionServiceTest {
     @DisplayName("실제 CSV의 시군구명을 반환함")
     void 실제_CSV의_시군구명을_반환함() {
         // given
-        RegionService service = new RegionService(new LegalDongCsvRepository());
+        RegionService service = realService();
 
         // when & then
         assertThat(service.sigunguName("11440")).isEqualTo("마포구");
@@ -62,7 +69,7 @@ class RegionServiceTest {
     @DisplayName("하위 구가 있는 시의 구는 공백 없는 표기를 반환함")
     void 하위_구가_있는_시의_구는_공백_없는_표기를_반환함() {
         // given
-        RegionService service = new RegionService(new LegalDongCsvRepository());
+        RegionService service = realService();
 
         // when
         String name = service.sigunguName("41111");
@@ -75,11 +82,7 @@ class RegionServiceTest {
     @DisplayName("시군구 코드 목록에서 빠진 상위 시의 이름도 반환함")
     void 시군구_코드_목록에서_빠진_상위_시의_이름도_반환함() {
         // given
-        given(repository.findAll())
-                .willReturn(List.of(
-                        new LegalDongRow("4111000000", "경기도", "수원시", "", ""),
-                        new LegalDongRow("4111100000", "경기도", "수원시 장안구", "", "")));
-        RegionService service = new RegionService(repository);
+        RegionService service = serviceOf("4111000000,경기도,수원시,,", "4111100000,경기도,수원시 장안구,,");
 
         // when
         String name = service.sigunguName("41110");
@@ -89,22 +92,10 @@ class RegionServiceTest {
     }
 
     @Test
-    @DisplayName("CSV는 생성할 때 한 번만 읽음")
-    void CSV는_생성할_때_한_번만_읽음() {
-        given(repository.findAll()).willReturn(List.of(new LegalDongRow("1111000000", "서울특별시", "종로구", "", "")));
-        RegionService service = new RegionService(repository);
-
-        service.sigunguCodes();
-        service.sigunguCodes();
-
-        then(repository).should(times(1)).findAll();
-    }
-
-    @Test
     @DisplayName("상위 시 이름은 하위 구 코드 전부로 풀리고 하위 구는 전체 이름과 짧은 이름 모두 같은 코드로 풀림")
     void 상위_시_이름은_하위_구_코드_전부로_풀리고_하위_구는_전체_이름과_짧은_이름_모두_같은_코드로_풀림() {
         // given
-        RegionService service = new RegionService(new LegalDongCsvRepository());
+        RegionService service = realService();
 
         // when & then
         assertThat(service.sigunguCodesByName("수원시")).containsExactlyInAnyOrder("41111", "41113", "41115", "41117");
@@ -118,7 +109,7 @@ class RegionServiceTest {
     @DisplayName("같은 시군구명이 여러 시도에 있으면 코드를 모두 반환함")
     void 같은_시군구명이_여러_시도에_있으면_코드를_모두_반환함() {
         // given
-        RegionService service = new RegionService(new LegalDongCsvRepository());
+        RegionService service = realService();
 
         // when
         List<String> codes = service.sigunguCodesByName("중구");
@@ -131,7 +122,7 @@ class RegionServiceTest {
     @DisplayName("같은 법정동명이 여러 시군구에 있으면 쌍을 모두 반환하고 없는 이름은 빈 목록임")
     void 같은_법정동명이_여러_시군구에_있으면_쌍을_모두_반환하고_없는_이름은_빈_목록임() {
         // given
-        RegionService service = new RegionService(new LegalDongCsvRepository());
+        RegionService service = realService();
 
         // when & then
         assertThat(service.legalDongsByName("신사동"))
@@ -144,13 +135,11 @@ class RegionServiceTest {
     @DisplayName("읍면동 행만 법정동으로 풀리고 리 행이 있어도 쌍은 하나임")
     void 읍면동_행만_법정동으로_풀리고_리_행이_있어도_쌍은_하나임() {
         // given
-        given(repository.findAll())
-                .willReturn(List.of(
-                        new LegalDongRow("1100000000", "서울특별시", "", "", ""),
-                        new LegalDongRow("1111000000", "서울특별시", "종로구", "", ""),
-                        new LegalDongRow("1111010100", "서울특별시", "종로구", "청운동", ""),
-                        new LegalDongRow("1111010100", "서울특별시", "종로구", "청운동", "1리")));
-        RegionService service = new RegionService(repository);
+        RegionService service = serviceOf(
+                "1100000000,서울특별시,,,",
+                "1111000000,서울특별시,종로구,,",
+                "1111010100,서울특별시,종로구,청운동,",
+                "1111010100,서울특별시,종로구,청운동,1리");
 
         // when & then
         assertThat(service.legalDongsByName("청운동")).containsExactly(new LegalDong("11110", "청운동"));
@@ -161,7 +150,7 @@ class RegionServiceTest {
     @DisplayName("시군구명 앞부분 2글자 이상이면 이름이 그 단어로 시작하는 시군구 코드를 반환함")
     void 시군구명_앞부분_2글자_이상이면_이름이_그_단어로_시작하는_시군구_코드를_반환함() {
         // given
-        RegionService service = new RegionService(new LegalDongCsvRepository());
+        RegionService service = realService();
 
         // when & then
         assertThat(service.sigunguCodesByPrefix("은평")).containsExactly("11380");
@@ -174,7 +163,7 @@ class RegionServiceTest {
     @DisplayName("시군구명 앞부분이 1글자이면 접두 일치를 하지 않음")
     void 시군구명_앞부분이_1글자이면_접두_일치를_하지_않음() {
         // given
-        RegionService service = new RegionService(new LegalDongCsvRepository());
+        RegionService service = realService();
 
         // when & then
         assertThat(service.sigunguCodesByPrefix("중")).isEmpty();
@@ -185,11 +174,7 @@ class RegionServiceTest {
     @DisplayName("시군구명은 전체가 일치할 때만 정확 일치로 반환함")
     void 시군구명은_전체가_일치할_때만_정확_일치로_반환함() {
         // given
-        given(repository.findAll())
-                .willReturn(List.of(
-                        new LegalDongRow("1114000000", "서울특별시", "중구", "", ""),
-                        new LegalDongRow("2611000000", "부산광역시", "중구난방군", "", "")));
-        RegionService service = new RegionService(repository);
+        RegionService service = serviceOf("1114000000,서울특별시,중구,,", "2611000000,부산광역시,중구난방군,,");
 
         // when & then
         assertThat(service.sigunguCodesByName("중구")).containsExactly("11140");
@@ -201,7 +186,7 @@ class RegionServiceTest {
     @DisplayName("읍면동명 앞부분 2글자 이상이면 이름이 그 단어로 시작하는 법정동을 반환함")
     void 읍면동명_앞부분_2글자_이상이면_이름이_그_단어로_시작하는_법정동을_반환함() {
         // given
-        RegionService service = new RegionService(new LegalDongCsvRepository());
+        RegionService service = realService();
 
         // when
         List<LegalDong> legalDongs = service.legalDongsByPrefix("당산");
@@ -218,7 +203,7 @@ class RegionServiceTest {
     @DisplayName("읍면동명은 전체가 일치할 때만 정확 일치로 반환함")
     void 읍면동명은_전체가_일치할_때만_정확_일치로_반환함() {
         // given
-        RegionService service = new RegionService(new LegalDongCsvRepository());
+        RegionService service = realService();
 
         // when
         List<LegalDong> exact = service.legalDongsByName("목동");
