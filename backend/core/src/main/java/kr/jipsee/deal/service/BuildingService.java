@@ -67,7 +67,7 @@ public class BuildingService {
                 .orElseThrow(() -> new IllegalStateException("collect_status에 RENT_DEAL 행이 없습니다."))
                 .loadedAt();
         YearMonth baseMonth = YearMonth.from(loadedAt);
-        LocalDate from = baseMonth.minusMonths(period - 1).atDay(1);
+        LocalDate from = baseMonth.minusMonths(period - 1L).atDay(1);
         LocalDate to = baseMonth.atEndOfMonth();
 
         long offset = (long) page * PAGE_SIZE;
