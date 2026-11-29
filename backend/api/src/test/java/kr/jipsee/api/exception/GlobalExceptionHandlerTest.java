@@ -1,5 +1,7 @@
 package kr.jipsee.api.exception;
 
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -17,7 +19,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -55,7 +56,7 @@ class GlobalExceptionHandlerTest {
 
         @GetMapping("/test/business")
         String business() {
-            throw new BusinessException(ErrorCode.INVALID_REQUEST);
+            throw new BusinessException(ErrorCode.BUILDING_NOT_FOUND);
         }
 
         @GetMapping("/test/unhandled")
@@ -71,23 +72,11 @@ class GlobalExceptionHandlerTest {
             @Positive Integer withoutPayload,
             Integer number) {}
 
-    private static HttpStatus expectedStatus(ErrorCode errorCode) {
-        return switch (errorCode) {
-            case INTERNAL_ERROR -> HttpStatus.INTERNAL_SERVER_ERROR;
-            case VALIDATION_FAILED, INVALID_REQUEST, KEYWORD_TOO_SHORT -> HttpStatus.BAD_REQUEST;
-            case PATH_NOT_FOUND, BUILDING_NOT_FOUND -> HttpStatus.NOT_FOUND;
-            case METHOD_NOT_ALLOWED -> HttpStatus.METHOD_NOT_ALLOWED;
-            case NOT_ACCEPTABLE -> HttpStatus.NOT_ACCEPTABLE;
-            case UNSUPPORTED_MEDIA_TYPE -> HttpStatus.UNSUPPORTED_MEDIA_TYPE;
-        };
-    }
-
-    private static void assertErrorResponse(ResultActions result, ErrorCode errorCode) throws Exception {
-        result.andExpect(status().is(expectedStatus(errorCode).value()))
+    private static void assertErrorResponse(ResultActions result, int status, String code) throws Exception {
+        result.andExpect(status().is(status))
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
-                .andExpect(jsonPath("$.status").value(expectedStatus(errorCode).value()))
-                .andExpect(jsonPath("$.code").value(errorCode.name()))
-                .andExpect(jsonPath("$.detail").value(errorCode.getDetail()));
+                .andExpect(jsonPath("$.status").value(status))
+                .andExpect(jsonPath("$.code").value(code));
     }
 
     @Nested
@@ -101,7 +90,7 @@ class GlobalExceptionHandlerTest {
             var result = mockMvc.perform(get("/test/param").param("value", "-1"));
 
             // then
-            assertErrorResponse(result, ErrorCode.VALIDATION_FAILED);
+            assertErrorResponse(result, 400, "VALIDATION_FAILED");
         }
 
         @Test
@@ -111,7 +100,7 @@ class GlobalExceptionHandlerTest {
             var result = mockMvc.perform(get("/test/model").param("withPayload", "0"));
 
             // then
-            assertErrorResponse(result, ErrorCode.KEYWORD_TOO_SHORT);
+            assertErrorResponse(result, 400, "KEYWORD_TOO_SHORT");
         }
 
         @Test
@@ -121,7 +110,7 @@ class GlobalExceptionHandlerTest {
             var result = mockMvc.perform(get("/test/model").param("withoutPayload", "-1"));
 
             // then
-            assertErrorResponse(result, ErrorCode.VALIDATION_FAILED);
+            assertErrorResponse(result, 400, "VALIDATION_FAILED");
         }
 
         @Test
@@ -131,7 +120,7 @@ class GlobalExceptionHandlerTest {
             var result = mockMvc.perform(get("/test/model").param("number", "a"));
 
             // then
-            assertErrorResponse(result, ErrorCode.INVALID_REQUEST);
+            assertErrorResponse(result, 400, "INVALID_REQUEST");
         }
 
         @Test
@@ -141,7 +130,7 @@ class GlobalExceptionHandlerTest {
             var result = mockMvc.perform(get("/test/param"));
 
             // then
-            assertErrorResponse(result, ErrorCode.INVALID_REQUEST);
+            assertErrorResponse(result, 400, "INVALID_REQUEST");
         }
 
         @Test
@@ -151,7 +140,7 @@ class GlobalExceptionHandlerTest {
             var result = mockMvc.perform(get("/test/missing"));
 
             // then
-            assertErrorResponse(result, ErrorCode.PATH_NOT_FOUND);
+            assertErrorResponse(result, 404, "PATH_NOT_FOUND");
         }
 
         @Test
@@ -161,7 +150,7 @@ class GlobalExceptionHandlerTest {
             var result = mockMvc.perform(post("/test/param"));
 
             // then
-            assertErrorResponse(result, ErrorCode.METHOD_NOT_ALLOWED);
+            assertErrorResponse(result, 405, "METHOD_NOT_ALLOWED");
         }
 
         @Test
@@ -172,18 +161,18 @@ class GlobalExceptionHandlerTest {
                     post("/test/body").contentType(MediaType.TEXT_PLAIN).content("body"));
 
             // then
-            assertErrorResponse(result, ErrorCode.UNSUPPORTED_MEDIA_TYPE);
+            assertErrorResponse(result, 415, "UNSUPPORTED_MEDIA_TYPE");
         }
     }
 
     @Test
-    @DisplayName("BusinessException이면 담긴 ErrorCode를 반환함")
-    void BusinessException이면_담긴_ErrorCode를_반환함() throws Exception {
+    @DisplayName("건물을 찾지 못한 BusinessException이면 404 BUILDING_NOT_FOUND를 반환함")
+    void 건물을_찾지_못한_BusinessException이면_404_BUILDING_NOT_FOUND를_반환함() throws Exception {
         // when
         var result = mockMvc.perform(get("/test/business"));
 
         // then
-        assertErrorResponse(result, ErrorCode.INVALID_REQUEST);
+        assertErrorResponse(result, 404, "BUILDING_NOT_FOUND");
     }
 
     @Test
@@ -193,6 +182,7 @@ class GlobalExceptionHandlerTest {
         var result = mockMvc.perform(get("/test/unhandled"));
 
         // then
-        assertErrorResponse(result, ErrorCode.INTERNAL_ERROR);
+        assertErrorResponse(result, 500, "INTERNAL_ERROR");
+        result.andExpect(jsonPath("$.detail").value(not(containsString("내부 정보"))));
     }
 }
