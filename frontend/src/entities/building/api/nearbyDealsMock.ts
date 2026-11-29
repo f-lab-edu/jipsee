@@ -236,6 +236,23 @@ const wolseDeals: NearbyDeal[] = [
 	},
 ];
 
+// 더 보기 확인용 거래. 전세 45건은 20건씩 3페이지, 월세 21건은 2페이지
+function createPagingDeals(
+	type: NearbyDeal["type"],
+	length: number,
+): NearbyDeal[] {
+	return Array.from({ length }, (_, index) => ({
+		id: index + 1,
+		type,
+		buildingName: `망원마을 ${index + 1}차`,
+		month: { year: 2026, month: (index % 12) + 1 },
+		contract: index % 3 === 0 ? "renewal" : "new",
+		exclusiveArea: 30 + (index % 15),
+		amount: type === "jeonse" ? 20000 + index * 100 : 1000 + index * 10,
+		monthlyRent: type === "jeonse" ? null : 40 + index,
+	}));
+}
+
 export const nearbyDealsMock: Partial<
 	Record<string, { jeonse: NearbyDeal[]; wolse: NearbyDeal[] }>
 > = {
@@ -243,4 +260,8 @@ export const nearbyDealsMock: Partial<
 	"11440-망원동-12-5": { jeonse: [], wolse: [] },
 	"11440-망원동-16-2": { jeonse: [], wolse: [] },
 	"11440-망원동-17-4": { jeonse: jeonseDeals, wolse: wolseDeals },
+	"11440-망원동-30-1": {
+		jeonse: createPagingDeals("jeonse", 45),
+		wolse: createPagingDeals("wolse", 21),
+	},
 };

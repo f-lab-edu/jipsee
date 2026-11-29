@@ -7,7 +7,7 @@ import { nearbyDealsSectionStyles } from "@/pages/building/config/nearbyDealsSec
 import { toNearbyNoticeTitle } from "@/pages/building/lib/toNearbyNoticeTitle";
 import AreaFixedRow from "@/pages/building/ui/AreaFixedRow";
 import ConfirmedDateNotice from "@/pages/building/ui/ConfirmedDateNotice";
-import NearbyDealList from "@/pages/building/ui/NearbyDealList";
+import NearbyDealListMore from "@/pages/building/ui/NearbyDealListMore";
 import NearbyDealsNotice from "@/pages/building/ui/NearbyDealsNotice";
 import NearbyDealsSummary from "@/pages/building/ui/NearbyDealsSummary";
 import type { YearMonth } from "@/shared/lib/dates/yearMonth";
@@ -27,7 +27,8 @@ interface NearbyDealsSectionProps {
  *
  * - 제목 아래에 필터 출력
  * - 필터 상자 마지막 줄에 면적 고정 줄 출력
- * - 필터 아래에 건수 줄, 조건 확장 안내, 주변 거래 목록, 확정일자 안내 순서로 출력
+ * - 필터 아래에 건수 줄, 조건 확장 안내, 주변 거래 목록과 더 보기, 확정일자 안내 순서로 출력
+ * - 기간이나 유형이 바뀌면 목록을 처음 20건부터 다시 시작
  * - 조건 확장 안내는 건수가 기준보다 적을 때만 출력
  * - 건수는 조건에 맞는 전체 건수(totalCount)를 사용
  * - 건수가 0이어도 건수 줄과 확정일자 안내는 출력하고 목록만 출력하지 않음
@@ -71,7 +72,14 @@ export default function NearbyDealsSection({
 				baseMonth={rentDealBaseMonth}
 			/>
 			{noticeTitle && <NearbyDealsNotice layout={layout} title={noticeTitle} />}
-			<NearbyDealList layout={layout} deals={result.deals} />
+			<NearbyDealListMore
+				key={`${buildingId}-${condition.period}-${condition.type}`}
+				layout={layout}
+				buildingId={buildingId}
+				condition={condition}
+				deals={result.deals}
+				hasNext={result.hasNext}
+			/>
 			<ConfirmedDateNotice layout={layout} />
 		</VStack>
 	);

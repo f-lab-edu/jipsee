@@ -1,5 +1,11 @@
-import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import {
+	fireEvent,
+	render,
+	screen,
+	waitFor,
+	within,
+} from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { NearbyDeal } from "@/entities/building/model/nearbyDeal";
 import type { NearbyDealsResult } from "@/entities/building/model/nearbyDealsResult";
 import NearbyDealsSection from "@/pages/building/ui/NearbyDealsSection";
@@ -127,5 +133,71 @@ describe("NearbyDealsSection", () => {
 		expect(screen.getAllByRole("note")).toHaveLength(2);
 		expect(screen.getByText("조건에 맞는 거래가 없어요")).toBeTruthy();
 		expect(screen.queryByRole("list")).toBeNull();
+	});
+
+	describe("더 보기", () => {
+		afterEach(() => {
+			vi.unstubAllGlobals();
+		});
+
+		it("hasNext가 true이면 더 보기 버튼을 출력함", () => {
+			renderSection("mobile", {
+				deals: threeDeals,
+				hasNext: true,
+				totalCount: 35,
+			});
+
+			expect(screen.getByRole("button", { name: "더 보기" })).toBeTruthy();
+		});
+
+		it("hasNext가 false이면 더 보기 버튼을 출력하지 않음", () => {
+			renderSection("mobile", {
+				deals: threeDeals,
+				hasNext: false,
+				totalCount: 3,
+			});
+
+			expect(screen.queryByRole("button", { name: "더 보기" })).toBeNull();
+		});
+
+		it("더 보기를 누르면 다음 페이지를 목록 끝에 붙이고 마지막 페이지이면 버튼을 지움", async () => {
+			const fetchMock = vi.fn().mockResolvedValue(
+				Response.json({
+					deals: [{ ...jeonse, id: 4 }],
+					hasNext: false,
+					totalCount: 4,
+				}),
+			);
+			vi.stubGlobal("fetch", fetchMock);
+			renderSection("mobile", {
+				deals: threeDeals,
+				hasNext: true,
+				totalCount: 4,
+			});
+
+			fireEvent.click(screen.getByRole("button", { name: "더 보기" }));
+
+			await waitFor(() =>
+				expect(screen.getAllByRole("listitem")).toHaveLength(4),
+			);
+			expect(fetchMock).toHaveBeenCalledWith(
+				`/api/buildings/${encodeURIComponent("11440-망원동-12-3")}/nearby-deals?period=12&type=jeonse&page=1`,
+			);
+			expect(screen.queryByRole("button", { name: "더 보기" })).toBeNull();
+		});
+
+		it("불러오기가 실패하면 오류 문구와 다시 시도 버튼을 출력함", async () => {
+			vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("network")));
+			renderSection("mobile", {
+				deals: threeDeals,
+				hasNext: true,
+				totalCount: 4,
+			});
+
+			fireEvent.click(screen.getByRole("button", { name: "더 보기" }));
+
+			expect(await screen.findByRole("alert")).toBeTruthy();
+			expect(screen.getAllByRole("listitem")).toHaveLength(3);
+		});
 	});
 });

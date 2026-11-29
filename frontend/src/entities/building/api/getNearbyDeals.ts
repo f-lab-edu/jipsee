@@ -1,19 +1,18 @@
-import { fetchNearbyDeals } from "@/entities/building/api/fetchNearbyDeals";
-import { nearbyDealsMock } from "@/entities/building/api/nearbyDealsMock";
+import { getNearbyDealsPage } from "@/entities/building/api/getNearbyDealsPage";
 import type { NearbyDealsCondition } from "@/entities/building/model/nearbyDealsCondition";
 import type { NearbyDealsResult } from "@/entities/building/model/nearbyDealsResult";
-import { hasApiUrl } from "@/shared/api/hasApiUrl";
 
-const PAGE_SIZE = 20;
+const EMPTY_RESULT: NearbyDealsResult = {
+	deals: [],
+	hasNext: false,
+	totalCount: 0,
+};
 
 /**
  * 건물 > 같은 법정동 주변 전월세 거래 조회
  *
- * - API_URL이 있으면 백엔드를 조회하고 응답 오류와 호출 실패는 거래 없음 반환
- * - API_URL이 없으면 목업이 조회를 대신함
- * - 목업은 조건의 유형에 맞는 거래 중 page번째 20건과 다음 페이지 유무, 전체 건수 반환
- * - 목업에 없는 건물이면 거래 없음 반환
- * - 기간은 목업이 사용하지 않음
+ * - 한 페이지 조회가 성공하면 그대로 반환
+ * - 조회가 실패하면 거래 없음 반환해 건물 상세 화면은 그대로 보여 줌
  *
  * @param page 0부터 시작하는 페이지 번호
  */
@@ -22,16 +21,9 @@ export async function getNearbyDeals(
 	condition: NearbyDealsCondition,
 	page = 0,
 ): Promise<NearbyDealsResult> {
-	if (hasApiUrl()) {
-		return fetchNearbyDeals(buildingId, condition, page);
+	try {
+		return await getNearbyDealsPage(buildingId, condition, page);
+	} catch {
+		return EMPTY_RESULT;
 	}
-
-	const deals = nearbyDealsMock[buildingId]?.[condition.type] ?? [];
-	const start = page * PAGE_SIZE;
-
-	return {
-		deals: deals.slice(start, start + PAGE_SIZE),
-		hasNext: deals.length > start + PAGE_SIZE,
-		totalCount: deals.length,
-	};
 }
