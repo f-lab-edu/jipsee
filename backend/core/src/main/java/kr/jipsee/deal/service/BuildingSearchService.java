@@ -49,7 +49,7 @@ public class BuildingSearchService {
         }
 
         LocalDate windowStart =
-                baseMonth().minusMonths(JEONSE_WINDOW_MONTHS - 1).atDay(1);
+                baseMonth().minusMonths(JEONSE_WINDOW_MONTHS - 1L).atDay(1);
         List<DealGroupSummary> buildings = rows.stream()
                 .limit(PAGE_SIZE)
                 .map(row -> toSummary(row, windowStart))
