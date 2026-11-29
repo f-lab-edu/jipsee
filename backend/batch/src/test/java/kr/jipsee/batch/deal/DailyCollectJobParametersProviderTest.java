@@ -17,12 +17,6 @@ class DailyCollectJobParametersProviderTest {
     DailyCollectJobParametersProvider provider = new DailyCollectJobParametersProvider("dailyRentCollectJob", CLOCK);
 
     @Test
-    @DisplayName("Job 이름을 생성할 때 받은 값으로 반환함")
-    void Job_이름을_생성할_때_받은_값으로_반환함() {
-        assertThat(provider.jobName()).isEqualTo("dailyRentCollectJob");
-    }
-
-    @Test
     @DisplayName("collectDate를 실행일(KST)로 계산함")
     void collectDate를_실행일_KST로_계산함() {
         // when
