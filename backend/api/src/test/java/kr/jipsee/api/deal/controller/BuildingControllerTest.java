@@ -274,7 +274,7 @@ class BuildingControllerTest {
         }
 
         @ParameterizedTest
-        @ValueSource(strings = {"6"})
+        @ValueSource(strings = {"6", "12", "24"})
         @DisplayName("period 6, 12, 24는 통과함")
         void period_6_12_24는_통과함(String period) throws Exception {
             // given
