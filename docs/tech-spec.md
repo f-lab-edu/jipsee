@@ -14,7 +14,7 @@ Oct 18, 2026 / @윤상준
 | 데이터 접근      | 배치가 공공데이터를 적재하는 테이블(`rent_deal`, `sale_deal`, `deal_group`, `collect_status`)은 읽기와 쓰기 모두 JdbcTemplate 사용. 적재 테이블은 `id`가 `auto_increment`라 JPA에서는 insert 배치가 꺼지고, 교체 단위 삭제와 삽입을 SQL로 바로 쓰는 편이 단순하기 때문 |
 | 수집 작업        | Spring Batch 6 + spring-boot-starter-batch-jdbc                                                                                                                        |
 | 스케줄 실행      | Jenkins가 Job마다 컨테이너를 실행함(`BatchJobRunner`가 Job 하나를 실행하고 종료 코드를 반환함)                                                                                                                                                            |
-| 중복 실행 방지   | 일일 Job은 수집 날짜를, 초기 적재 Job은 끝 월을 Job 파라미터로 넘김. 같은 파라미터의 Job이 완료됐거나 실행 중이면 Spring Batch가 실행을 거부하고, 실패한 Job은 같은 파라미터로 다시 시작함 (blue/green 전환 중 컨테이너 2개가 함께 실행되는 경우 대비) |
+| 중복 실행 방지   | 일일 Job은 수집 날짜를, 초기 적재 Job은 끝 월을 Job 파라미터로 넘김. 같은 파라미터의 Job이 완료됐거나 실행 중이면 Spring Batch가 실행을 거부하고, 실패한 Job은 같은 파라미터로 다시 시작함 |
 | 동시 연결        | Spring MVC + 가상 스레드                                                                                                                                               |
 
 ### 데이터베이스
@@ -45,7 +45,7 @@ Oct 18, 2026 / @윤상준
 | 로그          | 앱 로그 파일(`/var/log/jipsee/app/jipsee.log`, 하루 단위, 7일 보관)            |
 | 로그 수집     | fluent-bit, Loki. fluent-bit이 앱 로그를 Loki로 전송하고 Loki가 유일한 로그 저장소로 90일 보관함 |
 | 모니터링      | Prometheus, Grafana. 앱 메트릭을 노출하고, 배치 대시보드는 Jenkins Prometheus 플러그인 메트릭을 사용하며, 배치 실패 알림은 Jenkinsfile이 보내는 웹훅임 |
-| 배포          | blue/green (nginx upstream을 전환함)                                           |
+| 배포          | GitHub Actions가 ghcr에 올린 이미지를 서버에서 받아 앱 컨테이너를 교체함. 헬스 체크가 `UP`이 아니면 이전 태그로 되돌림 |
 | 백업          | mysqldump로 매일 1회 백업해 Oracle Object Storage에 저장하고 최근 7개만 보관함 |
 
 ## 2. 데이터
