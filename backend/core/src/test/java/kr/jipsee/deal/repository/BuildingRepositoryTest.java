@@ -428,10 +428,11 @@ class BuildingRepositoryTest {
 
         private static final LocalDate FROM = LocalDate.of(2025, 12, 1);
         private static final LocalDate TO = LocalDate.of(2026, 11, 30);
+        private static final int LIMIT = 20;
         private static final AreaRange RANGE = new AreaRange(new BigDecimal("20.0000"), new BigDecimal("60.0000"));
 
         private List<NearbyDealRow> list(boolean jeonse, long offset) {
-            return buildingRepository.findNearbyDeals(KEY, FROM, TO, RANGE, jeonse, offset);
+            return buildingRepository.findNearbyDeals(KEY, FROM, TO, RANGE, jeonse, LIMIT, offset);
         }
 
         private long count(boolean jeonse) {
@@ -553,8 +554,8 @@ class BuildingRepositoryTest {
         }
 
         @Test
-        @DisplayName("한 페이지는 20건이고 offset만큼 건너뜀")
-        void 한_페이지는_20건이고_offset만큼_건너뜀() {
+        @DisplayName("limit만큼 조회하고 offset만큼 건너뜀")
+        void limit만큼_조회하고_offset만큼_건너뜀() {
             // given
             for (long id = 1; id <= 25; id++) {
                 rent(id, KEY, SEP_15, "59.99", 0);

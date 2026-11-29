@@ -119,9 +119,9 @@ public class BuildingRepository {
         return Optional.ofNullable(range);
     }
 
-    /** 같은 법정동의 전월세 거래를 최신순으로 한 페이지(20건) 조회. range는 기준 건물 면적의 최솟값 - 10㎡부터 최댓값 + 10㎡까지 */
+    /** 같은 법정동의 전월세 거래를 최신순으로 limit건씩 offset부터 조회. range는 기준 건물 면적의 최솟값 - 10㎡부터 최댓값 + 10㎡까지 */
     public List<NearbyDealRow> findNearbyDeals(
-            BuildingKey key, LocalDate from, LocalDate to, AreaRange range, boolean jeonse, long offset) {
+            BuildingKey key, LocalDate from, LocalDate to, AreaRange range, boolean jeonse, int limit, long offset) {
         String sql = """
             select id, deal_date, exclusive_area, house_name, sigungu_code, legal_dong_name, lot_number,
                    case when monthly_rent = 0 then 'jeonse' else 'wolse' end as type,
@@ -129,7 +129,7 @@ public class BuildingRepository {
                    deposit as amount, nullif(monthly_rent, 0) as monthly_rent
             """ + NEARBY_CONDITION + """
             order by deal_date desc, id desc
-            limit 20 offset ?
+            limit ? offset ?
             """;
 
         return jdbcTemplate.query(
@@ -142,6 +142,7 @@ public class BuildingRepository {
                 range.min(),
                 range.max(),
                 jeonse,
+                limit,
                 offset);
     }
 

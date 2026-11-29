@@ -71,9 +71,10 @@ public class BuildingService {
         LocalDate to = baseMonth.atEndOfMonth();
 
         long offset = (long) page * PAGE_SIZE;
-        List<NearbyDealItem> deals = buildingRepository.findNearbyDeals(key, from, to, range, jeonse, offset).stream()
-                .map(this::toItem)
-                .toList();
+        List<NearbyDealItem> deals =
+                buildingRepository.findNearbyDeals(key, from, to, range, jeonse, PAGE_SIZE, offset).stream()
+                        .map(this::toItem)
+                        .toList();
         long totalCount = buildingRepository.countNearbyDeals(key, from, to, range, jeonse);
 
         return new NearbyDeals(deals, offset + deals.size() < totalCount, totalCount);

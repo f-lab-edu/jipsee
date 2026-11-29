@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
@@ -152,7 +153,7 @@ class BuildingServiceTest {
         }
 
         private void givenNearby(List<NearbyDealRow> rows, long totalCount) {
-            given(buildingRepository.findNearbyDeals(any(), any(), any(), any(), anyBoolean(), anyLong()))
+            given(buildingRepository.findNearbyDeals(any(), any(), any(), any(), anyBoolean(), anyInt(), anyLong()))
                     .willReturn(rows);
             given(buildingRepository.countNearbyDeals(any(), any(), any(), any(), anyBoolean()))
                     .willReturn(totalCount);
@@ -195,7 +196,7 @@ class BuildingServiceTest {
             then(collectStatusRepository).shouldHaveNoInteractions();
             then(buildingRepository)
                     .should(never())
-                    .findNearbyDeals(any(), any(), any(), any(), anyBoolean(), anyLong());
+                    .findNearbyDeals(any(), any(), any(), any(), anyBoolean(), anyInt(), anyLong());
         }
 
         @ParameterizedTest
@@ -210,7 +211,7 @@ class BuildingServiceTest {
             buildingService.findNearbyDeals(KEY, period, true, 0);
 
             // then
-            then(buildingRepository).should().findNearbyDeals(KEY, from, to, range, true, 0L);
+            then(buildingRepository).should().findNearbyDeals(KEY, from, to, range, true, 20, 0L);
             then(buildingRepository).should().countNearbyDeals(KEY, from, to, range, true);
         }
 
@@ -226,7 +227,7 @@ class BuildingServiceTest {
             buildingService.findNearbyDeals(KEY, period, true, 0);
 
             // then
-            then(buildingRepository).should().findNearbyDeals(KEY, from, to, range, true, 0L);
+            then(buildingRepository).should().findNearbyDeals(KEY, from, to, range, true, 20, 0L);
         }
 
         @ParameterizedTest
@@ -240,7 +241,9 @@ class BuildingServiceTest {
             buildingService.findNearbyDeals(KEY, 12, jeonse, 0);
 
             // then
-            then(buildingRepository).should().findNearbyDeals(eq(KEY), any(), any(), any(), eq(jeonse), anyLong());
+            then(buildingRepository)
+                    .should()
+                    .findNearbyDeals(eq(KEY), any(), any(), any(), eq(jeonse), eq(20), anyLong());
             then(buildingRepository).should().countNearbyDeals(eq(KEY), any(), any(), any(), eq(jeonse));
         }
 
@@ -272,7 +275,9 @@ class BuildingServiceTest {
             buildingService.findNearbyDeals(KEY, 12, true, 107374183);
 
             // then
-            then(buildingRepository).should().findNearbyDeals(eq(KEY), any(), any(), any(), eq(true), eq(2147483660L));
+            then(buildingRepository)
+                    .should()
+                    .findNearbyDeals(eq(KEY), any(), any(), any(), eq(true), eq(20), eq(2147483660L));
         }
 
         @Test
@@ -290,7 +295,7 @@ class BuildingServiceTest {
             assertThat(thrown).isInstanceOf(IllegalStateException.class);
             then(buildingRepository)
                     .should(never())
-                    .findNearbyDeals(any(), any(), any(), any(), anyBoolean(), anyLong());
+                    .findNearbyDeals(any(), any(), any(), any(), anyBoolean(), anyInt(), anyLong());
             then(buildingRepository).should(never()).countNearbyDeals(any(), any(), any(), any(), anyBoolean());
         }
 
