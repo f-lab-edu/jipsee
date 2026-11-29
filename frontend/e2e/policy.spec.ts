@@ -59,8 +59,6 @@ const DOCUMENTS = [
 
 const DRAFT_NOTICE =
 	"이 문서는 임시로 작성한 초안입니다. 정식 문서가 게시되기 전까지 내용이 바뀔 수 있습니다.";
-const DATA_SOURCES_DRAFT_NOTICE =
-	"임시로 적은 안내예요. 정식 안내가 나오면 내용이 바뀔 수 있어요";
 
 // 카드 두 장의 데이터명, 제공 기관, 원본 링크는 고정 값 설정(dataSourceInfos)에서, 기준 월은 목업 기준 월에서 가져옴. 문구가 본문 문서 3.2절 표와 같은지는 단위 테스트(dataSourceInfos.test.ts)가 확인함
 const BASE_MONTHS = new Map(
@@ -395,23 +393,6 @@ for (const { label, viewport, layout } of SCREENS) {
 					}
 				});
 
-				test(`${caseId("P4", 4)} ${label} 임시 초안 안내가 한계 안내 위에 보임`, async ({
-					page,
-				}) => {
-					await gotoAndSettle(page, DATA_SOURCES.path);
-					const notice = page.locator(
-						`[data-area="data-sources-draft-notice-${layout}"]`,
-					);
-					await expect(notice).toHaveText(DATA_SOURCES_DRAFT_NOTICE);
-					const noticeBox = await notice.boundingBox();
-					const limitBox = await page
-						.locator(`[data-area="data-sources-notice-${layout}"]`)
-						.boundingBox();
-					expect(
-						(noticeBox?.y ?? 0) + (noticeBox?.height ?? 0),
-					).toBeLessThanOrEqual(limitBox?.y ?? 0);
-				});
-
 				test(`${caseId("P4", 5)} ${label} 카드마다 원본 링크가 새 탭 속성과 본문 문서의 주소로 걸림`, async ({
 					page,
 				}) => {
@@ -472,45 +453,38 @@ for (const { label, viewport, layout } of SCREENS) {
 			test(`${caseId("P6", 1)} ${label} ${theme} 임시 초안 안내가 브랜드 테두리 상자이고 정보 아이콘이 있음`, async ({
 				page,
 			}) => {
-				for (const { path, area } of [
-					{ path: TERMS.path, area: "policy" },
-					{ path: DATA_SOURCES.path, area: "data-sources" },
-				].filter(({ path }) => !isHiddenPolicyPath(path))) {
-					await gotoAndSettle(page, path);
-					const notice = draftNotice(page, area);
-					const style = await readStyle(notice, [
-						"border-top-width",
-						"border-top-color",
-						"border-top-left-radius",
-						"padding-top",
-						"padding-left",
-						"background-color",
-					]);
-					expect(style["border-top-width"]).toBe("1px");
-					expect(
-						sameColor(style["border-top-color"], policyTokens.borderBrandSolid),
-					).toBe(true);
-					expect(style["border-top-left-radius"]).toBe("12px");
-					expect(style["padding-top"]).toBe("12px");
-					expect(style["padding-left"]).toBe("16px");
-					expect(
-						sameColor(
-							style["background-color"],
-							policyTokens.bgInformativeWeak,
-						),
-					).toBe(true);
-					const icon = await readBox(notice.locator("svg"));
-					expect([icon.width, icon.height]).toEqual([20, 20]);
-					const text = await readStyle(notice.locator("p"), [
-						"font-size",
-						"line-height",
-						"font-weight",
-						"color",
-					]);
-					expect([text["font-size"], text["line-height"]]).toEqual(size.notice);
-					expect(text["font-weight"]).toBe("500");
-					expect(sameColor(text.color, token.fgNeutral)).toBe(true);
-				}
+				test.skip(PHASE2_OFF, PHASE1_POLICY_SKIP_REASON);
+				await gotoAndSettle(page, TERMS.path);
+				const notice = draftNotice(page, "policy");
+				const style = await readStyle(notice, [
+					"border-top-width",
+					"border-top-color",
+					"border-top-left-radius",
+					"padding-top",
+					"padding-left",
+					"background-color",
+				]);
+				expect(style["border-top-width"]).toBe("1px");
+				expect(
+					sameColor(style["border-top-color"], policyTokens.borderBrandSolid),
+				).toBe(true);
+				expect(style["border-top-left-radius"]).toBe("12px");
+				expect(style["padding-top"]).toBe("12px");
+				expect(style["padding-left"]).toBe("16px");
+				expect(
+					sameColor(style["background-color"], policyTokens.bgInformativeWeak),
+				).toBe(true);
+				const icon = await readBox(notice.locator("svg"));
+				expect([icon.width, icon.height]).toEqual([20, 20]);
+				const text = await readStyle(notice.locator("p"), [
+					"font-size",
+					"line-height",
+					"font-weight",
+					"color",
+				]);
+				expect([text["font-size"], text["line-height"]]).toEqual(size.notice);
+				expect(text["font-weight"]).toBe("500");
+				expect(sameColor(text.color, token.fgNeutral)).toBe(true);
 			});
 
 			if (theme === "light") {
@@ -529,6 +503,7 @@ for (const { label, viewport, layout } of SCREENS) {
 						]);
 						expect([style["font-size"], style["line-height"]]).toEqual(size.h1);
 						expect(style["font-weight"]).toBe("700");
+						if (path === DATA_SOURCES.path) continue;
 						const headingBox = await readBox(heading);
 						const noticeBox = await readBox(
 							page.locator(`[data-area$="-draft-notice-${layout}"]`),

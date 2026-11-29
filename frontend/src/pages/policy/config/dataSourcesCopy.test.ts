@@ -17,10 +17,4 @@ describe("dataSourcesCopy", () => {
 		);
 		expect(href).toBe("https://www.realtyprice.kr");
 	});
-
-	it("임시 초안 안내 문구가 정해진 문장임", () => {
-		expect(dataSourcesCopy.draftNotice).toBe(
-			"임시로 적은 안내예요. 정식 안내가 나오면 내용이 바뀔 수 있어요",
-		);
-	});
 });
