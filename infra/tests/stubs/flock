@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# 가짜 flock, macOS에는 flock이 없어서 항상 잠금 성공
+exit 0

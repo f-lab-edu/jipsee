@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# 가짜 curl, 서비스에 지금 떠 있는 태그가 STUB_UNHEALTHY_TAGS에 있으면 실패
+state=${STUB_STATE:?}
+echo "curl $*" >>"$state/calls.log"
+
+url=${!#}
+case "$url" in
+*:8082/*) service=app ;;
+*:8100/*) service=web ;;
+*) exit 6 ;;
+esac
+
+tag=$(cat "$state/running.$service" 2>/dev/null) || exit 7
+for t in ${STUB_UNHEALTHY_TAGS:-}; do
+  [[ "$t" == "$tag" ]] && exit 22
+done
+
+case "$service" in
+app) echo '{"status":"UP"}' ;;
+web) echo 'User-agent: *' ;;
+esac
