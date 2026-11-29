@@ -308,6 +308,28 @@ class SearchKeywordParserTest {
         }
 
         @Test
+        @DisplayName("접두 일치 법정동 단어와 정확 일치 법정동 단어가 겹치면 겹치는 쌍만 남음")
+        void 접두_일치_법정동_단어와_정확_일치_법정동_단어가_겹치면_겹치는_쌍만_남음() {
+            // when
+            SearchCondition condition = realParser.parse("당산 당산동1가");
+
+            // then
+            assertThat(condition.region()).isEqualTo(RegionFilter.legalDong(List.of(new LegalDong("11560", "당산동1가"))));
+            assertThat(condition.searchable()).isTrue();
+        }
+
+        @Test
+        @DisplayName("겹치는 쌍이 없는 법정동 단어끼리는 NONE이고 검색할 수 없음")
+        void 겹치는_쌍이_없는_법정동_단어끼리는_NONE이고_검색할_수_없음() {
+            // when
+            SearchCondition condition = realParser.parse("망원동 서교동");
+
+            // then
+            assertThat(condition.region()).isEqualTo(RegionFilter.none());
+            assertThat(condition.searchable()).isFalse();
+        }
+
+        @Test
         @DisplayName("강동구는 정확 일치하는 시군구 조건이 됨")
         void 강동구는_정확_일치하는_시군구_조건이_됨() {
             // when & then

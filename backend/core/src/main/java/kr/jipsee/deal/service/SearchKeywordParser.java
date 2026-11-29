@@ -123,21 +123,13 @@ public class SearchKeywordParser {
     /**
      * 지역 단어의 AND 조건 계산
      * - 시군구 단어가 여러 개이면 코드의 교집합
-     * - 법정동 단어가 여러 개이면 한 행이 두 법정동 이름을 가질 수 없으므로 NONE
+     * - 법정동 단어가 여러 개이면 법정동 쌍의 교집합이고 겹치는 쌍이 없을 때만 NONE
      * - 시군구와 법정동이 함께 있으면 법정동을 그 시군구 코드로 제한
      * - 합집합 단어는 (코드 또는 법정동 쌍) 조건이므로 다른 단어와 코드끼리, 법정동 쌍끼리, 코드와 법정동 쌍 교차로 AND
      */
     private RegionFilter toRegionFilter(List<RegionFilter> regionWords) {
         if (regionWords.isEmpty()) {
             return RegionFilter.absent();
-        }
-
-        long legalDongWordCount = regionWords.stream()
-                .filter(word -> word.status() == RegionFilter.Status.LEGAL_DONG)
-                .count();
-
-        if (legalDongWordCount > 1) {
-            return RegionFilter.none();
         }
 
         RegionFilter merged = regionWords.get(0);
