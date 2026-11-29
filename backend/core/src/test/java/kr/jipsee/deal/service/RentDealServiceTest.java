@@ -75,6 +75,21 @@ class RentDealServiceTest {
     }
 
     @Test
+    @DisplayName("값이 모두 같은 행도 중복으로 저장함")
+    void 값이_모두_같은_행도_중복으로_저장함() {
+        // given
+        RentDealRow same = row("11110", LocalDate.of(2026, 10, 1), "동숭동");
+
+        // when
+        service.replace("11110", OCTOBER, List.of(same, same));
+
+        // then
+        assertThat(service.countByMonth("11110", OCTOBER)).isEqualTo(2);
+        assertThat(jdbcTemplate.queryForList("select distinct legal_dong_name, deal_date from rent_deal"))
+                .hasSize(1);
+    }
+
+    @Test
     @DisplayName("교체는 다른 시군구와 다른 달의 행을 지우지 않음")
     void 교체는_다른_시군구와_다른_달의_행을_지우지_않음() {
         // given
