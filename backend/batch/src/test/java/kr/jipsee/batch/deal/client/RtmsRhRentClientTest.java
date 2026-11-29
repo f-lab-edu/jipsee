@@ -10,17 +10,19 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import kr.jipsee.batch.publicdata.PublicDataApiClient;
 import kr.jipsee.batch.publicdata.PublicDataApiException;
-import kr.jipsee.batch.publicdata.PublicDataItem;
 import kr.jipsee.batch.publicdata.PublicDataPage;
 import kr.jipsee.batch.publicdata.PublicDataProperties;
 import kr.jipsee.deal.dto.RentDealRow;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 class RtmsRhRentClientTest {
 
@@ -49,10 +51,6 @@ class RtmsRhRentClientTest {
 
     private void respondWith(String... items) {
         server.expect(request -> {}).andRespond(withSuccess(pageBody(items), MediaType.APPLICATION_JSON));
-    }
-
-    private static PublicDataItem item(String json) {
-        return PublicDataItem.of(JSON.readTree(json));
     }
 
     @Test
@@ -117,13 +115,13 @@ class RtmsRhRentClientTest {
     @DisplayName("숫자로 온 지번과 건물명, 콤마가 있는 월세도 행으로 바꿈")
     void 숫자로_온_지번과_건물명_콤마가_있는_월세도_행으로_바꿈() {
         // given
-        PublicDataItem numeric = item("""
+        respondWith("""
                 {"buildYear":1990,"contractTerm":" ","contractType":" ","dealDay":3,"dealMonth":10,"dealYear":2025,
                  "deposit":5000,"excluUseAr":64,"floor":-1,"jibun":130,"mhouseNm":12,"monthlyRent":"1,070",
                  "preDeposit":" ","preMonthlyRent":" ","sggCd":11110,"umdNm":"동숭동","useRRRight":" "}""");
 
         // when
-        RentDealRow row = RtmsRhRentClient.toRow(numeric);
+        RentDealRow row = client.fetch("11110", OCTOBER, 1).items().getFirst();
 
         // then
         assertThat(row.lotNumber()).isEqualTo("130");
@@ -138,16 +136,50 @@ class RtmsRhRentClientTest {
     @DisplayName("지번이 빈 값이면 지번을 null로 담음")
     void 지번이_빈_값이면_지번을_null로_담음() {
         // given
-        PublicDataItem blankLot = item("""
+        respondWith("""
                 {"dealDay":3,"dealMonth":10,"dealYear":2025,"deposit":5000,"excluUseAr":64,"jibun":" ",
                  "monthlyRent":0,"sggCd":11110,"umdNm":"동숭동"}""");
 
         // when
-        RentDealRow row = RtmsRhRentClient.toRow(blankLot);
+        RentDealRow row = client.fetch("11110", OCTOBER, 1).items().getFirst();
 
         // then
         assertThat(row.lotNumber()).isNull();
         assertThat(row.deposit()).isEqualTo(5000);
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {"umdNm", "excluUseAr", "deposit", "monthlyRent"})
+    @DisplayName("NOT NULL 컬럼에 해당하는 필드가 없으면 PublicDataApiException을 던짐")
+    void NOT_NULL_컬럼에_해당하는_필드가_없으면_PublicDataApiException을_던짐(String missingField) {
+        // given
+        String item = """
+                {"dealDay":3,"dealMonth":10,"dealYear":2025,"deposit":5000,"excluUseAr":64,"jibun":130,
+                 "monthlyRent":0,"sggCd":11110,"umdNm":"동숭동"}""";
+        ObjectNode node = (ObjectNode) JSON.readTree(item);
+        node.remove(missingField);
+        respondWith(node.toString());
+
+        // when
+        Throwable thrown = catchThrowable(() -> client.fetch("11110", OCTOBER, 1));
+
+        // then
+        assertThat(thrown).isInstanceOf(PublicDataApiException.class);
+    }
+
+    @Test
+    @DisplayName("정수로 읽을 수 없는 금액이면 PublicDataApiException을 던짐")
+    void 정수로_읽을_수_없는_금액이면_PublicDataApiException을_던짐() {
+        // given
+        respondWith("""
+                {"dealDay":3,"dealMonth":10,"dealYear":2025,"deposit":"abc","excluUseAr":64,"jibun":130,
+                 "monthlyRent":0,"sggCd":11110,"umdNm":"동숭동"}""");
+
+        // when
+        Throwable thrown = catchThrowable(() -> client.fetch("11110", OCTOBER, 1));
+
+        // then
+        assertThat(thrown).isInstanceOf(PublicDataApiException.class);
     }
 
     @Test
