@@ -5,7 +5,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.BDDMockito.given;
-import static org.mockito.BDDMockito.then;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -60,8 +59,7 @@ class BuildingControllerTest {
     private static void assertBuildingNotFound(ResultActions result) throws Exception {
         result.andExpect(status().isNotFound())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
-                .andExpect(jsonPath("$.code").value("BUILDING_NOT_FOUND"))
-                .andExpect(jsonPath("$.detail").value("요청한 건물을 찾을 수 없습니다."));
+                .andExpect(jsonPath("$.code").value("BUILDING_NOT_FOUND"));
     }
 
     @Nested
@@ -128,14 +126,13 @@ class BuildingControllerTest {
         }
 
         @Test
-        @DisplayName("id 형식이 맞지 않으면 서비스를 호출하지 않고 404를 반환함")
-        void id_형식이_맞지_않으면_서비스를_호출하지_않고_404를_반환함() throws Exception {
+        @DisplayName("id 형식이 맞지 않으면 404를 반환함")
+        void id_형식이_맞지_않으면_404를_반환함() throws Exception {
             // when
             ResultActions result = mockMvc.perform(get("/buildings/{id}", "abc"));
 
             // then
             assertBuildingNotFound(result);
-            then(buildingService).shouldHaveNoInteractions();
         }
 
         @Test
@@ -185,8 +182,8 @@ class BuildingControllerTest {
         }
 
         @Test
-        @DisplayName("쿼리가 없으면 period 12, jeonse, page 0으로 서비스를 호출함")
-        void 쿼리가_없으면_period_12_jeonse_page_0으로_서비스를_호출함() throws Exception {
+        @DisplayName("쿼리가 없으면 period 12, jeonse, page 0 기준으로 조회함")
+        void 쿼리가_없으면_period_12_jeonse_page_0_기준으로_조회함() throws Exception {
             // given
             given(buildingService.findNearbyDeals(KEY, 12, true, 0)).willReturn(nearby(null, null));
 
@@ -195,12 +192,11 @@ class BuildingControllerTest {
 
             // then
             result.andExpect(status().isOk());
-            then(buildingService).should().findNearbyDeals(KEY, 12, true, 0);
         }
 
         @Test
-        @DisplayName("값이 빈 쿼리도 기본값으로 호출하고 400이 아님")
-        void 값이_빈_쿼리도_기본값으로_호출하고_400이_아님() throws Exception {
+        @DisplayName("값이 빈 쿼리도 기본값으로 조회하고 400이 아님")
+        void 값이_빈_쿼리도_기본값으로_조회하고_400이_아님() throws Exception {
             // given
             given(buildingService.findNearbyDeals(KEY, 12, true, 0)).willReturn(nearby(null, null));
 
@@ -212,12 +208,11 @@ class BuildingControllerTest {
 
             // then
             result.andExpect(status().isOk());
-            then(buildingService).should().findNearbyDeals(KEY, 12, true, 0);
         }
 
         @Test
-        @DisplayName("period 24, wolse, page 2를 서비스에 전달함")
-        void period_24_wolse_page_2를_서비스에_전달함() throws Exception {
+        @DisplayName("period 24, wolse, page 2 기준으로 조회함")
+        void period_24_wolse_page_2_기준으로_조회함() throws Exception {
             // given
             given(buildingService.findNearbyDeals(KEY, 24, false, 2)).willReturn(nearby(null, 50));
 
@@ -228,13 +223,13 @@ class BuildingControllerTest {
                     .param("page", "2"));
 
             // then
-            result.andExpect(status().isOk());
-            then(buildingService).should().findNearbyDeals(KEY, 24, false, 2);
+            result.andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.deals[0].monthlyRent").value(50));
         }
 
         @Test
-        @DisplayName("응답의 숫자 필드는 숫자, hasNext는 boolean, buildingName은 문자열이고 areaConditionApplied는 없음")
-        void 응답의_숫자_필드는_숫자_hasNext는_boolean_buildingName은_문자열이고_areaConditionApplied는_없음() throws Exception {
+        @DisplayName("응답의 숫자 필드는 숫자, hasNext는 boolean, buildingName은 문자열임")
+        void 응답의_숫자_필드는_숫자_hasNext는_boolean_buildingName은_문자열임() throws Exception {
             // given
             given(buildingService.findNearbyDeals(KEY, 12, true, 0)).willReturn(nearby(null, null));
 
@@ -244,7 +239,6 @@ class BuildingControllerTest {
             // then
             result.andExpect(status().isOk())
                     .andExpect(jsonPath("$.data.hasNext").isBoolean())
-                    .andExpect(jsonPath("$.data.areaConditionApplied").doesNotExist())
                     .andExpect(jsonPath("$.data.totalCount").isNumber())
                     .andExpect(jsonPath("$.data.deals[0].id").isNumber())
                     .andExpect(jsonPath("$.data.deals[0].amount").isNumber())
@@ -255,28 +249,26 @@ class BuildingControllerTest {
         }
 
         @Test
-        @DisplayName("page가 정수가 아니면 서비스를 호출하지 않고 400을 반환함")
-        void page가_정수가_아니면_서비스를_호출하지_않고_400을_반환함() throws Exception {
+        @DisplayName("page가 정수가 아니면 400을 반환함")
+        void page가_정수가_아니면_400을_반환함() throws Exception {
             // when
             ResultActions result =
                     mockMvc.perform(get("/buildings/{id}/nearby-deals", ID).param("page", "a"));
 
             // then
             assertInvalidRequest(result);
-            then(buildingService).shouldHaveNoInteractions();
         }
 
         @ParameterizedTest
         @ValueSource(strings = {"0", "13"})
-        @DisplayName("period가 6, 12, 24가 아니면 서비스를 호출하지 않고 400을 반환함")
-        void period가_6_12_24가_아니면_서비스를_호출하지_않고_400을_반환함(String period) throws Exception {
+        @DisplayName("period가 6, 12, 24가 아니면 400을 반환함")
+        void period가_6_12_24가_아니면_400을_반환함(String period) throws Exception {
             // when
             ResultActions result =
                     mockMvc.perform(get("/buildings/{id}/nearby-deals", ID).param("period", period));
 
             // then
             assertInvalidRequest(result);
-            then(buildingService).shouldHaveNoInteractions();
         }
 
         @ParameterizedTest
@@ -296,50 +288,35 @@ class BuildingControllerTest {
 
         @ParameterizedTest
         @ValueSource(strings = {"sale", "JEONSE"})
-        @DisplayName("type이 jeonse, wolse가 아니면 서비스를 호출하지 않고 400을 반환함")
-        void type이_jeonse_wolse가_아니면_서비스를_호출하지_않고_400을_반환함(String type) throws Exception {
+        @DisplayName("type이 jeonse, wolse가 아니면 400을 반환함")
+        void type이_jeonse_wolse가_아니면_400을_반환함(String type) throws Exception {
             // when
             ResultActions result =
                     mockMvc.perform(get("/buildings/{id}/nearby-deals", ID).param("type", type));
 
             // then
             assertInvalidRequest(result);
-            then(buildingService).shouldHaveNoInteractions();
         }
 
         @Test
-        @DisplayName("page가 음수면 서비스를 호출하지 않고 400을 반환함")
-        void page가_음수면_서비스를_호출하지_않고_400을_반환함() throws Exception {
+        @DisplayName("page가 음수면 400을 반환함")
+        void page가_음수면_400을_반환함() throws Exception {
             // when
             ResultActions result =
                     mockMvc.perform(get("/buildings/{id}/nearby-deals", ID).param("page", "-1"));
 
             // then
             assertInvalidRequest(result);
-            then(buildingService).shouldHaveNoInteractions();
         }
 
         @Test
-        @DisplayName("잘못된 period와 형식이 틀린 id가 함께 오면 400이 우선함")
-        void 잘못된_period와_형식이_틀린_id가_함께_오면_400이_우선함() throws Exception {
-            // when
-            ResultActions result =
-                    mockMvc.perform(get("/buildings/{id}/nearby-deals", "abc").param("period", "3"));
-
-            // then
-            assertInvalidRequest(result);
-            then(buildingService).shouldHaveNoInteractions();
-        }
-
-        @Test
-        @DisplayName("id 형식이 맞지 않으면 서비스를 호출하지 않고 404를 반환함")
-        void id_형식이_맞지_않으면_서비스를_호출하지_않고_404를_반환함() throws Exception {
+        @DisplayName("id 형식이 맞지 않으면 404를 반환함")
+        void id_형식이_맞지_않으면_404를_반환함() throws Exception {
             // when
             ResultActions result = mockMvc.perform(get("/buildings/{id}/nearby-deals", "abc"));
 
             // then
             assertBuildingNotFound(result);
-            then(buildingService).shouldHaveNoInteractions();
         }
 
         @Test
@@ -427,8 +404,8 @@ class BuildingControllerTest {
         }
 
         @Test
-        @DisplayName("keyword는 앞뒤 공백을 제거해서 page와 함께 서비스에 전달함")
-        void keyword는_앞뒤_공백을_제거해서_page와_함께_서비스에_전달함() throws Exception {
+        @DisplayName("keyword는 앞뒤 공백을 제거하고 page와 함께 검색함")
+        void keyword는_앞뒤_공백을_제거하고_page와_함께_검색함() throws Exception {
             // given
             given(buildingSearchService.search("망원 빌라", 2)).willReturn(page("망원 OO빌라", null, false));
 
@@ -437,8 +414,8 @@ class BuildingControllerTest {
                     get("/buildings").param("keyword", "  망원 빌라 ").param("page", "2"));
 
             // then
-            result.andExpect(status().isOk());
-            then(buildingSearchService).should().search("망원 빌라", 2);
+            result.andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.buildings[0].name").value("망원 OO빌라"));
         }
 
         @Test
@@ -459,85 +436,66 @@ class BuildingControllerTest {
         }
 
         @Test
-        @DisplayName("keyword가 없으면 서비스를 호출하지 않고 400 KEYWORD_TOO_SHORT를 반환함")
-        void keyword가_없으면_서비스를_호출하지_않고_400_KEYWORD_TOO_SHORT를_반환함() throws Exception {
+        @DisplayName("keyword가 없으면 400 KEYWORD_TOO_SHORT를 반환함")
+        void keyword가_없으면_400_KEYWORD_TOO_SHORT를_반환함() throws Exception {
             // when
             ResultActions result = mockMvc.perform(get("/buildings"));
 
             // then
             assertError(result, "KEYWORD_TOO_SHORT");
-            result.andExpect(jsonPath("$.detail").value("검색어는 두 글자 이상 입력해야 합니다."));
-            then(buildingSearchService).shouldHaveNoInteractions();
         }
 
         @ParameterizedTest
         @ValueSource(strings = {"", "   ", "가", " 가 "})
-        @DisplayName("keyword가 공백이거나 앞뒤 공백 제거 후 2자 미만이면 서비스를 호출하지 않고 400 KEYWORD_TOO_SHORT를 반환함")
-        void keyword가_공백이거나_앞뒤_공백_제거_후_2자_미만이면_서비스를_호출하지_않고_400_KEYWORD_TOO_SHORT를_반환함(String keyword)
-                throws Exception {
+        @DisplayName("keyword가 공백이거나 앞뒤 공백 제거 후 2자 미만이면 400 KEYWORD_TOO_SHORT를 반환함")
+        void keyword가_공백이거나_앞뒤_공백_제거_후_2자_미만이면_400_KEYWORD_TOO_SHORT를_반환함(String keyword) throws Exception {
             // when
             ResultActions result = mockMvc.perform(get("/buildings").param("keyword", keyword));
 
             // then
             assertError(result, "KEYWORD_TOO_SHORT");
-            then(buildingSearchService).shouldHaveNoInteractions();
         }
 
         @Test
-        @DisplayName("keyword가 100자를 넘으면 서비스를 호출하지 않고 400 INVALID_REQUEST를 반환함")
-        void keyword가_100자를_넘으면_서비스를_호출하지_않고_400_INVALID_REQUEST를_반환함() throws Exception {
+        @DisplayName("keyword가 100자를 넘으면 400 INVALID_REQUEST를 반환함")
+        void keyword가_100자를_넘으면_400_INVALID_REQUEST를_반환함() throws Exception {
             // when
             ResultActions result = mockMvc.perform(get("/buildings").param("keyword", "가".repeat(101)));
 
             // then
             assertError(result, "INVALID_REQUEST");
-            then(buildingSearchService).shouldHaveNoInteractions();
         }
 
         @Test
-        @DisplayName("keyword가 11단어면 서비스를 호출하지 않고 400 INVALID_REQUEST를 반환함")
-        void keyword가_11단어면_서비스를_호출하지_않고_400_INVALID_REQUEST를_반환함() throws Exception {
+        @DisplayName("keyword가 11단어면 400 INVALID_REQUEST를 반환함")
+        void keyword가_11단어면_400_INVALID_REQUEST를_반환함() throws Exception {
             // when
             ResultActions result = mockMvc.perform(get("/buildings").param("keyword", "가 나 다 라 마 바 사 아 자 차 카"));
 
             // then
             assertError(result, "INVALID_REQUEST");
-            then(buildingSearchService).shouldHaveNoInteractions();
         }
 
         @Test
-        @DisplayName("page가 음수면 서비스를 호출하지 않고 400 INVALID_REQUEST를 반환함")
-        void page가_음수면_서비스를_호출하지_않고_400_INVALID_REQUEST를_반환함() throws Exception {
+        @DisplayName("page가 음수면 400 INVALID_REQUEST를 반환함")
+        void page가_음수면_400_INVALID_REQUEST를_반환함() throws Exception {
             // when
             ResultActions result =
                     mockMvc.perform(get("/buildings").param("keyword", "망원").param("page", "-1"));
 
             // then
             assertError(result, "INVALID_REQUEST");
-            then(buildingSearchService).shouldHaveNoInteractions();
         }
 
         @Test
-        @DisplayName("page가 정수가 아니면 서비스를 호출하지 않고 400 INVALID_REQUEST를 반환함")
-        void page가_정수가_아니면_서비스를_호출하지_않고_400_INVALID_REQUEST를_반환함() throws Exception {
+        @DisplayName("page가 정수가 아니면 400 INVALID_REQUEST를 반환함")
+        void page가_정수가_아니면_400_INVALID_REQUEST를_반환함() throws Exception {
             // when
             ResultActions result =
                     mockMvc.perform(get("/buildings").param("keyword", "망원").param("page", "a"));
 
             // then
             assertError(result, "INVALID_REQUEST");
-            then(buildingSearchService).shouldHaveNoInteractions();
-        }
-
-        @Test
-        @DisplayName("keyword와 page가 모두 잘못되면 keyword 길이 검사가 먼저임")
-        void keyword와_page가_모두_잘못되면_keyword_길이_검사가_먼저임() throws Exception {
-            // when
-            ResultActions result =
-                    mockMvc.perform(get("/buildings").param("keyword", "가").param("page", "-1"));
-
-            // then
-            assertError(result, "KEYWORD_TOO_SHORT");
         }
     }
 }

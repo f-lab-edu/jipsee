@@ -10,17 +10,19 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import kr.jipsee.batch.publicdata.PublicDataApiClient;
 import kr.jipsee.batch.publicdata.PublicDataApiException;
-import kr.jipsee.batch.publicdata.PublicDataItem;
 import kr.jipsee.batch.publicdata.PublicDataPage;
 import kr.jipsee.batch.publicdata.PublicDataProperties;
 import kr.jipsee.deal.dto.SaleDealRow;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 class RtmsRhTradeClientTest {
 
@@ -49,10 +51,6 @@ class RtmsRhTradeClientTest {
 
     private void respondWith(String... items) {
         server.expect(request -> {}).andRespond(withSuccess(pageBody(items), MediaType.APPLICATION_JSON));
-    }
-
-    private static PublicDataItem item(String json) {
-        return PublicDataItem.of(JSON.readTree(json));
     }
 
     @Test
@@ -89,12 +87,12 @@ class RtmsRhTradeClientTest {
     @DisplayName("해제된 거래는 해제 구분과 20YY-MM-DD로 바꾼 해제일을 담음")
     void 해제된_거래는_해제_구분과_20YY_MM_DD로_바꾼_해제일을_담음() {
         // given
-        PublicDataItem cancelled = item("""
+        respondWith("""
                 {"buildYear":2007,"cdealDay":"26.03.15","cdealType":"O","dealAmount":4800,"dealDay":14,"dealMonth":10,
-                 "dealYear":2025,"excluUseAr":74,"floor":2,"jibun":745,"mhouseNm":" ","sggCd":12170,"umdNm":"이창동"}""");
+                 "dealYear":2026,"excluUseAr":74,"floor":2,"jibun":745,"mhouseNm":" ","sggCd":12170,"umdNm":"이창동"}""");
 
         // when
-        SaleDealRow row = RtmsRhTradeClient.toRow(cancelled);
+        SaleDealRow row = client.fetch("12170", OCTOBER, 1).items().getFirst();
 
         // then
         assertThat(row.cancellationType()).isEqualTo("O");
@@ -108,17 +106,36 @@ class RtmsRhTradeClientTest {
     @DisplayName("지번이 빈 값이면 지번을 null로 담음")
     void 지번이_빈_값이면_지번을_null로_담음() {
         // given
-        PublicDataItem blankLot = item("""
-                {"buildYear":2020,"cdealDay":" ","cdealType":" ","dealAmount":"42,500","dealDay":19,"dealMonth":6,
-                 "dealYear":2025,"excluUseAr":50.99,"floor":5,"jibun":" ","mhouseNm":"엘림빌리지(1동)","sggCd":28177,
+        respondWith("""
+                {"buildYear":2020,"cdealDay":" ","cdealType":" ","dealAmount":"42,500","dealDay":19,"dealMonth":10,
+                 "dealYear":2026,"excluUseAr":50.99,"floor":5,"jibun":" ","mhouseNm":"엘림빌리지(1동)","sggCd":12170,
                  "umdNm":"문학동"}""");
 
         // when
-        SaleDealRow row = RtmsRhTradeClient.toRow(blankLot);
+        SaleDealRow row = client.fetch("12170", OCTOBER, 1).items().getFirst();
 
         // then
         assertThat(row.lotNumber()).isNull();
         assertThat(row.dealAmount()).isEqualTo(42500);
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {"umdNm", "excluUseAr", "dealAmount"})
+    @DisplayName("NOT NULL 컬럼에 해당하는 필드가 없으면 PublicDataApiException을 던짐")
+    void NOT_NULL_컬럼에_해당하는_필드가_없으면_PublicDataApiException을_던짐(String missingField) {
+        // given
+        String item = """
+                {"dealAmount":4800,"dealDay":14,"dealMonth":10,"dealYear":2026,"excluUseAr":74,"jibun":745,
+                 "sggCd":12170,"umdNm":"이창동"}""";
+        ObjectNode node = (ObjectNode) JSON.readTree(item);
+        node.remove(missingField);
+        respondWith(node.toString());
+
+        // when
+        Throwable thrown = catchThrowable(() -> client.fetch("12170", OCTOBER, 1));
+
+        // then
+        assertThat(thrown).isInstanceOf(PublicDataApiException.class);
     }
 
     @Test

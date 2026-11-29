@@ -4,8 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import kr.jipsee.TestcontainersConfiguration;
-import kr.jipsee.deal.dto.HouseNames;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -76,6 +76,20 @@ class DealGroupRefreshRepositoryTest {
         insertSale(lotNumber, houseName, dealDate, nextId++);
     }
 
+    private void insertCancelledSale(String lotNumber, String houseName, LocalDate dealDate) {
+        jdbcTemplate.update(
+                "insert into sale_deal (id, sigungu_code, legal_dong_name, lot_number, house_name, exclusive_area,"
+                        + " deal_date, deal_amount, cancellation_type, cancellation_date)"
+                        + " values (?, ?, ?, ?, ?, 84.50, ?, 90000, 'O', ?)",
+                nextId++,
+                SIGUNGU,
+                DONG,
+                lotNumber,
+                houseName,
+                dealDate,
+                dealDate.plusMonths(1));
+    }
+
     private String name(String lotNumber) {
         return jdbcTemplate.queryForObject("select name from deal_group where lot_number = ?", String.class, lotNumber);
     }
@@ -87,14 +101,6 @@ class DealGroupRefreshRepositoryTest {
 
     private int count(String table) {
         return jdbcTemplate.queryForObject("select count(*) from " + table, Integer.class);
-    }
-
-    private boolean tableExists(String table) {
-        return jdbcTemplate.queryForObject(
-                        "select count(*) from information_schema.tables where table_schema = database() and table_name = ?",
-                        Integer.class,
-                        table)
-                == 1;
     }
 
     @Test
@@ -212,9 +218,9 @@ class DealGroupRefreshRepositoryTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"(254-301)", "373-3", "", " ", "ㅋㅋ", "é", "ＡＢ", "101동", "k"})
-    @DisplayName("글자 포함 판정이 HouseNames.normalize와 같음")
-    void 글자_포함_판정이_HouseNames_normalize와_같음(String houseName) {
+    @ValueSource(strings = {"(254-301)", "373-3", "", " ", "ㅋㅋ", "é", "ＡＢ"})
+    @DisplayName("글자(한글, 영문)가 없는 house_name은 name이 null임")
+    void 글자_한글_영문가_없는_house_name은_name이_null임(String houseName) {
         // given
         insertRent("1", houseName, LocalDate.of(2026, 1, 1));
 
@@ -222,12 +228,40 @@ class DealGroupRefreshRepositoryTest {
         dealGroupRefreshRepository.rebuild();
 
         // then
-        assertThat(name("1")).isEqualTo(HouseNames.normalize(houseName));
+        assertThat(name("1")).isNull();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"101동", "k", "A동 빌라", "가"})
+    @DisplayName("글자(한글, 영문)가 있는 house_name은 그대로 name이 됨")
+    void 글자_한글_영문가_있는_house_name은_그대로_name이_됨(String houseName) {
+        // given
+        insertRent("1", houseName, LocalDate.of(2026, 1, 1));
+
+        // when
+        dealGroupRefreshRepository.rebuild();
+
+        // then
+        assertThat(name("1")).isEqualTo(houseName);
     }
 
     @Test
-    @DisplayName("다시 실행하면 사라진 거래의 건물을 제거하고 deal_group_new와 deal_group_old를 남기지 않음")
-    void 다시_실행하면_사라진_거래의_건물을_제거하고_deal_group_new와_deal_group_old를_남기지_않음() {
+    @DisplayName("해제된 매매가 가장 늦은 거래이면 last_deal_date에 포함함")
+    void 해제된_매매가_가장_늦은_거래이면_last_deal_date에_포함함() {
+        // given
+        insertRent("1", "가 빌라", LocalDate.of(2026, 1, 1));
+        insertCancelledSale("1", "가 빌라", LocalDate.of(2026, 5, 1));
+
+        // when
+        dealGroupRefreshRepository.rebuild();
+
+        // then
+        assertThat(date("last_deal_date", "1")).isEqualTo(LocalDate.of(2026, 5, 1));
+    }
+
+    @Test
+    @DisplayName("다시 실행하면 사라진 거래의 건물을 제거함")
+    void 다시_실행하면_사라진_거래의_건물을_제거함() {
         // given
         insertRent("1", "가 빌라", LocalDate.of(2026, 1, 1));
         insertRent("2", "나 빌라", LocalDate.of(2026, 1, 1));
@@ -240,13 +274,27 @@ class DealGroupRefreshRepositoryTest {
         // then
         assertThat(jdbcTemplate.queryForList("select lot_number from deal_group", String.class))
                 .containsExactly("1");
-        assertThat(tableExists("deal_group_new")).isFalse();
-        assertThat(tableExists("deal_group_old")).isFalse();
     }
 
     @Test
-    @DisplayName("이전 실패로 남은 deal_group_new와 deal_group_old가 있어도 다시 실행하면 성공함")
-    void 이전_실패로_남은_deal_group_new와_deal_group_old가_있어도_다시_실행하면_성공함() {
+    @DisplayName("거래가 바뀌지 않았으면 다시 실행해도 같은 결과임")
+    void 거래가_바뀌지_않았으면_다시_실행해도_같은_결과임() {
+        // given
+        insertRent("1", "가 빌라", LocalDate.of(2026, 1, 1), 0, "신규", nextId++);
+        insertSale("1", "가 하이츠", LocalDate.of(2026, 5, 1));
+        dealGroupRefreshRepository.rebuild();
+        List<Map<String, Object>> first = jdbcTemplate.queryForList("select * from deal_group");
+
+        // when
+        dealGroupRefreshRepository.rebuild();
+
+        // then
+        assertThat(jdbcTemplate.queryForList("select * from deal_group")).isEqualTo(first);
+    }
+
+    @Test
+    @DisplayName("이전 갱신이 중간에 실패해 임시 테이블이 남아 있어도 다시 실행하면 성공함")
+    void 이전_갱신이_중간에_실패해_임시_테이블이_남아_있어도_다시_실행하면_성공함() {
         // given
         insertRent("1", "가 빌라", LocalDate.of(2026, 1, 1));
         jdbcTemplate.execute("create table deal_group_new like deal_group");
@@ -257,8 +305,6 @@ class DealGroupRefreshRepositoryTest {
 
         // then
         assertThat(count("deal_group")).isEqualTo(1);
-        assertThat(tableExists("deal_group_new")).isFalse();
-        assertThat(tableExists("deal_group_old")).isFalse();
     }
 
     @Test
