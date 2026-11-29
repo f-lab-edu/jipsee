@@ -285,14 +285,26 @@ class SearchKeywordParserTest {
         }
 
         @Test
-        @DisplayName("강동은 이름이 강동으로 시작하는 강동구보다 정확 일치하는 김해시 강동 법정동이 됨")
-        void 강동은_이름이_강동으로_시작하는_강동구보다_정확_일치하는_김해시_강동_법정동이_됨() {
+        @DisplayName("강동은 법정동 정확 일치이면서 시군구 접두 일치이므로 강동구와 김해시 강동의 합집합 조건이 됨")
+        void 강동은_법정동_정확_일치이면서_시군구_접두_일치이므로_강동구와_김해시_강동의_합집합_조건이_됨() {
             // when
             SearchCondition condition = realParser.parse("강동");
 
             // then
-            assertThat(condition.region()).isEqualTo(RegionFilter.legalDong(List.of(new LegalDong("48250", "강동"))));
+            assertThat(condition.region())
+                    .isEqualTo(RegionFilter.union(Set.of("11740"), List.of(new LegalDong("48250", "강동"))));
             assertThat(condition.nameWords()).isEmpty();
+            assertThat(condition.searchable()).isTrue();
+        }
+
+        @Test
+        @DisplayName("강동과 법정동 단어가 함께 있으면 강동구의 그 법정동과 김해시 강동 중 맞는 쪽만 남음")
+        void 강동과_법정동_단어가_함께_있으면_강동구의_그_법정동과_김해시_강동_중_맞는_쪽만_남음() {
+            // when
+            SearchCondition condition = realParser.parse("강동 암사동");
+
+            // then
+            assertThat(condition.region()).isEqualTo(RegionFilter.legalDong(List.of(new LegalDong("11740", "암사동"))));
         }
 
         @Test

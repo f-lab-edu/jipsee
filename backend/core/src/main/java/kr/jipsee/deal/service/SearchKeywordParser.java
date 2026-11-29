@@ -2,6 +2,7 @@ package kr.jipsee.deal.service;
 
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -14,7 +15,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * 검색어를 단어로 나누고 종류별로 분류해 SearchCondition 생성
- * - 지번, 정확 일치 시군구, 정확 일치 법정동, 접두 일치 시군구, 접두 일치 법정동, 이름 순서로 처음 맞는 종류로 분류
+ * - 지번, 정확 일치 시군구, 법정동 정확 일치이면서 시군구 접두 일치(두 조건의 합집합), 정확 일치 법정동, 접두 일치 시군구, 접두 일치 법정동, 이름 순서로 처음 맞는 종류로 분류
  */
 @Component
 @RequiredArgsConstructor
@@ -33,16 +34,12 @@ public class SearchKeywordParser {
         List<String> lotWords = new ArrayList<>();
         List<String> fulltextWords = new ArrayList<>();
         List<String> nameWords = new ArrayList<>();
-        List<Set<String>> sigunguCodeSets = new ArrayList<>();
-        List<List<LegalDong>> legalDongLists = new ArrayList<>();
+        List<RegionFilter> regionWords = new ArrayList<>();
 
         for (String word : splitWords(keyword)) {
             if (LOT_WORD.matcher(word).matches()) {
                 lotWords.add(word);
-            } else if (!addSigungu(regionService.sigunguCodesByName(word), sigunguCodeSets)
-                    && !addLegalDong(regionService.legalDongsByName(word), legalDongLists)
-                    && !addSigungu(regionService.sigunguCodesByPrefix(word), sigunguCodeSets)
-                    && !addLegalDong(regionService.legalDongsByPrefix(word), legalDongLists)) {
+            } else if (!addRegionWord(word, regionWords)) {
                 nameWords.add(word);
 
                 if (word.length() >= FULLTEXT_MIN_LENGTH) {
@@ -51,29 +48,46 @@ public class SearchKeywordParser {
             }
         }
 
-        return new SearchCondition(lotWords, toRegionFilter(sigunguCodeSets, legalDongLists), fulltextWords, nameWords);
+        return new SearchCondition(lotWords, toRegionFilter(regionWords), fulltextWords, nameWords);
     }
 
-    /** 시군구 코드가 있으면 코드 집합을 추가하고 true 반환 */
-    private boolean addSigungu(List<String> sigunguCodes, List<Set<String>> sigunguCodeSets) {
-        if (sigunguCodes.isEmpty()) {
+    /** 지역 단어이면 조건을 추가하고 true 반환. 시군구 정확, 합집합, 법정동 정확, 시군구 접두, 법정동 접두 순으로 처음 맞는 조건 사용 */
+    private boolean addRegionWord(String word, List<RegionFilter> regionWords) {
+        RegionFilter filter = regionFilterOf(word);
+
+        if (filter == null) {
             return false;
         }
 
-        sigunguCodeSets.add(Set.copyOf(sigunguCodes));
+        regionWords.add(filter);
 
         return true;
     }
 
-    /** 법정동이 있으면 법정동 목록을 추가하고 true 반환 */
-    private boolean addLegalDong(List<LegalDong> legalDongs, List<List<LegalDong>> legalDongLists) {
-        if (legalDongs.isEmpty()) {
-            return false;
+    /** 단어의 지역 조건. 지역 단어가 아니면 null */
+    private RegionFilter regionFilterOf(String word) {
+        List<String> exactSigungu = regionService.sigunguCodesByName(word);
+
+        if (!exactSigungu.isEmpty()) {
+            return RegionFilter.sigungu(Set.copyOf(exactSigungu));
         }
 
-        legalDongLists.add(legalDongs);
+        List<LegalDong> exactLegalDongs = regionService.legalDongsByName(word);
+        List<String> prefixSigungu = regionService.sigunguCodesByPrefix(word);
 
-        return true;
+        if (!exactLegalDongs.isEmpty()) {
+            return prefixSigungu.isEmpty()
+                    ? RegionFilter.legalDong(exactLegalDongs)
+                    : RegionFilter.union(Set.copyOf(prefixSigungu), exactLegalDongs);
+        }
+
+        if (!prefixSigungu.isEmpty()) {
+            return RegionFilter.sigungu(Set.copyOf(prefixSigungu));
+        }
+
+        List<LegalDong> prefixLegalDongs = regionService.legalDongsByPrefix(word);
+
+        return prefixLegalDongs.isEmpty() ? null : RegionFilter.legalDong(prefixLegalDongs);
     }
 
     /** 공백으로 나누고 큰따옴표와 문자나 숫자가 없는 단어를 제거한 뒤 산과 지번을 합치고 중복을 제거 */
@@ -111,39 +125,44 @@ public class SearchKeywordParser {
      * - 시군구 단어가 여러 개이면 코드의 교집합
      * - 법정동 단어가 여러 개이면 한 행이 두 법정동 이름을 가질 수 없으므로 NONE
      * - 시군구와 법정동이 함께 있으면 법정동을 그 시군구 코드로 제한
+     * - 합집합 단어는 (코드 또는 법정동 쌍) 조건이므로 다른 단어와 코드끼리, 법정동 쌍끼리, 코드와 법정동 쌍 교차로 AND
      */
-    private RegionFilter toRegionFilter(List<Set<String>> sigunguCodeSets, List<List<LegalDong>> legalDongLists) {
-        if (sigunguCodeSets.isEmpty() && legalDongLists.isEmpty()) {
+    private RegionFilter toRegionFilter(List<RegionFilter> regionWords) {
+        if (regionWords.isEmpty()) {
             return RegionFilter.absent();
         }
 
-        Set<String> sigunguCodes = null;
+        long legalDongWordCount = regionWords.stream()
+                .filter(word -> word.status() == RegionFilter.Status.LEGAL_DONG)
+                .count();
 
-        for (Set<String> codes : sigunguCodeSets) {
-            if (sigunguCodes == null) {
-                sigunguCodes = new HashSet<>(codes);
-            } else {
-                sigunguCodes.retainAll(codes);
-            }
-        }
-
-        if (sigunguCodes != null && sigunguCodes.isEmpty()) {
+        if (legalDongWordCount > 1) {
             return RegionFilter.none();
         }
 
-        if (legalDongLists.isEmpty()) {
-            return RegionFilter.sigungu(sigunguCodes);
+        RegionFilter merged = regionWords.get(0);
+
+        for (RegionFilter word : regionWords.subList(1, regionWords.size())) {
+            merged = and(merged, word);
         }
 
-        if (legalDongLists.size() > 1) {
-            return RegionFilter.none();
-        }
+        return merged;
+    }
 
-        Set<String> allowedCodes = sigunguCodes;
-        List<LegalDong> legalDongs = legalDongLists.get(0).stream()
-                .filter(legalDong -> allowedCodes == null || allowedCodes.contains(legalDong.sigunguCode()))
-                .toList();
+    /** (코드1 또는 쌍1) 그리고 (코드2 또는 쌍2)를 (코드 또는 쌍) 형태로 계산 */
+    private RegionFilter and(RegionFilter left, RegionFilter right) {
+        Set<String> codes = new HashSet<>(left.sigunguCodes());
+        codes.retainAll(right.sigunguCodes());
 
-        return legalDongs.isEmpty() ? RegionFilter.none() : RegionFilter.legalDong(legalDongs);
+        Set<LegalDong> pairs = new LinkedHashSet<>();
+        right.legalDongs().stream()
+                .filter(legalDong -> left.sigunguCodes().contains(legalDong.sigunguCode()))
+                .forEach(pairs::add);
+        left.legalDongs().stream()
+                .filter(legalDong -> right.sigunguCodes().contains(legalDong.sigunguCode()))
+                .forEach(pairs::add);
+        left.legalDongs().stream().filter(right.legalDongs()::contains).forEach(pairs::add);
+
+        return RegionFilter.of(codes, List.copyOf(pairs));
     }
 }

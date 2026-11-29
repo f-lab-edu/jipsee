@@ -29,6 +29,7 @@ public class DealGroupSearchRepository {
             """;
     private static final String SIGUNGU_CONDITION = "sigungu_code in (:codes)";
     private static final String LEGAL_DONG_CONDITION = "(sigungu_code, legal_dong_name) in (:pairs)";
+    private static final String UNION_CONDITION = "(" + SIGUNGU_CONDITION + " or " + LEGAL_DONG_CONDITION + ")";
     private static final String LOT_REGEXP = "(^|[^0-9산-])%s([^0-9]|$)";
     private static final String MOUNTAIN_LOT_REGEXP = "(^|[^0-9-])%s([^0-9]|$)";
 
@@ -36,7 +37,7 @@ public class DealGroupSearchRepository {
 
     /**
      * 조건에 맞는 건물을 최근 계약일 내림차순, 같으면 키 오름차순으로 최대 21행 조회
-     * - 지역 조건이 NONE이거나 시군구 코드, 법정동 쌍 목록이 비어 있으면 IllegalArgumentException 발생
+     * - 지역 조건이 NONE이거나 지역 조건에 필요한 시군구 코드, 법정동 쌍 목록이 비어 있으면 IllegalArgumentException 발생
      */
     public List<DealGroupRow> search(SearchCondition condition, long offset) {
         MapSqlParameterSource params = new MapSqlParameterSource("offset", offset);
@@ -90,14 +91,23 @@ public class DealGroupSearchRepository {
             case LEGAL_DONG -> {
                 requireNotEmpty(region.legalDongs().isEmpty());
                 conditions.add(LEGAL_DONG_CONDITION);
-                params.addValue(
-                        "pairs",
-                        region.legalDongs().stream()
-                                .map(legalDong -> new Object[] {legalDong.sigunguCode(), legalDong.name()})
-                                .toList());
+                params.addValue("pairs", toPairs(region));
+            }
+            case UNION -> {
+                requireNotEmpty(
+                        region.sigunguCodes().isEmpty() || region.legalDongs().isEmpty());
+                conditions.add(UNION_CONDITION);
+                params.addValue("codes", region.sigunguCodes());
+                params.addValue("pairs", toPairs(region));
             }
             case NONE -> throw new IllegalArgumentException("조건을 만족하는 지역이 없어 조회할 수 없음");
         }
+    }
+
+    private List<Object[]> toPairs(RegionFilter region) {
+        return region.legalDongs().stream()
+                .map(legalDong -> new Object[] {legalDong.sigunguCode(), legalDong.name()})
+                .toList();
     }
 
     private void addLotConditions(List<String> lotWords, List<String> conditions, MapSqlParameterSource params) {
