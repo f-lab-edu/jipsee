@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# macOS zcat은 .gz 파일에 .Z 확장자를 붙여 찾으므로 gzip -dc로 대체
+exec gzip -dc "$@"

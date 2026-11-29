@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# 가짜 sleep, 헬스 체크 대기를 짧게 줄임
+exec "${REAL_SLEEP:-/bin/sleep}" 0.3
