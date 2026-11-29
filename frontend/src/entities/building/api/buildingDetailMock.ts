@@ -132,4 +132,10 @@ export const buildingDetailMock: BuildingDetailResponse[] = [
 		address: "마포구 망원동 17-4",
 		deals: sharedDeals,
 	},
+	{
+		id: "11440-망원동-30-1",
+		name: "망원마을 6호",
+		address: "마포구 망원동 30-1",
+		deals: sharedDeals,
+	},
 ];

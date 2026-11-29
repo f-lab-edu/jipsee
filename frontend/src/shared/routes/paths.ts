@@ -22,6 +22,8 @@ export const paths = {
 	buildings: "/buildings",
 	building: (id: string) => `/buildings/${encodeURIComponent(id)}`,
 	buildingsSearchApi: "/api/buildings/search",
+	buildingNearbyDealsApi: (id: string) =>
+		`/api/buildings/${encodeURIComponent(id)}/nearby-deals`,
 	sitemap: "/sitemap.xml",
 	llmsText: "/llms.txt",
 } as const;
