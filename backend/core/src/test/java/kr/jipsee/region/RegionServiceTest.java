@@ -156,4 +156,81 @@ class RegionServiceTest {
         assertThat(service.legalDongsByName("청운동")).containsExactly(new LegalDong("11110", "청운동"));
         assertThat(service.legalDongsByName("종로구")).isEmpty();
     }
+
+    @Test
+    @DisplayName("시군구명 앞부분 2글자 이상이면 이름이 그 단어로 시작하는 시군구 코드를 반환함")
+    void 시군구명_앞부분_2글자_이상이면_이름이_그_단어로_시작하는_시군구_코드를_반환함() {
+        // given
+        RegionService service = new RegionService(new LegalDongCsvRepository());
+
+        // when & then
+        assertThat(service.sigunguCodesByPrefix("은평")).containsExactly("11380");
+        assertThat(service.sigunguCodesByPrefix("강서")).containsExactlyInAnyOrder("11500", "26440");
+        assertThat(service.sigunguCodesByPrefix("고성")).containsExactlyInAnyOrder("48820", "51820");
+        assertThat(service.sigunguCodesByPrefix("수원")).containsExactlyInAnyOrder("41111", "41113", "41115", "41117");
+    }
+
+    @Test
+    @DisplayName("시군구명 앞부분이 1글자이면 접두 일치를 하지 않음")
+    void 시군구명_앞부분이_1글자이면_접두_일치를_하지_않음() {
+        // given
+        RegionService service = new RegionService(new LegalDongCsvRepository());
+
+        // when & then
+        assertThat(service.sigunguCodesByPrefix("중")).isEmpty();
+        assertThat(service.sigunguCodesByPrefix("은")).isEmpty();
+    }
+
+    @Test
+    @DisplayName("시군구명은 전체가 일치할 때만 정확 일치로 반환함")
+    void 시군구명은_전체가_일치할_때만_정확_일치로_반환함() {
+        // given
+        given(repository.findAll())
+                .willReturn(List.of(
+                        new LegalDongRow("1114000000", "서울특별시", "중구", "", ""),
+                        new LegalDongRow("2611000000", "부산광역시", "중구난방군", "", "")));
+        RegionService service = new RegionService(repository);
+
+        // when & then
+        assertThat(service.sigunguCodesByName("중구")).containsExactly("11140");
+        assertThat(service.sigunguCodesByName("중구난")).isEmpty();
+        assertThat(service.sigunguCodesByPrefix("중구난")).containsExactly("26110");
+    }
+
+    @Test
+    @DisplayName("읍면동명 앞부분 2글자 이상이면 이름이 그 단어로 시작하는 법정동을 반환함")
+    void 읍면동명_앞부분_2글자_이상이면_이름이_그_단어로_시작하는_법정동을_반환함() {
+        // given
+        RegionService service = new RegionService(new LegalDongCsvRepository());
+
+        // when
+        List<LegalDong> legalDongs = service.legalDongsByPrefix("당산");
+
+        // then
+        assertThat(legalDongs)
+                .contains(new LegalDong("11560", "당산동"), new LegalDong("11560", "당산동1가"))
+                .allMatch(legalDong -> legalDong.name().startsWith("당산"))
+                .doesNotHaveDuplicates();
+        assertThat(service.legalDongsByPrefix("당")).isEmpty();
+    }
+
+    @Test
+    @DisplayName("읍면동명은 전체가 일치할 때만 정확 일치로 반환함")
+    void 읍면동명은_전체가_일치할_때만_정확_일치로_반환함() {
+        // given
+        RegionService service = new RegionService(new LegalDongCsvRepository());
+
+        // when
+        List<LegalDong> exact = service.legalDongsByName("목동");
+        List<LegalDong> prefix = service.legalDongsByPrefix("목동동");
+
+        // then
+        assertThat(exact)
+                .containsExactlyInAnyOrder(
+                        new LegalDong("11470", "목동"),
+                        new LegalDong("30140", "목동"),
+                        new LegalDong("41597", "목동"),
+                        new LegalDong("41610", "목동"));
+        assertThat(prefix).containsExactly(new LegalDong("41480", "목동동"));
+    }
 }

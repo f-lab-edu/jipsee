@@ -186,6 +186,23 @@ class DealGroupSearchRepositoryTest {
     }
 
     @Test
+    @DisplayName("시군구 코드가 여러 개이면 그 코드 전부의 건물을 조회함")
+    void 시군구_코드가_여러_개이면_그_코드_전부의_건물을_조회함() {
+        // given
+        insert("11500", "화곡동", "1", "가 빌라", NOV_1);
+        insert("26440", "대저동", "2", "나 빌라", NOV_1);
+        insert("11380", "신사동", "3", "다 빌라", NOV_1);
+        SearchCondition condition =
+                new SearchCondition(List.of(), RegionFilter.sigungu(Set.of("11500", "26440")), List.of(), List.of());
+
+        // when
+        List<String> result = lots(condition);
+
+        // then
+        assertThat(result).containsExactlyInAnyOrder("1", "2");
+    }
+
+    @Test
     @DisplayName("최근 계약일 내림차순이고 같은 날은 시군구 코드, 법정동명, 지번 순으로 정렬함")
     void 최근_계약일_내림차순이고_같은_날은_시군구_코드_법정동명_지번_순으로_정렬함() {
         // given
