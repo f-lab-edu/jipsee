@@ -5,18 +5,22 @@ import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.NavigableMap;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 
 /** 법정동 사전 기반 지역 정보 */
 @Service
 public class RegionService {
+    private static final int PREFIX_MIN_LENGTH = 2;
+
     private final List<String> sigunguCodes;
     private final Map<String, String> sigunguNames;
-    private final Map<String, List<String>> sigunguCodesByName;
-    private final Map<String, List<LegalDong>> legalDongsByName;
+    private final NavigableMap<String, List<String>> sigunguCodesByName;
+    private final NavigableMap<String, List<LegalDong>> legalDongsByName;
 
     public RegionService(LegalDongCsvRepository repository) {
         List<LegalDongRow> rows = repository.findAll();
@@ -58,9 +62,9 @@ public class RegionService {
      * 수집 대상 시군구 코드를 이름별로 모아서 반환
      * - 하위 구는 전체 이름(수원시장안구)과 상위 시 이름을 뺀 이름(장안구)으로 풀리고, 상위 시 이름(수원시)은 하위 구 코드 전부로 풀림
      */
-    private static Map<String, List<String>> readSigunguCodesByName(
+    private static NavigableMap<String, List<String>> readSigunguCodesByName(
             List<String> sigunguCodes, Map<String, String> candidates) {
-        Map<String, List<String>> codesByName = new HashMap<>();
+        NavigableMap<String, List<String>> codesByName = new TreeMap<>();
 
         for (String code : sigunguCodes) {
             String name = candidates.get(code);
@@ -92,7 +96,7 @@ public class RegionService {
     }
 
     /** 수집 대상 시군구의 읍면동명별 법정동 목록. 리명은 사용하지 않음 */
-    private static Map<String, List<LegalDong>> readLegalDongsByName(
+    private static NavigableMap<String, List<LegalDong>> readLegalDongsByName(
             List<LegalDongRow> rows, Set<String> sigunguCodes) {
         Map<String, Set<LegalDong>> legalDongs = new HashMap<>();
 
@@ -107,7 +111,8 @@ public class RegionService {
         }
 
         return legalDongs.entrySet().stream()
-                .collect(Collectors.toMap(Map.Entry::getKey, entry -> List.copyOf(entry.getValue())));
+                .collect(Collectors.toMap(
+                        Map.Entry::getKey, entry -> List.copyOf(entry.getValue()), (a, b) -> a, TreeMap::new));
     }
 
     /** 하위 구가 있는 시를 뺀 시군구 코드 5자리를 오름차순으로 반환 */
@@ -120,13 +125,34 @@ public class RegionService {
         return sigunguNames.get(sigunguCode);
     }
 
-    /** 시군구명(또는 하위 구의 짧은 이름, 상위 시 이름)에 해당하는 수집 대상 시군구 코드를 반환. 없으면 빈 목록 */
+    /** 시군구명(또는 하위 구의 짧은 이름, 상위 시 이름)과 전체가 일치하는 수집 대상 시군구 코드를 반환. 없으면 빈 목록 */
     public List<String> sigunguCodesByName(String word) {
         return sigunguCodesByName.getOrDefault(word, List.of());
     }
 
-    /** 읍면동명에 해당하는 수집 대상 시군구의 법정동 목록을 반환. 없으면 빈 목록 */
+    /** 이름이 단어로 시작하는 수집 대상 시군구 코드 전부를 반환. 2글자 미만이거나 없으면 빈 목록 */
+    public List<String> sigunguCodesByPrefix(String word) {
+        return findByPrefix(sigunguCodesByName, word);
+    }
+
+    /** 읍면동명과 전체가 일치하는 수집 대상 시군구의 법정동 목록을 반환. 없으면 빈 목록 */
     public List<LegalDong> legalDongsByName(String word) {
         return legalDongsByName.getOrDefault(word, List.of());
+    }
+
+    /** 이름이 단어로 시작하는 수집 대상 시군구의 법정동 전부를 반환. 2글자 미만이거나 없으면 빈 목록 */
+    public List<LegalDong> legalDongsByPrefix(String word) {
+        return findByPrefix(legalDongsByName, word);
+    }
+
+    private static <T> List<T> findByPrefix(NavigableMap<String, List<T>> byName, String word) {
+        if (word.length() < PREFIX_MIN_LENGTH) {
+            return List.of();
+        }
+
+        return byName.subMap(word, true, word + Character.MAX_VALUE, true).values().stream()
+                .flatMap(List::stream)
+                .distinct()
+                .toList();
     }
 }

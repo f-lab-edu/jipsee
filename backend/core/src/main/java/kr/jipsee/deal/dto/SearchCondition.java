@@ -19,6 +19,7 @@ public record SearchCondition(
 
         return !fulltextWords.isEmpty()
                 || status == RegionFilter.Status.SIGUNGU
-                || status == RegionFilter.Status.LEGAL_DONG;
+                || status == RegionFilter.Status.LEGAL_DONG
+                || status == RegionFilter.Status.UNION;
     }
 }

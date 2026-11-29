@@ -8,6 +8,7 @@ import java.util.Set;
 import kr.jipsee.deal.dto.RegionFilter;
 import kr.jipsee.deal.dto.SearchCondition;
 import kr.jipsee.region.LegalDong;
+import kr.jipsee.region.LegalDongCsvRepository;
 import kr.jipsee.region.RegionService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -253,6 +254,108 @@ class SearchKeywordParserTest {
             // then
             assertThat(condition.fulltextWords()).containsExactly("푸른빌라", "하늘빌라");
             assertThat(condition.nameWords()).containsExactly("푸른빌라", "하늘빌라");
+        }
+    }
+
+    @Nested
+    @DisplayName("실제 법정동 사전의 접두 일치")
+    class RegionPrefix {
+
+        private final SearchKeywordParser realParser =
+                new SearchKeywordParser(new RegionService(new LegalDongCsvRepository()));
+
+        @Test
+        @DisplayName("은평은 은평구와 같은 시군구 조건이 됨")
+        void 은평은_은평구와_같은_시군구_조건이_됨() {
+            // when & then
+            assertThat(realParser.parse("은평").region()).isEqualTo(RegionFilter.sigungu(Set.of("11380")));
+            assertThat(realParser.parse("은평").region())
+                    .isEqualTo(realParser.parse("은평구").region());
+        }
+
+        @Test
+        @DisplayName("강서는 이름이 강서로 시작하는 시군구 코드 전부의 조건이 됨")
+        void 강서는_이름이_강서로_시작하는_시군구_코드_전부의_조건이_됨() {
+            // when
+            SearchCondition condition = realParser.parse("강서");
+
+            // then
+            assertThat(condition.region()).isEqualTo(RegionFilter.sigungu(Set.of("11500", "26440")));
+            assertThat(condition.nameWords()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("강동은 법정동 정확 일치이면서 시군구 접두 일치이므로 강동구와 김해시 강동의 합집합 조건이 됨")
+        void 강동은_법정동_정확_일치이면서_시군구_접두_일치이므로_강동구와_김해시_강동의_합집합_조건이_됨() {
+            // when
+            SearchCondition condition = realParser.parse("강동");
+
+            // then
+            assertThat(condition.region())
+                    .isEqualTo(RegionFilter.union(Set.of("11740"), List.of(new LegalDong("48250", "강동"))));
+            assertThat(condition.nameWords()).isEmpty();
+            assertThat(condition.searchable()).isTrue();
+        }
+
+        @Test
+        @DisplayName("강동과 법정동 단어가 함께 있으면 강동구의 그 법정동과 김해시 강동 중 맞는 쪽만 남음")
+        void 강동과_법정동_단어가_함께_있으면_강동구의_그_법정동과_김해시_강동_중_맞는_쪽만_남음() {
+            // when
+            SearchCondition condition = realParser.parse("강동 암사동");
+
+            // then
+            assertThat(condition.region()).isEqualTo(RegionFilter.legalDong(List.of(new LegalDong("11740", "암사동"))));
+        }
+
+        @Test
+        @DisplayName("접두 일치 법정동 단어와 정확 일치 법정동 단어가 겹치면 겹치는 쌍만 남음")
+        void 접두_일치_법정동_단어와_정확_일치_법정동_단어가_겹치면_겹치는_쌍만_남음() {
+            // when
+            SearchCondition condition = realParser.parse("당산 당산동1가");
+
+            // then
+            assertThat(condition.region()).isEqualTo(RegionFilter.legalDong(List.of(new LegalDong("11560", "당산동1가"))));
+            assertThat(condition.searchable()).isTrue();
+        }
+
+        @Test
+        @DisplayName("겹치는 쌍이 없는 법정동 단어끼리는 NONE이고 검색할 수 없음")
+        void 겹치는_쌍이_없는_법정동_단어끼리는_NONE이고_검색할_수_없음() {
+            // when
+            SearchCondition condition = realParser.parse("망원동 서교동");
+
+            // then
+            assertThat(condition.region()).isEqualTo(RegionFilter.none());
+            assertThat(condition.searchable()).isFalse();
+        }
+
+        @Test
+        @DisplayName("강동구는 정확 일치하는 시군구 조건이 됨")
+        void 강동구는_정확_일치하는_시군구_조건이_됨() {
+            // when & then
+            assertThat(realParser.parse("강동구").region()).isEqualTo(RegionFilter.sigungu(Set.of("11740")));
+        }
+
+        @Test
+        @DisplayName("1글자 중은 시군구 조건이 되지 않고 이름 단어가 됨")
+        void 한_글자_중은_시군구_조건이_되지_않고_이름_단어가_됨() {
+            // when
+            SearchCondition condition = realParser.parse("중");
+
+            // then
+            assertThat(condition.region()).isEqualTo(RegionFilter.absent());
+            assertThat(condition.nameWords()).containsExactly("중");
+        }
+
+        @Test
+        @DisplayName("시군구 접두 단어와 지번 단어는 함께 쓸 수 있음")
+        void 시군구_접두_단어와_지번_단어는_함께_쓸_수_있음() {
+            // when
+            SearchCondition condition = realParser.parse("은평 12-5");
+
+            // then
+            assertThat(condition.region()).isEqualTo(RegionFilter.sigungu(Set.of("11380")));
+            assertThat(condition.lotWords()).containsExactly("12-5");
         }
     }
 }
