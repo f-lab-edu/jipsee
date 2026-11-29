@@ -91,7 +91,7 @@ Oct 18, 2026 / @윤상준
 | 후보 상한      | 없음. 후보가 거래 행이 아닌 `deal_group` 건물 행이라 상한이 필요 없음. 정렬은 `last_deal_date` 내림차순, 같으면 기본 키 순 |
 | 페이지         | 20건 단위. 21행을 조회해 `hasNext`를 판정하고 `offset`은 `page * 20`. 응답에 `hasNext` 포함 |
 | 묶음 이름      | `deal_group.name`. 글자(한글, 영문)가 있는 `house_name` 중 계약일이 가장 늦은 거래의 값이며 `docs/erd.md`의 묶음 이름과 같은 규칙. 글자 있는 이름이 없으면 null |
-| 묶음 갱신      | `dailySaleCollectJob`의 마지막 Step `dealGroupRefreshStep`이 `deal_group_new`를 만들어 거래 테이블에서 전체 재생성한 뒤 `rename table`로 교체함. 이름은 테이블별 `group by`에서 계약일, 출처(전월세 우선), id를 고정 폭으로 이어 붙인 문자열의 `max`로 선택함. 수집 Step이 한도 초과로 끝난 날은 실행하지 않아 전날 상태를 유지함 |
+| 묶음 갱신      | `dailyRentCollectJob`과 `dailySaleCollectJob`의 마지막 Step `dealGroupRefreshStep`이 `deal_group_new`를 만들어 거래 테이블에서 전체 재생성한 뒤 `rename table`로 교체함. 이름은 테이블별 `group by`에서 계약일, 출처(전월세 우선), id를 고정 폭으로 이어 붙인 문자열의 `max`로 선택함. 수집 Step이 한도 초과로 끝난 날은 실행하지 않아 전날 상태를 유지함. 재생성은 멱등이라 두 Job이 각각 실행해도 결과가 같음 |
 | 인덱스         | `rent_deal`, `sale_deal`은 `(sigungu_code, legal_dong_name, lot_number, deal_date)`(상세 거래 이력, 주변 거래, `deal_group` 갱신 집계)와 `(sigungu_code, deal_date)`(재수집의 삭제 대상 조회)를 유지하고, V17의 `house_name` FULLTEXT는 V19에서 삭제함. `deal_group`은 기본 키 `(sigungu_code, legal_dong_name, lot_number)`와 `name` FULLTEXT ngram(V18) |
 
 ### 건물 상세

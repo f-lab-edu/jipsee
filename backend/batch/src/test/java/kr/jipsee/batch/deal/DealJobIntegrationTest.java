@@ -340,26 +340,33 @@ class DealJobIntegrationTest {
     }
 
     @Test
-    @DisplayName("매매 일일 Job은 수집 뒤에 deal_group을 갱신하고 다른 Job은 deal_group을 갱신하지 않음")
-    void 매매_일일_Job은_수집_뒤에_deal_group을_갱신하고_다른_Job은_deal_group을_갱신하지_않음() throws Exception {
+    @DisplayName("두 일일 Job은 수집 뒤에 deal_group을 갱신하고 초기 적재 Job은 갱신하지 않음")
+    void 두_일일_Job은_수집_뒤에_deal_group을_갱신하고_초기_적재_Job은_갱신하지_않음() throws Exception {
         // given
         JobParameters daily = collectDate("2026-11-04");
 
         // when
-        jobOperator.start(dailyRentCollectJob, daily);
+        JobExecution rent = jobOperator.start(dailyRentCollectJob, daily);
+
+        // then
+        assertThat(rent.getStatus()).isEqualTo(BatchStatus.COMPLETED);
+        assertThat(stepExecutionCount("dealGroupRefreshStep")).isEqualTo(1);
+        assertThat(count("deal_group")).isEqualTo(3); // 전월세 3개 건물
+
+        // when
         jobOperator.start(initialRentLoadJob, endMonth("2011-02"));
         jobOperator.start(initialSaleLoadJob, endMonth("2011-02"));
 
         // then
-        assertThat(stepExecutionCount("dealGroupRefreshStep")).isZero();
-        assertThat(count("deal_group")).isZero();
+        assertThat(stepExecutionCount("dealGroupRefreshStep")).isEqualTo(1);
+        assertThat(count("deal_group")).isEqualTo(3);
 
         // when
         JobExecution sale = jobOperator.start(dailySaleCollectJob, daily);
 
         // then
         assertThat(sale.getStatus()).isEqualTo(BatchStatus.COMPLETED);
-        assertThat(stepExecutionCount("dealGroupRefreshStep")).isEqualTo(1);
+        assertThat(stepExecutionCount("dealGroupRefreshStep")).isEqualTo(2);
         assertThat(count("deal_group")).isEqualTo(6); // 전월세 3개 건물과 매매 3개 건물
     }
 

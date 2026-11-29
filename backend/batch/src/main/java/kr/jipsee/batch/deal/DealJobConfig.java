@@ -40,12 +40,14 @@ public class DealJobConfig {
     private static final YearMonth RENT_FIRST_MONTH = YearMonth.of(2011, 1);
     private static final YearMonth SALE_FIRST_MONTH = YearMonth.of(2006, 1);
 
-    /** 전월세 일일 수집 Job. 식별 파라미터는 collectDate */
+    /** 전월세 일일 수집 Job. 수집, 수집 시각 갱신, deal_group 갱신 순서. 식별 파라미터는 collectDate */
     @Bean
-    Job dailyRentCollectJob(JobRepository jobRepository, Step dailyRentStep, Step rentLoadedAtStep) {
+    Job dailyRentCollectJob(
+            JobRepository jobRepository, Step dailyRentStep, Step rentLoadedAtStep, Step dealGroupRefreshStep) {
         return new JobBuilder(DAILY_RENT_JOB, jobRepository)
                 .start(dailyRentStep)
                 .next(rentLoadedAtStep)
+                .next(dealGroupRefreshStep)
                 .build();
     }
 
@@ -194,7 +196,7 @@ public class DealJobConfig {
                 CollectSource.SALE_DEAL);
     }
 
-    /** 건물 검색용 deal_group을 전체 재생성하는 Step. 매매 일일 수집 Job의 마지막에 실행 */
+    /** 건물 검색용 deal_group을 전체 재생성하는 Step. 두 일일 수집 Job의 마지막에 실행 */
     @Bean
     Step dealGroupRefreshStep(
             JobRepository jobRepository,

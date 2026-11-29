@@ -28,7 +28,7 @@ erDiagram
 
 > 같은 지번의 거래를 건물 하나로 보는 검색 단위. `deal_group`에 저장함
 
-- 묶음 키는 (sigungu_code, legal_dong_name, lot_number)이며 검색 단위는 요약 테이블 `deal_group`에 저장함. `dailySaleCollectJob`의 `dealGroupRefreshStep`이 일일 수집 뒤 `deal_group_new`를 전체 재생성하고 `rename table`로 교체하므로 검색 결과는 최대 하루 늦게 반영됨(ADR 0010)
+- 묶음 키는 (sigungu_code, legal_dong_name, lot_number)이며 검색 단위는 요약 테이블 `deal_group`에 저장함. `dailyRentCollectJob`과 `dailySaleCollectJob`의 `dealGroupRefreshStep`이 일일 수집 뒤 `deal_group_new`를 전체 재생성하고 `rename table`로 교체하므로 검색 결과는 최대 하루 늦게 반영됨(ADR 0010)
 - `deal_group`의 컬럼과 인덱스는 아래 `deal_group` 절 참조
 - 묶음 id 문자열 형식은 `{sigungu_code}-{legal_dong_name}-{lot_number}`이며 예는 `11440-망원동-123-4`
 - lot_number가 NULL인 거래는 묶음을 이루지 않으며 같은 법정동 주변 거래 조회에만 포함
