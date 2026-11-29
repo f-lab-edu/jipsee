@@ -6,6 +6,8 @@ import DataSourcesPage from "@/pages/policy/ui/DataSourcesPage";
 import { toPageMetadata } from "@/shared/lib/metadata/toPageMetadata";
 import { paths } from "@/shared/routes/paths";
 
+export const dynamic = "force-dynamic";
+
 /**
  * 데이터 출처 > 메타데이터
  *

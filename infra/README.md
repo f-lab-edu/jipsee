@@ -8,6 +8,7 @@
 | --------------- | --------------------------------------------------- | ------------------------------------------------- |
 | nginx           | TLS 종단, 역방향 프록시 (호스트 설치)               | 80, 443                                           |
 | app             | API                                                 | `127.0.0.1:8090`, 관리(actuator) `127.0.0.1:8082` |
+| web             | 프론트 (Next.js, `/opt/jipsee/frontend`)            | `127.0.0.1:8100`                                  |
 | batch job       | Jenkins가 실행하는 배치 컨테이너 `jipsee-job-<job>` | 없음                                              |
 | mysql           | DB                                                  | `127.0.0.1:3307` (DB 툴은 SSH 터널)               |
 | flyway          | 스키마 마이그레이션 (수동 실행)                     | 없음                                              |
@@ -27,6 +28,7 @@
 | 도메인                | 파일                        | 업스트림         | 비고                                       |
 | --------------------- | --------------------------- | ---------------- | ------------------------------------------ |
 | `api.jipsee.link`     | `nginx/jipsee-api.conf`     | `127.0.0.1:8090` | 80에서 443으로 리다이렉트, `/actuator` 404 |
+| `jipsee.link`, `www.jipsee.link` | `nginx/jipsee-web.conf` | `127.0.0.1:8100` | `www`는 `jipsee.link`로 301 |
 | `jenkins.jipsee.link` | `nginx/jipsee-jenkins.conf` | `127.0.0.1:8095` | `/prometheus/` 404                         |
 | `grafana.jipsee.link` | `nginx/jipsee-grafana.conf` | `127.0.0.1:3001` |                                            |
 
@@ -39,6 +41,13 @@
 3. ssh로 `remote-deploy.sh` 실행: 이미지 수신, 앱 교체, `127.0.0.1:8082/actuator/health`가 60초 내 `UP`이 아니면 직전 태그로 롤백
 4. 결과 `RESULT DEPLOYED`, `ROLLED_BACK`, `ROLLBACK_FAILED`, `FAILED` (`DEPLOYED` 외에는 워크플로 실패)
 
+### 프론트
+
+1. `main`의 `frontend/**`, `.github/workflows/deploy-frontend.yml` 변경 시 `deploy-frontend` 실행 (Actions에서 수동 실행 가능)
+2. ARM 러너에서 이미지를 빌드해 ghcr `jipsee-frontend`에 `<커밋 해시>` 태그로 업로드 (`SITE_URL=https://jipsee.link` 빌드 인자)
+3. ssh로 `remote-deploy-frontend.sh` 실행: 이미지 수신, `web` 교체, `127.0.0.1:8100/robots.txt`가 60초 내 응답하지 않으면 직전 태그로 롤백
+4. 결과 값은 앱과 동일
+
 ### 인프라 파일
 
 머지 후 서버에 직접 복사, 이후 적용 명령 실행
@@ -49,6 +58,8 @@
 | --------------------------------- | ---------------------------------- |
 | `infra/**`                        | `/opt/jipsee/**` (같은 상대 경로)  |
 | `infra/remote-deploy.sh`          | `/opt/jipsee/bin/remote-deploy.sh` |
+| `infra/remote-deploy-frontend.sh` | `/opt/jipsee/bin/remote-deploy-frontend.sh` |
+| `infra/frontend/compose.yaml`     | `/opt/jipsee/frontend/compose.yaml` |
 | `infra/nginx/*.conf`              | `/etc/nginx/sites-available/`      |
 | `infra/backup/jipsee-backup.cron` | `/etc/cron.d/jipsee-backup`        |
 | `backend/schema/*.sql`            | `/opt/jipsee/db/schema/`           |
@@ -64,6 +75,7 @@
 | `db/compose.yaml`                            | `docker compose -f db/compose.yaml --env-file .env up -d mysql`                                |
 | `db/schema/*.sql`                            | `docker compose -f db/compose.yaml --env-file .env --profile schema run --rm flyway`           |
 | `jenkins/compose.yaml`, `jenkins/Dockerfile` | `docker compose -f jenkins/compose.yaml build && docker compose -f jenkins/compose.yaml up -d` |
+| `frontend/compose.yaml`                      | `docker compose --env-file .env --env-file .env.deploy up -d --no-deps web` (`/opt/jipsee/frontend`에서 실행)                  |
 | `monitoring/**`                              | `docker compose -f monitoring/compose.yaml --env-file monitoring/.env up -d`                   |
 | `nginx/*.conf`                               | `sudo nginx -t && sudo systemctl reload nginx`                                                 |
 
@@ -82,6 +94,7 @@
 | Jenkins 상태, 로그 | `docker compose -f jenkins/compose.yaml ps`, `docker compose -f jenkins/compose.yaml logs --tail 100 jenkins`      |
 | 배치 컨테이너 확인 | `docker ps --filter name=jipsee-job` (직접 `docker run` 금지, Jenkins 빌드로만 실행)                               |
 | 배치 중지          | Jenkins 화면에서 `jipsee-deal-collect` Disable Project                                                             |
+| 프론트 상태, 로그  | `/opt/jipsee/frontend`에서 `curl -I http://127.0.0.1:8100/robots.txt`, `docker compose --env-file .env --env-file .env.deploy logs --tail 100 web` |
 | 모니터링 상태      | `docker compose -f monitoring/compose.yaml --env-file monitoring/.env ps`                                          |
 
 ## DB 백업

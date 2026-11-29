@@ -3,6 +3,8 @@ import { getSession } from "@/entities/session/api/getSession";
 import HomePage from "@/pages/home/ui/HomePage";
 import { toHomeMetadata } from "@/shared/lib/metadata/toHomeMetadata";
 
+export const dynamic = "force-dynamic";
+
 /**
  * 홈 > 메타데이터
  *

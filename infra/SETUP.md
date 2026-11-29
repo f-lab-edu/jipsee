@@ -5,7 +5,7 @@
 ## 1. GitHub
 
 1. `production` 환경 생성, Deployment branches를 `main`으로 제한
-2. 시크릿 4개 등록: `VM_HOST`, `VM_USER`, `VM_SSH_KEY`, `VM_SSH_HOST_KEY` (`VM_SSH_HOST_KEY`는 `ssh-keyscan -t ed25519 <서버 주소>` 출력)
+2. 시크릿 5개 등록: `VM_HOST`, `VM_USER`, `VM_SSH_KEY`, `VM_SSH_KEY_FRONTEND`, `VM_SSH_HOST_KEY` (`VM_SSH_HOST_KEY`는 `ssh-keyscan -t ed25519 <서버 주소>` 출력)
 
 ## 2. 배포 키
 
@@ -17,6 +17,12 @@
 restrict,command="/opt/jipsee/bin/remote-deploy.sh" ssh-ed25519 AAAA... jipsee-deploy
 ```
 
+프론트는 별도 키를 같은 방법으로 생성해 개인키를 `VM_SSH_KEY_FRONTEND`에 등록 (`-C jipsee-deploy-frontend`)
+
+```
+restrict,command="/opt/jipsee/bin/remote-deploy-frontend.sh" ssh-ed25519 AAAA... jipsee-deploy-frontend
+```
+
 ## 3. 서버 폴더와 파일
 
 ```bash
@@ -26,7 +32,7 @@ sudo install -d -o 1000 -g 1000 -m 755 /var/lib/jipsee-jenkins
 ```
 
 1. 저장소 파일을 README의 복사 규칙대로 서버에 복사
-2. `chmod 755 bin/remote-deploy.sh`
+2. `chmod 755 bin/remote-deploy.sh bin/remote-deploy-frontend.sh`
 
 ## 4. 환경 변수 파일
 
@@ -34,6 +40,7 @@ sudo install -d -o 1000 -g 1000 -m 755 /var/lib/jipsee-jenkins
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | `.env`            | `MYSQL_ROOT_PASSWORD`, `DB_USERNAME`, `DB_PASSWORD`                                                                                        |
 | `job.env`         | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `DATA_GO_KR_KEY`                                                                                   |
+| `frontend/.env`   | `SITE_URL` (`https://jipsee.link`), `API_URL` (`https://api.jipsee.link`)                                                                  |
 | `jenkins/.env`    | `DOCKER_GID` (필수), `ALERT_WEBHOOK_URL` (선택)                                                                                            |
 | `monitoring/.env` | `GRAFANA_ADMIN_USER`, `GRAFANA_ADMIN_PASSWORD`, `JIPSEE_ALERT_WEBHOOK_URL`, `LOKI_S3_ENDPOINT`, `LOKI_S3_ACCESS_KEY`, `LOKI_S3_SECRET_KEY` |
 
@@ -58,14 +65,20 @@ docker compose -f db/compose.yaml --env-file .env --profile schema run --rm flyw
 docker compose --env-file .env --env-file .env.deploy up -d --no-deps fluent-bit
 ```
 
-## 7. Jenkins
+## 7. 프론트
+
+1. `frontend/.env` 작성 (`chmod 600`)
+2. Actions에서 `deploy-frontend`를 `main`으로 수동 실행
+3. 첫 배포 후 ghcr 패키지 `jipsee-frontend`의 Manage Actions access에 `f-lab-edu/jipsee` Read 추가
+
+## 8. Jenkins
 
 ```bash
 docker compose -f jenkins/compose.yaml build
 docker compose -f jenkins/compose.yaml up -d
 ```
 
-nginx 사이트(9단계) 설정 후 `https://jenkins.jipsee.link/` 접속
+nginx 사이트(10단계) 설정 후 `https://jenkins.jipsee.link/` 접속
 
 1. `docker compose -f jenkins/compose.yaml exec jenkins cat /var/jenkins_home/secrets/initialAdminPassword`로 잠금 해제
 2. 관리자 계정 생성, Jenkins URL `https://jenkins.jipsee.link/`
@@ -73,7 +86,7 @@ nginx 사이트(9단계) 설정 후 `https://jenkins.jipsee.link/` 접속
 4. Pipeline `jipsee-deal-collect` 생성: Git `https://github.com/f-lab-edu/jipsee.git`, 브랜치 `*/main`, Script Path `infra/jenkins/Jenkinsfile`
 5. Build Now (cron 트리거 등록)
 
-## 8. 모니터링
+## 9. 모니터링
 
 1. MySQL에 exporter 계정 생성
 
@@ -100,9 +113,9 @@ chmod 600 monitoring/exporter.my.cnf && sudo chown 65534:65534 monitoring/export
 docker compose -f monitoring/compose.yaml --env-file monitoring/.env up -d
 ```
 
-## 9. nginx 사이트
+## 10. nginx 사이트
 
-README의 nginx 사이트 표의 도메인마다 실행. 인증서 갱신은 `certbot.timer`가 자동 수행
+README의 nginx 사이트 표의 도메인마다 실행. 인증서 갱신은 `certbot.timer`가 자동 수행. `jipsee.link`는 `-d jipsee.link -d www.jipsee.link`로 한 번에 발급
 
 ```bash
 sudo certbot certonly --nginx -d <도메인>
@@ -112,7 +125,7 @@ sudo nginx -t && sudo systemctl reload nginx
 sudo certbot renew --dry-run
 ```
 
-## 10. DB 백업
+## 11. DB 백업
 
 ```bash
 sudo install -d -o ubuntu -m 700 /opt/jipsee/backup
