@@ -20,8 +20,8 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class SearchKeywordParser {
 
-    private static final Pattern LOT_WORD = Pattern.compile("^산?[0-9]+(-[0-9]+)?$");
-    private static final Pattern NUMERIC_LOT_WORD = Pattern.compile("^[0-9]+(-[0-9]+)?$");
+    private static final Pattern LOT_WORD = Pattern.compile("^산?\\d+(-\\d+)?$");
+    private static final Pattern NUMERIC_LOT_WORD = Pattern.compile("^\\d+(-\\d+)?$");
     private static final Pattern LETTER_OR_DIGIT = Pattern.compile("[\\p{L}\\p{N}]");
     private static final String MOUNTAIN = "산";
     private static final int FULLTEXT_MIN_LENGTH = 2;
@@ -39,31 +39,42 @@ public class SearchKeywordParser {
         for (String word : splitWords(keyword)) {
             if (LOT_WORD.matcher(word).matches()) {
                 lotWords.add(word);
-                continue;
-            }
+            } else if (!addSigungu(word, sigunguCodeSets) && !addLegalDong(word, legalDongLists)) {
+                nameWords.add(word);
 
-            List<String> sigunguCodes = regionService.sigunguCodesByName(word);
-
-            if (!sigunguCodes.isEmpty()) {
-                sigunguCodeSets.add(Set.copyOf(sigunguCodes));
-                continue;
-            }
-
-            List<LegalDong> legalDongs = regionService.legalDongsByName(word);
-
-            if (!legalDongs.isEmpty()) {
-                legalDongLists.add(legalDongs);
-                continue;
-            }
-
-            nameWords.add(word);
-
-            if (word.length() >= FULLTEXT_MIN_LENGTH) {
-                fulltextWords.add(word);
+                if (word.length() >= FULLTEXT_MIN_LENGTH) {
+                    fulltextWords.add(word);
+                }
             }
         }
 
         return new SearchCondition(lotWords, toRegionFilter(sigunguCodeSets, legalDongLists), fulltextWords, nameWords);
+    }
+
+    /** 시군구 이름이면 코드 집합을 추가하고 true 반환 */
+    private boolean addSigungu(String word, List<Set<String>> sigunguCodeSets) {
+        List<String> sigunguCodes = regionService.sigunguCodesByName(word);
+
+        if (sigunguCodes.isEmpty()) {
+            return false;
+        }
+
+        sigunguCodeSets.add(Set.copyOf(sigunguCodes));
+
+        return true;
+    }
+
+    /** 법정동 이름이면 법정동 목록을 추가하고 true 반환 */
+    private boolean addLegalDong(String word, List<List<LegalDong>> legalDongLists) {
+        List<LegalDong> legalDongs = regionService.legalDongsByName(word);
+
+        if (legalDongs.isEmpty()) {
+            return false;
+        }
+
+        legalDongLists.add(legalDongs);
+
+        return true;
     }
 
     /** 공백으로 나누고 큰따옴표와 문자나 숫자가 없는 단어를 제거한 뒤 산과 지번을 합치고 중복을 제거 */
@@ -80,15 +91,14 @@ public class SearchKeywordParser {
 
         List<String> merged = new ArrayList<>();
 
-        for (int i = 0; i < cleaned.size(); i++) {
-            String word = cleaned.get(i);
-            boolean mountainBeforeLot = MOUNTAIN.equals(word)
-                    && i + 1 < cleaned.size()
-                    && NUMERIC_LOT_WORD.matcher(cleaned.get(i + 1)).matches();
+        for (String word : cleaned) {
+            int last = merged.size() - 1;
+            boolean lotAfterMountain = last >= 0
+                    && MOUNTAIN.equals(merged.get(last))
+                    && NUMERIC_LOT_WORD.matcher(word).matches();
 
-            if (mountainBeforeLot) {
-                merged.add(MOUNTAIN + cleaned.get(i + 1));
-                i++;
+            if (lotAfterMountain) {
+                merged.set(last, MOUNTAIN + word);
             } else {
                 merged.add(word);
             }

@@ -77,8 +77,11 @@ public class DealGroupSearchRepository {
     }
 
     private void addRegionCondition(RegionFilter region, List<String> conditions, MapSqlParameterSource params) {
+        if (region.status() == RegionFilter.Status.ABSENT) {
+            return;
+        }
+
         switch (region.status()) {
-            case ABSENT -> {}
             case SIGUNGU -> {
                 requireNotEmpty(region.sigunguCodes().isEmpty());
                 conditions.add(SIGUNGU_CONDITION);
