@@ -1,8 +1,9 @@
 // @vitest-environment node
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GET } from "./route";
 
 const id = "11440-망원동-30-1";
+const backendPath = `http://backend.test/buildings/${encodeURIComponent(id)}/nearby-deals`;
 
 function createRequest(query: string): Request {
 	return new Request(
@@ -15,51 +16,91 @@ function createContext(buildingId: string) {
 }
 
 describe("GET /api/buildings/[id]/nearby-deals", () => {
+	const fetchMock = vi.fn();
+	const data = {
+		deals: [
+			{
+				id: 21,
+				type: "wolse",
+				buildingName: "한강빌라",
+				month: { year: 2026, month: 7 },
+				contract: "new",
+				exclusiveArea: 40,
+				amount: 1000,
+				monthlyRent: 60,
+			},
+		],
+		hasNext: true,
+		totalCount: 45,
+	};
+
+	beforeEach(() => {
+		vi.stubEnv("API_URL", "http://backend.test/");
+		fetchMock.mockReset();
+		vi.stubGlobal("fetch", fetchMock);
+	});
+
 	afterEach(() => {
 		vi.unstubAllEnvs();
 		vi.unstubAllGlobals();
 	});
 
-	it("page 쿼리에 맞는 20건과 hasNext, totalCount를 반환함", async () => {
+	it("쿼리의 기간, 유형, 페이지로 백엔드를 조회하고 거래 목록과 hasNext, totalCount를 반환함", async () => {
+		fetchMock.mockResolvedValue(Response.json({ data }));
+
 		const response = await GET(
-			createRequest("period=12&type=jeonse&page=1"),
+			createRequest("period=24&type=wolse&page=1"),
 			createContext(id),
 		);
-		const body = await response.json();
 
 		expect(response.status).toBe(200);
-		expect(body.deals).toHaveLength(20);
-		expect(body.deals[0].id).toBe(21);
-		expect(body.hasNext).toBe(true);
-		expect(body.totalCount).toBe(45);
-	});
-
-	it("page가 없으면 0번 페이지를 반환함", async () => {
-		const response = await GET(
-			createRequest("period=12&type=jeonse"),
-			createContext(id),
+		expect(await response.json()).toEqual(data);
+		expect(fetchMock.mock.calls[0][0]).toBe(
+			`${backendPath}?period=24&type=wolse&page=1`,
 		);
-		const body = await response.json();
-
-		expect(body.deals[0].id).toBe(1);
 	});
 
-	it("type 쿼리에 맞는 유형의 거래를 반환하고 마지막 페이지는 hasNext가 false임", async () => {
-		const response = await GET(
-			createRequest("period=12&type=wolse&page=1"),
-			createContext(id),
+	it("page가 없으면 0번 페이지를 요청함", async () => {
+		fetchMock.mockResolvedValue(Response.json({ data }));
+
+		await GET(createRequest("period=12&type=jeonse"), createContext(id));
+
+		expect(fetchMock.mock.calls[0][0]).toBe(
+			`${backendPath}?period=12&type=jeonse&page=0`,
 		);
-		const body = await response.json();
-
-		expect(body.deals).toHaveLength(1);
-		expect(body.deals[0].type).toBe("wolse");
-		expect(body.hasNext).toBe(false);
-		expect(body.totalCount).toBe(21);
 	});
 
-	it("조회가 실패하면 502와 NEARBY_DEALS_FAILED를 반환함", async () => {
-		vi.stubEnv("API_URL", "http://backend.test/");
-		vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("network")));
+	it("허용 값이 아닌 기간과 유형은 항목마다 기본값 12개월, 전세로 요청함", async () => {
+		fetchMock.mockResolvedValue(Response.json({ data }));
+
+		await GET(createRequest("period=7&type=wolse&page=2"), createContext(id));
+		await GET(createRequest("period=6&type=etc&page=2"), createContext(id));
+
+		expect(fetchMock.mock.calls[0][0]).toBe(
+			`${backendPath}?period=12&type=wolse&page=2`,
+		);
+		expect(fetchMock.mock.calls[1][0]).toBe(
+			`${backendPath}?period=6&type=jeonse&page=2`,
+		);
+	});
+
+	it.each([429, 500])(
+		"백엔드가 %s이면 502와 NEARBY_DEALS_FAILED를 반환함",
+		async (status) => {
+			fetchMock.mockResolvedValue(Response.json({}, { status }));
+
+			const response = await GET(
+				createRequest("period=12&type=jeonse&page=1"),
+				createContext(id),
+			);
+
+			expect(response.status).toBe(502);
+			expect(await response.json()).toEqual({ code: "NEARBY_DEALS_FAILED" });
+		},
+	);
+
+	it("백엔드 호출이 실패하면 502와 NEARBY_DEALS_FAILED를 반환함", async () => {
+		fetchMock.mockRejectedValue(new Error("network"));
 
 		const response = await GET(
 			createRequest("period=12&type=jeonse&page=1"),

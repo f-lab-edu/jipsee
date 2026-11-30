@@ -1,20 +1,31 @@
 // @vitest-environment node
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GET } from "./route";
 
 function createRequest(query: string): Request {
 	return new Request(`http://127.0.0.1:3000/api/buildings/search?${query}`);
 }
 
-const failure = vi.hoisted(() => ({ value: "none" }));
-
-vi.mock("@/entities/building/api/readBuildingMockFailure", () => ({
-	readBuildingMockFailure: async () => failure.value,
-}));
-
 describe("GET /api/buildings/search", () => {
+	const fetchMock = vi.fn();
+	const buildings = [
+		{
+			id: "11440-망원동-12-3",
+			name: "망원빌라",
+			lotAddress: "마포구 망원동 12-3",
+			latestNewJeonseMonth: { year: 2026, month: 8 },
+		},
+	];
+
 	beforeEach(() => {
-		failure.value = "none";
+		vi.stubEnv("API_URL", "http://backend.test/");
+		fetchMock.mockReset();
+		vi.stubGlobal("fetch", fetchMock);
+	});
+
+	afterEach(() => {
+		vi.unstubAllEnvs();
+		vi.unstubAllGlobals();
 	});
 
 	it("검색어가 2자 미만이면 400과 KEYWORD_TOO_SHORT를 반환함", async () => {
@@ -24,25 +35,34 @@ describe("GET /api/buildings/search", () => {
 		expect(await response.json()).toEqual({ code: "KEYWORD_TOO_SHORT" });
 	});
 
-	it("page 쿼리에 맞는 20건과 hasNext를 반환함", async () => {
+	it("검색어와 page를 백엔드에 전달하고 건물 목록과 hasNext를 반환함", async () => {
+		fetchMock.mockResolvedValue(
+			Response.json({ data: { buildings, hasNext: true } }),
+		);
+
 		const response = await GET(createRequest("keyword=망원동&page=1"));
-		const body = await response.json();
 
 		expect(response.status).toBe(200);
-		expect(body.buildings).toHaveLength(20);
-		expect(body.buildings[0].id).toBe("11440-망원동-46-1");
-		expect(body.hasNext).toBe(true);
+		expect(await response.json()).toEqual({ buildings, hasNext: true });
+		expect(fetchMock.mock.calls[0][0]).toBe(
+			`http://backend.test/buildings?keyword=${encodeURIComponent("망원동")}&page=1`,
+		);
 	});
 
-	it("page가 없으면 0번 페이지를 반환함", async () => {
-		const response = await GET(createRequest("keyword=망원동"));
-		const body = await response.json();
+	it("page가 없으면 0번 페이지를 요청함", async () => {
+		fetchMock.mockResolvedValue(
+			Response.json({ data: { buildings: [], hasNext: false } }),
+		);
 
-		expect(body.buildings[0].id).toBe("11440-망원동-12-3");
+		await GET(createRequest("keyword=망원동"));
+
+		expect(fetchMock.mock.calls[0][0]).toBe(
+			`http://backend.test/buildings?keyword=${encodeURIComponent("망원동")}&page=0`,
+		);
 	});
 
-	it("요청 제한이면 429와 RATE_LIMITED를 반환함", async () => {
-		failure.value = "searchRateLimited";
+	it("백엔드가 429이면 429와 RATE_LIMITED를 반환함", async () => {
+		fetchMock.mockResolvedValue(new Response(null, { status: 429 }));
 
 		const response = await GET(createRequest("keyword=망원동&page=0"));
 
@@ -50,8 +70,8 @@ describe("GET /api/buildings/search", () => {
 		expect(await response.json()).toEqual({ code: "RATE_LIMITED" });
 	});
 
-	it("호출 실패이면 502와 SEARCH_FAILED를 반환함", async () => {
-		failure.value = "searchFailed";
+	it("백엔드 호출이 실패하면 502와 SEARCH_FAILED를 반환함", async () => {
+		fetchMock.mockRejectedValue(new Error("network"));
 
 		const response = await GET(createRequest("keyword=망원동&page=0"));
 

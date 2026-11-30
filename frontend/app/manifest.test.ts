@@ -1,6 +1,5 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { siteMetadata } from "@/shared/config/siteMetadata";
 import manifest from "./manifest";
 
 describe("웹 앱 매니페스트", () => {
@@ -8,7 +7,7 @@ describe("웹 앱 매니페스트", () => {
 		expect(manifest()).toMatchObject({
 			name: "집씨",
 			short_name: "집씨",
-			description: siteMetadata.description,
+			description: "연립, 다세대 전월세 실거래를 공공데이터 그대로 보여줘요",
 			start_url: "/",
 			display: "standalone",
 			background_color: "#ffffff",
