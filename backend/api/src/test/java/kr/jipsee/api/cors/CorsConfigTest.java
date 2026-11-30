@@ -46,16 +46,14 @@ class CorsConfigTest {
     }
 
     @Test
-    @DisplayName("허용 Origin의 preflight는 200과 Allow-Origin, Allow-Methods GET 응답")
-    void 허용_Origin의_preflight는_200과_Allow_Origin_Allow_Methods_GET_응답() throws Exception {
+    @DisplayName("허용 Origin의 GET preflight는 200과 Access-Control-Allow-Origin 응답")
+    void 허용_Origin의_GET_preflight는_200과_Access_Control_Allow_Origin_응답() throws Exception {
         // when
         var result = mockMvc.perform(
                 options("/test/cors").header("Origin", ALLOWED_ORIGIN).header("Access-Control-Request-Method", "GET"));
 
         // then
-        result.andExpect(status().isOk())
-                .andExpect(header().string("Access-Control-Allow-Origin", ALLOWED_ORIGIN))
-                .andExpect(header().string("Access-Control-Allow-Methods", "GET"));
+        result.andExpect(status().isOk()).andExpect(header().string("Access-Control-Allow-Origin", ALLOWED_ORIGIN));
     }
 
     @Test

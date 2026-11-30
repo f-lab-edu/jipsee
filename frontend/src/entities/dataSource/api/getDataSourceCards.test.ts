@@ -12,7 +12,7 @@ describe("getDataSourceCards", () => {
 			vi.stubEnv("API_URL", "");
 		});
 
-		it("백엔드를 부르지 않고 목업 기준 월로 카드를 만듦", async () => {
+		it("백엔드를 부르지 않고 전월세와 매매 카드 두 장을 만듦", async () => {
 			const fetchMock = vi.fn();
 			vi.stubGlobal("fetch", fetchMock);
 
@@ -23,7 +23,6 @@ describe("getDataSourceCards", () => {
 				"RENT_DEAL",
 				"SALE_DEAL",
 			]);
-			expect(cards[0].baseMonth).toEqual({ year: 2026, month: 9 });
 		});
 	});
 

@@ -7,15 +7,6 @@ describe("getRentDealBaseMonth", () => {
 		vi.unstubAllGlobals();
 	});
 
-	it("API_URL이 없으면 백엔드를 부르지 않고 목업의 RENT_DEAL 기준 월을 반환함", async () => {
-		vi.stubEnv("API_URL", "");
-		const fetchMock = vi.fn();
-		vi.stubGlobal("fetch", fetchMock);
-
-		expect(await getRentDealBaseMonth()).toEqual({ year: 2026, month: 9 });
-		expect(fetchMock).not.toHaveBeenCalled();
-	});
-
 	describe("API_URL이 있으면", () => {
 		const fetchMock = vi.fn();
 

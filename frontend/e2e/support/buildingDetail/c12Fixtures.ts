@@ -13,8 +13,6 @@ export type C12State = {
 	count?: number;
 	secM?: number;
 	secD?: number;
-	yM?: number;
-	yD?: number;
 	label: string;
 };
 
@@ -24,15 +22,13 @@ export type C12State = {
 // 2026-11-23 건축물대장 표제부 UI 제거로 건물 정보 섹션이 외부 링크 영역만 남아 모바일 y가 줄고(id 2 1910 -> 1062, id 3 1132 -> 277), 면적 고정 줄이 모든 건물에 보여 id 3의 섹션 높이가 모바일 +30, 데스크톱 +32 늘어나고, 이전 건물 거래 제거로 거래 이력이 제목만 남는 id 3은 섹션 위쪽 y가 모바일 277, 데스크톱 270이 됨
 // 2026-11-24 유사 건물 범례 항목 제거로 모바일 범례가 한 줄이 되어 id 2의 모바일 y가 26 줄어듦(1088 -> 1062)
 // 2026-11-24 거래가 없는 id 3(망원하우스) 목업 제거로 id 3 상태 삭제
-// secM과 secD는 캔버스 섹션 높이(모바일), 캔버스 높이에 카드 위아래 테두리 2를 더한 값(데스크톱). y는 캔버스 섹션 위쪽 좌표
+// secM과 secD는 캔버스 섹션 높이(모바일), 캔버스 높이에 카드 위아래 테두리 2를 더한 값(데스크톱). 섹션 위쪽의 절대 y는 앞 섹션 길이에 따라 바뀌어 확인하지 않음
 export const C12_ID2_WOLSE: C12State = {
 	id: 2,
 	q: "?type=wolse",
 	title: C12_NONE,
 	secM: 378,
 	secD: 413,
-	yM: 1062,
-	yD: 995,
 	label: "id 2 월세",
 };
 export const C12_STATES: C12State[] = [
@@ -44,8 +40,6 @@ export const C12_STATES: C12State[] = [
 		title: C12_NONE,
 		secM: 378,
 		secD: 413,
-		yM: 1062,
-		yD: 995,
 		label: "id 2 전세",
 	},
 	C12_ID2_WOLSE,

@@ -7,6 +7,7 @@ import { expect } from "@playwright/test";
 import { c14Nearby } from "../support/buildingDetail/c14Nearby";
 import { buildingPath } from "../support/buildingId";
 import { caseId } from "../support/caseId";
+import { NEARBY_DEALS_FAILURE } from "../support/expectedIssues";
 import { gotoAndSettle } from "../support/gotoAndSettle";
 import { test } from "../support/test";
 import { DESKTOP, MOBILE } from "../support/viewports";
@@ -41,29 +42,25 @@ for (const [index, { label, viewport, layout }] of LAYOUTS.entries()) {
 				.toBeGreaterThan((lastBox?.y ?? 0) + (lastBox?.height ?? 0));
 		});
 
-		test(`${caseId("C14", 3 + index)} ${label} 더 보기를 누르면 page=1을 요청해 20건이 목록 끝에 붙고 마지막 페이지에서 버튼이 사라짐`, async ({
+		test(`${caseId("C14", 3 + index)} ${label} 더 보기를 누르면 20건이 목록 끝에 붙고 마지막 페이지에서 버튼이 사라지며 건수는 그대로임`, async ({
 			page,
 		}) => {
 			await gotoAndSettle(page, buildingPath(PAGING_ID));
-			const requests: string[] = [];
-
-			page.on("request", (request) => {
-				if (request.url().includes("/nearby-deals")) {
-					requests.push(new URL(request.url()).search);
-				}
-			});
 			const { items, moreButton, summary } = c14Nearby(page, layout);
+			const firstPage = await items.allInnerTexts();
 
 			await moreButton.click();
 			await expect(items).toHaveCount(PAGE_SIZE * 2);
 			await expect(moreButton).toBeVisible();
-			expect.soft(requests).toEqual(["?period=12&type=jeonse&page=1"]);
 			await expect(summary).toHaveText("45건");
+			// 첫 페이지 거래는 그대로 위에 있고 새 거래가 뒤에 붙음
+			expect((await items.allInnerTexts()).slice(0, PAGE_SIZE)).toEqual(
+				firstPage,
+			);
 
 			await moreButton.click();
 			await expect(items).toHaveCount(45);
 			await expect(moreButton).toHaveCount(0);
-			expect.soft(requests).toHaveLength(2);
 			await expect(summary).toHaveText("45건");
 		});
 
@@ -116,7 +113,9 @@ for (const [index, { label, viewport, layout }] of LAYOUTS.entries()) {
 
 		test(`${caseId("C14", 11 + index)} ${label} 더 보기 요청이 실패하면 오류 띠와 다시 시도 버튼이 나오고 다시 시도하면 같은 페이지가 붙음`, async ({
 			page,
+			allowedIssues,
 		}) => {
+			allowedIssues.push(...NEARBY_DEALS_FAILURE);
 			await gotoAndSettle(page, buildingPath(PAGING_ID));
 			const { items, moreButton, errorBand, retryButton } = c14Nearby(
 				page,

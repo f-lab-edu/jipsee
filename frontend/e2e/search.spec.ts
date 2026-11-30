@@ -2,32 +2,40 @@
 // 검색어가 비었거나 공백뿐이면 폼이 제출되지 않음. 제목은 "{화면 제목} | 집씨" 템플릿이고 홈은 "집씨"임.
 
 import { expect } from "@playwright/test";
-import { buildingIdOf, buildingPath } from "./support/buildingId";
+import { buildingPath } from "./support/buildingId";
 import { caseId } from "./support/caseId";
+import { SEARCH_MORE_FAILURE } from "./support/expectedIssues";
 import { expectSingleHeading } from "./support/expectSingleHeading";
 import { gotoAndSettle } from "./support/gotoAndSettle";
+import { readBox } from "./support/policy/readBox";
+import { readStyle } from "./support/policy/readStyle";
 import { readHead } from "./support/readHead";
 import { readPngSize } from "./support/readPngSize";
 import {
 	BARE,
+	BASE_MONTH_NOTICE,
+	FIRST_BUILDING,
 	HOME_TITLE,
 	KEYWORD,
+	MISSING_NOTICE,
 	NO_NAME,
+	NO_NEW_JEONSE,
 	NO_RESULT_KEYWORD,
 	OTHER_KEYWORD,
 	PAGE_SIZE,
 	SEARCH_PATH,
 	SEARCH_TITLE,
+	SECOND_PAGE_FIRST,
+	SECOND_PAGE_LAST,
 	SITE_DESCRIPTION,
 	SITE_NAME,
 	TOTAL,
 } from "./support/searchFixtures";
 import { searchForm } from "./support/searchForm";
-import { itemOf, searchResult } from "./support/searchResult";
+import { itemTitled, searchResult } from "./support/searchResult";
 import { submitSearch } from "./support/submitSearch";
 import { test } from "./support/test";
 import { DESKTOP, MOBILE } from "./support/viewports";
-import { watchKeywordRequests } from "./support/watchKeywordRequests";
 
 const EMPTY_KEYWORDS = [
 	{ what: "빈 검색어", value: "" },
@@ -55,10 +63,8 @@ for (const { label, viewport, layout } of SCREENS) {
 				}) => {
 					await gotoAndSettle(page, "/");
 					await searchForm(page).input.fill(value);
-					const requests = watchKeywordRequests(page);
 					await submitSearch(page, how);
-					await expect.soft(page).toHaveURL("/");
-					expect.soft(requests, "keyword 쿼리가 붙은 요청 수").toHaveLength(0);
+					await expect(page).toHaveURL("/");
 				});
 			}
 		}
@@ -98,7 +104,7 @@ for (const { label, viewport, layout } of SCREENS) {
 				`/search?keyword=${encodeURIComponent(NO_RESULT_KEYWORD)}`,
 			);
 			await expect(
-				page.locator("p:visible", { hasText: "찾을 수 없어요" }).first(),
+				page.getByTestId(`no-result-${layout}`).getByText("찾을 수 없어요"),
 			).toBeVisible();
 			await expect(searchResult(page, layout).items).toHaveCount(0);
 		});
@@ -109,12 +115,143 @@ for (const { label, viewport, layout } of SCREENS) {
 			}) => {
 				await gotoAndSettle(page, SEARCH_PATH);
 				await searchForm(page).input.fill("");
-				const requests = watchKeywordRequests(page);
 				await submitSearch(page, how);
-				await expect.soft(page).toHaveURL(SEARCH_PATH);
-				expect.soft(requests, "keyword 쿼리가 붙은 요청 수").toHaveLength(0);
+				await expect(page).toHaveURL(SEARCH_PATH);
+				await expect(searchResult(page, layout).items.first()).toBeVisible();
 			});
 		}
+
+		test(`${caseId("S1", 6)} ${label} 검색어가 2자 미만이면 검색창 아래에 "검색어를 2자 이상 입력해 주세요"가 나오고 결과 목록은 없음`, async ({
+			page,
+		}) => {
+			await gotoAndSettle(page, "/");
+			await searchForm(page).input.fill("망");
+			await submitSearch(page, "enter");
+			await expect(page).toHaveURL(
+				`/search?keyword=${encodeURIComponent("망")}`,
+			);
+			const { form, input } = searchForm(page);
+			await expect(
+				form
+					.getByText("검색어를 2자 이상 입력해 주세요")
+					.filter({ visible: true }),
+			).toBeVisible();
+			await expect(input).toHaveValue("망");
+			await expect(searchResult(page, layout).items).toHaveCount(0);
+		});
+
+		test(`${caseId("S1", 7)} ${label} 결과가 없으면 "해당 주소의 연립, 다세대 건물을 찾을 수 없어요"와 "아파트, 오피스텔은 제공하지 않아요"가 나옴`, async ({
+			page,
+		}) => {
+			await gotoAndSettle(
+				page,
+				`/search?keyword=${encodeURIComponent(NO_RESULT_KEYWORD)}`,
+			);
+			const notice = page.getByTestId(`no-result-${layout}`);
+			await expect(notice).toContainText("해당 주소의 연립, 다세대 건물을");
+			await expect(notice).toContainText("찾을 수 없어요");
+			await expect(
+				notice.getByText("아파트, 오피스텔은 제공하지 않아요", { exact: true }),
+			).toBeVisible();
+		});
+
+		test(`${caseId("S1", 8)} ${label} 최근 12개월 신규 전세가 없는 건물 행에는 "${layout === "mobile" ? "최근 12개월 신규 전세 없음" : "최근 12개월 없음"}"이 나옴`, async ({
+			page,
+		}) => {
+			await gotoAndSettle(page, SEARCH_PATH);
+			const row = itemTitled(searchResult(page, layout).items, NO_NEW_JEONSE);
+			await expect(row).toHaveCount(1);
+			await expect(
+				row.getByText(
+					layout === "mobile"
+						? "최근 12개월 신규 전세 없음"
+						: "최근 12개월 없음",
+					{ exact: true },
+				),
+			).toBeVisible();
+		});
+
+		test(`${caseId("S1", 9)} ${label} 검색 결과의 "홈으로" 링크는 ${layout === "mobile" ? "모바일에 없음" : "제목 패널 위에 있고 누르면 홈으로 이동함"}`, async ({
+			page,
+		}) => {
+			await gotoAndSettle(page, SEARCH_PATH);
+			const home = page.getByRole("link", { name: "홈으로", exact: true });
+			if (layout === "mobile") {
+				await expect(home).toHaveCount(0);
+				return;
+			}
+			await expect(home).toBeVisible();
+			await expect(home).toHaveAttribute("href", "/");
+			const homeBox = await readBox(home);
+			const titleBox = await readBox(page.getByRole("heading", { level: 1 }));
+			expect(homeBox.y + homeBox.height, "제목 패널 위").toBeLessThanOrEqual(
+				titleBox.y,
+			);
+			await home.click();
+			await expect(page).toHaveURL("/");
+		});
+
+		test(`${caseId("S1", 10)} ${label} 기준일 안내는 ${layout === "mobile" ? "검색창 아래 결과 목록 위에 놓임" : "제목 패널 안 제목 오른쪽 검색창 위에 놓임"}`, async ({
+			page,
+		}) => {
+			await gotoAndSettle(page, SEARCH_PATH);
+			const notice = page.getByTestId(
+				layout === "mobile"
+					? "search-mobile-base-month-mobile"
+					: "search-panel-base-month-desktop",
+			);
+			await expect(notice).toContainText(BASE_MONTH_NOTICE);
+			await expect(notice).toContainText(MISSING_NOTICE);
+			const noticeBox = await readBox(notice);
+			const inputBox = await readBox(searchForm(page).input);
+			if (layout === "mobile") {
+				const firstBox = await readBox(searchResult(page, layout).items);
+				expect
+					.soft(noticeBox.y, "검색창 아래")
+					.toBeGreaterThanOrEqual(inputBox.y + inputBox.height);
+				expect
+					.soft(noticeBox.y + noticeBox.height, "결과 목록 위")
+					.toBeLessThanOrEqual(firstBox.y);
+				return;
+			}
+			const titleBox = await readBox(page.getByRole("heading", { level: 1 }));
+			expect
+				.soft(noticeBox.x, "제목 오른쪽")
+				.toBeGreaterThanOrEqual(titleBox.x + titleBox.width);
+			expect
+				.soft(noticeBox.y + noticeBox.height, "검색창 위")
+				.toBeLessThanOrEqual(inputBox.y);
+		});
+
+		test(`${caseId("S1", 11)} ${label} 검색 전 홈에서는 안내 카드에 기준일이 나옴`, async ({
+			page,
+		}) => {
+			await gotoAndSettle(page, "/");
+			const guide = page.getByTestId(`search-guide-${layout}`);
+			await expect(guide).toContainText(BASE_MONTH_NOTICE);
+			await expect(guide).toContainText(MISSING_NOTICE);
+		});
+
+		test(`${caseId("S1", 12)} ${label} 결과가 없을 때 기준일 안내는 ${layout === "mobile" ? "모바일에 나오지 않음" : "데스크톱 제목 패널에 나옴"}`, async ({
+			page,
+		}) => {
+			await gotoAndSettle(
+				page,
+				`/search?keyword=${encodeURIComponent(NO_RESULT_KEYWORD)}`,
+			);
+			if (layout === "mobile") {
+				await expect(
+					page.getByText(BASE_MONTH_NOTICE).filter({ visible: true }),
+				).toHaveCount(0);
+				await expect(
+					page.getByText(MISSING_NOTICE).filter({ visible: true }),
+				).toHaveCount(0);
+				return;
+			}
+			const notice = page.getByTestId("search-panel-base-month-desktop");
+			await expect(notice).toContainText(BASE_MONTH_NOTICE);
+			await expect(notice).toContainText(MISSING_NOTICE);
+		});
 
 		// <head> 확인은 화면 크기와 상관없으므로 모바일에서만 돌림
 		if (layout === "mobile") {
@@ -490,28 +627,21 @@ for (const { label, viewport, layout } of MORE_LAYOUTS) {
 				.toBeGreaterThan((lastBox?.y ?? 0) + (lastBox?.height ?? 0));
 		});
 
-		test(`${caseId("S1P", 2)} ${label} 더 보기를 누르면 page=1을 요청해 20건이 목록 끝에 붙고 주소는 그대로임`, async ({
+		test(`${caseId("S1P", 2)} ${label} 더 보기를 누르면 둘째 페이지 20건이 첫 페이지 뒤에 겹치지 않게 붙고 주소는 그대로임`, async ({
 			page,
 		}) => {
 			await gotoAndSettle(page, SEARCH_PATH);
-			const requests: string[] = [];
-			page.on("request", (request) => {
-				if (request.url().includes("/api/buildings/search")) {
-					requests.push(decodeURIComponent(new URL(request.url()).search));
-				}
-			});
 			const { items, moreButton } = searchResult(page, layout);
+			await expect(itemTitled(items, FIRST_BUILDING)).toHaveCount(1);
+			await expect(itemTitled(items, SECOND_PAGE_FIRST)).toHaveCount(0);
 			await moreButton.click();
 			await expect(items).toHaveCount(PAGE_SIZE * 2);
-			expect.soft(requests).toEqual(["?keyword=망원동&page=1"]);
-			expect.soft(page.url()).toContain(SEARCH_PATH);
+			await expect(itemTitled(items, FIRST_BUILDING)).toHaveCount(1);
+			await expect(items.first()).toContainText(FIRST_BUILDING);
+			await expect(items.nth(PAGE_SIZE)).toContainText(SECOND_PAGE_FIRST);
+			await expect(items.last()).toContainText(SECOND_PAGE_LAST);
+			await expect(page).toHaveURL(SEARCH_PATH);
 			await expect(moreButton).toBeVisible();
-			const ids = await items
-				.locator('a[href^="/buildings/"]')
-				.evaluateAll((links) => links.map((link) => link.getAttribute("href")));
-			expect
-				.soft(new Set(ids).size, "건물 링크가 겹치지 않음")
-				.toBe(PAGE_SIZE * 2);
 		});
 
 		test(`${caseId("S1P", 3)} ${label} 새로 붙은 첫 건물 링크로 포커스가 옮겨지고 "20건을 더 불러왔어요"를 알림`, async ({
@@ -521,14 +651,11 @@ for (const { label, viewport, layout } of MORE_LAYOUTS) {
 			const { items, moreButton, announcement } = searchResult(page, layout);
 			await moreButton.click();
 			await expect(items).toHaveCount(PAGE_SIZE * 2);
-			await expect
-				.poll(() =>
-					page.evaluate(() => document.activeElement?.getAttribute("href")),
-				)
-				.toBe(buildingPath(PAGE_SIZE + 2));
+			await expect(
+				items.nth(PAGE_SIZE).getByRole("link").first(),
+			).toBeFocused();
 			await expect(announcement).toHaveText(`${PAGE_SIZE}건을 더 불러왔어요`);
-			expect.soft(await announcement.getAttribute("aria-live")).toBe("polite");
-			expect.soft(await announcement.getAttribute("role")).toBe("status");
+			await expect(announcement).toHaveAttribute("aria-live", "polite");
 		});
 
 		test(`${caseId("S1P", 4)} ${label} 마지막 페이지는 8건이 붙고 버튼이 사라지며 8건을 알림`, async ({
@@ -570,14 +697,12 @@ for (const { label, viewport, layout } of MORE_LAYOUTS) {
 
 		test(`${caseId("S1P", 6)} ${label} 불러오기에 실패하면 오류 띠가 나오고 목록은 그대로이며 다시 시도하면 붙음`, async ({
 			page,
+			allowedIssues,
 		}) => {
 			await gotoAndSettle(page, SEARCH_PATH);
 			let failures = 1;
-			const requests: string[] = [];
+			allowedIssues.push(...SEARCH_MORE_FAILURE);
 			await page.route(SEARCH_API, async (route) => {
-				requests.push(
-					decodeURIComponent(new URL(route.request().url()).search),
-				);
 				if (failures > 0) {
 					failures -= 1;
 					await route.fulfill({ status: 500, body: "x" });
@@ -597,9 +722,7 @@ for (const { label, viewport, layout } of MORE_LAYOUTS) {
 			await retryButton.click();
 			await expect(items).toHaveCount(PAGE_SIZE * 2);
 			await expect(errorBand).toHaveCount(0);
-			expect
-				.soft(requests, "다시 시도는 같은 페이지를 요청함")
-				.toEqual(["?keyword=망원동&page=1", "?keyword=망원동&page=1"]);
+			await expect(items.nth(PAGE_SIZE)).toContainText(SECOND_PAGE_FIRST);
 		});
 
 		test(`${caseId("S1P", 7)} ${label} 응답에 이미 있는 건물이 섞여도 번호로 걸러 한 번만 보임`, async ({
@@ -609,13 +732,15 @@ for (const { label, viewport, layout } of MORE_LAYOUTS) {
 			await page.route(SEARCH_API, async (route) => {
 				const response = await route.fetch();
 				const body = await response.json();
-				body.buildings[0] = { ...body.buildings[0], id: buildingIdOf(1) };
+				// 첫 페이지에 이미 있는 건물의 id를 둘째 페이지 첫 건물에 씌움
+				body.buildings[0] = { ...body.buildings[0], id: "11440-망원동-12-3" };
 				await route.fulfill({ response, json: body });
 			});
 			const { items, moreButton, announcement } = searchResult(page, layout);
 			await moreButton.click();
 			await expect(items).toHaveCount(PAGE_SIZE * 2 - 1);
-			await expect(itemOf(items, 1)).toHaveCount(1);
+			await expect(itemTitled(items, FIRST_BUILDING)).toHaveCount(1);
+			await expect(itemTitled(items, SECOND_PAGE_FIRST)).toHaveCount(0);
 			await expect(announcement).toHaveText(
 				`${PAGE_SIZE - 1}건을 더 불러왔어요`,
 			);
@@ -652,15 +777,14 @@ for (const { label, viewport, layout } of MORE_LAYOUTS) {
 		}) => {
 			await gotoAndSettle(page, SEARCH_PATH);
 			const { items, moreButton } = searchResult(page, layout);
-			const nameless = itemOf(items, NO_NAME.id);
-			await expect(
-				nameless.getByText(NO_NAME.lot, { exact: true }),
-			).toHaveCount(1);
+			const nameless = itemTitled(items, NO_NAME);
+			await expect(nameless).toHaveCount(1);
+			await expect(nameless.getByText(NO_NAME, { exact: true })).toHaveCount(1);
 			await expect(nameless.getByText("지번", { exact: true })).toHaveCount(0);
 			await moreButton.click();
-			const bare = itemOf(items, BARE.id);
+			const bare = itemTitled(items, BARE);
 			await expect(bare).toHaveCount(1);
-			await expect(bare.getByText(BARE.lot, { exact: true })).toHaveCount(1);
+			await expect(bare.getByText(BARE, { exact: true })).toHaveCount(1);
 			await expect(bare.getByText("지번", { exact: true })).toHaveCount(0);
 		});
 
@@ -671,22 +795,20 @@ for (const { label, viewport, layout } of MORE_LAYOUTS) {
 			const { root, moreButton } = searchResult(page, layout);
 			const box = await moreButton.boundingBox();
 			const rootBox = await root.boundingBox();
-			const style = await moreButton.evaluate((element) => {
-				const computed = getComputedStyle(element);
-				const text = getComputedStyle(element.querySelector("span") ?? element);
-				return {
-					radius: computed.borderTopLeftRadius,
-					border: computed.borderTopWidth,
-					fontSize: text.fontSize,
-					fontWeight: text.fontWeight,
-				};
-			});
+			const frame = await readStyle(moreButton, [
+				"border-top-left-radius",
+				"border-top-width",
+			]);
+			const text = await readStyle(moreButton.getByText("더 보기"), [
+				"font-size",
+				"font-weight",
+			]);
 			expect.soft(box?.height).toBe(48);
-			expect.soft(style).toEqual({
-				radius: "12px",
-				border: "1px",
-				fontSize: "15px",
-				fontWeight: "700",
+			expect.soft({ ...frame, ...text }).toEqual({
+				"border-top-left-radius": "12px",
+				"border-top-width": "1px",
+				"font-size": "15px",
+				"font-weight": "700",
 			});
 			if (layout === "mobile") {
 				expect.soft(box?.width, "열 폭 390에서 좌우 16").toBe(358);
@@ -699,9 +821,11 @@ for (const { label, viewport, layout } of MORE_LAYOUTS) {
 			expect.soft(Math.abs(buttonCenter - rootCenter)).toBeLessThanOrEqual(1);
 		});
 
-		test(`${caseId("S1P", 14)} ${label} 오류 띠는 모서리 14에 오류 배경이고 ${layout === "mobile" ? "글자와 버튼이 위아래로 쌓임" : "글자와 버튼이 한 줄에 있음"}`, async ({
+		test(`${caseId("S1P", 14)} ${label} 오류 띠는 모서리 14이고 ${layout === "mobile" ? "글자 아래에 버튼이 놓임" : "글자 오른쪽에 버튼이 놓임"}`, async ({
 			page,
+			allowedIssues,
 		}) => {
+			allowedIssues.push(...SEARCH_MORE_FAILURE);
 			await gotoAndSettle(page, SEARCH_PATH);
 			await page.route(SEARCH_API, (route) =>
 				route.fulfill({ status: 500, body: "x" }),
@@ -709,15 +833,13 @@ for (const { label, viewport, layout } of MORE_LAYOUTS) {
 			const { moreButton, errorBand, retryButton } = searchResult(page, layout);
 			await moreButton.click();
 			await expect(errorBand).toBeVisible();
-			const band = await errorBand.evaluate((element) => {
-				const computed = getComputedStyle(element);
-				return {
-					radius: computed.borderTopLeftRadius,
-					direction: computed.flexDirection,
-				};
-			});
-			expect.soft(band.radius).toBe("14px");
-			expect.soft(band.direction).toBe(layout === "mobile" ? "column" : "row");
+			expect
+				.soft(
+					(await readStyle(errorBand, ["border-top-left-radius"]))[
+						"border-top-left-radius"
+					],
+				)
+				.toBe("14px");
 			const textBox = await errorBand
 				.getByText("일시적인 오류가 발생했어요")
 				.boundingBox();

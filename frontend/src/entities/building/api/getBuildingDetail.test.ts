@@ -3,8 +3,8 @@ import { getBuildingDetail } from "@/entities/building/api/getBuildingDetail";
 
 const failure = vi.hoisted(() => ({ value: "none" }));
 
-vi.mock("@/entities/building/api/readBuildingMockFailure", () => ({
-	readBuildingMockFailure: async () => failure.value,
+vi.mock("next/headers", () => ({
+	cookies: async () => ({ get: () => ({ value: failure.value }) }),
 }));
 
 describe("getBuildingDetail", () => {
@@ -16,15 +16,6 @@ describe("getBuildingDetail", () => {
 	afterEach(() => {
 		vi.unstubAllEnvs();
 		vi.unstubAllGlobals();
-	});
-
-	it("목업에 있는 id를 조회하면 found와 그 id의 상세를 반환함", async () => {
-		const result = await getBuildingDetail("11440-망원동-12-3");
-
-		expect(result.kind).toBe("found");
-		expect(result.kind === "found" && result.detail.id).toBe(
-			"11440-망원동-12-3",
-		);
 	});
 
 	it("목업에 없는 id를 조회하면 notFound를 반환함", async () => {
@@ -96,6 +87,32 @@ describe("getBuildingDetail", () => {
 			);
 
 			expect(await getBuildingDetail("abc")).toEqual({ kind: "notFound" });
+		});
+
+		it("429이면 본문과 상관없이 rateLimited를 반환함", async () => {
+			fetchMock.mockResolvedValue(
+				new Response("Too Many Requests", { status: 429 }),
+			);
+
+			expect(await getBuildingDetail("11440-망원동-519")).toEqual({
+				kind: "rateLimited",
+			});
+		});
+
+		it("429 ProblemDetail 본문이어도 rateLimited를 반환함", async () => {
+			fetchMock.mockResolvedValue(
+				Response.json({ code: "RATE_LIMITED" }, { status: 429 }),
+			);
+
+			expect(await getBuildingDetail("11440-망원동-519")).toEqual({
+				kind: "rateLimited",
+			});
+		});
+
+		it("500이면 오류를 던짐", async () => {
+			fetchMock.mockResolvedValue(Response.json({}, { status: 500 }));
+
+			await expect(getBuildingDetail("11440-망원동-519")).rejects.toThrow();
 		});
 
 		it("BUILDING_NOT_FOUND가 아닌 404는 오류를 던짐", async () => {

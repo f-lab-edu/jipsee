@@ -1,18 +1,14 @@
-import {
-	fireEvent,
-	render,
-	screen,
-	waitFor,
-	within,
-} from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { NearbyDeal } from "@/entities/building/model/nearbyDeal";
-import type { NearbyDealsResult } from "@/entities/building/model/nearbyDealsResult";
+import type { NearbyDealsLookupResult } from "@/entities/building/model/nearbyDealsLookupResult";
 import NearbyDealsSection from "@/pages/building/ui/NearbyDealsSection";
 import type { YearMonth } from "@/shared/lib/dates/yearMonth";
 import type { Nullable } from "@/shared/lib/utilityTypes/nullable";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
+
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
 vi.stubGlobal(
 	"ResizeObserver",
@@ -33,14 +29,29 @@ const jeonse: NearbyDeal = {
 	amount: 24000,
 	monthlyRent: null,
 };
+const wolse: NearbyDeal = {
+	...jeonse,
+	id: 5,
+	type: "wolse",
+	buildingName: "달빛빌라",
+	amount: 1000,
+	monthlyRent: 60,
+};
 const condition = { period: 12, type: "jeonse" } as const;
 const threeDeals = [jeonse, { ...jeonse, id: 2 }, { ...jeonse, id: 3 }];
-const rentDealBaseMonth = { year: 2026, month: 9 };
+
+function found(
+	deals: NearbyDeal[],
+	totalCount: number,
+	hasNext = false,
+): NearbyDealsLookupResult {
+	return { kind: "found", deals, hasNext, totalCount };
+}
 
 function renderSection(
 	layout: "mobile" | "desktop",
-	result: NearbyDealsResult,
-	baseMonth: Nullable<YearMonth> = rentDealBaseMonth,
+	result: NearbyDealsLookupResult,
+	baseMonth: Nullable<YearMonth> = { year: 2026, month: 9 },
 ) {
 	render(
 		<NearbyDealsSection
@@ -53,151 +64,134 @@ function renderSection(
 	);
 }
 
-describe("NearbyDealsSection", () => {
-	it("거래가 있으면 건수 줄과 모바일 목록 항목과 확정일자 안내를 출력함", () => {
-		renderSection("mobile", {
-			deals: threeDeals,
-			hasNext: false,
-			totalCount: 3,
-		});
+const confirmedDateNotice =
+	"확정일자를 기준으로 수집한 거래예요. 최근 1~2개월 거래는 일부 빠져 있을 수 있어요";
 
+describe("NearbyDealsSection", () => {
+	it("거래가 있으면 건수와 실거래 기준 월, 거래 목록, 확정일자 안내를 출력함", () => {
+		renderSection("mobile", found(threeDeals, 3));
+
+		expect(
+			screen.getByRole("heading", { name: "주변 전월세 거래" }),
+		).toBeTruthy();
 		expect(screen.getByText("3건")).toBeTruthy();
 		expect(screen.getByText("을 찾았어요", { exact: false })).toBeTruthy();
-		expect(
-			screen.getByText(/확정일자를 기준으로 수집한 거래예요/),
-		).toBeTruthy();
 		expect(screen.getByText("2026.09 기준")).toBeTruthy();
-		expect(screen.getAllByRole("listitem")).toHaveLength(3);
-		expect(screen.getAllByRole("note")).toHaveLength(1);
+		expect(screen.getAllByText("한강빌라")).toHaveLength(3);
+		expect(screen.getAllByText("2억 4,000만원")).toHaveLength(3);
+		expect(screen.getByText(confirmedDateNotice)).toBeTruthy();
+		expect(screen.queryByText("기간을 넓혀 보세요")).toBeNull();
 	});
 
-	it("기준 월이 없으면 건수 줄에서 기준 월 글자만 출력하지 않음", () => {
-		renderSection(
-			"mobile",
-			{ deals: threeDeals, hasNext: false, totalCount: 3 },
-			null,
-		);
+	it("월세 거래에는 보증금과 월세를 출력함", () => {
+		renderSection("mobile", found([wolse], 5));
+
+		const item = screen.getByText("달빛빌라").closest("li");
+
+		expect(item?.textContent).toContain("보증금");
+		expect(item?.textContent).toContain("1,000만원");
+		expect(item?.textContent).toContain("60만원");
+	});
+
+	it("기준 월이 없으면 기준 월 글자를 출력하지 않음", () => {
+		renderSection("mobile", found(threeDeals, 3), null);
 
 		expect(screen.getByText("3건")).toBeTruthy();
 		expect(screen.queryByText(/기준$/)).toBeNull();
 	});
 
-	it("거래가 기준보다 적으면 건수 줄 아래에 조건 확장 안내를 출력함", () => {
-		renderSection("mobile", {
-			deals: [jeonse, { ...jeonse, id: 2 }],
-			hasNext: false,
-			totalCount: 2,
-		});
+	it("거래가 3건 미만이면 건수와 기간을 넓혀 보라는 안내를 함께 출력함", () => {
+		renderSection("mobile", found([jeonse, { ...jeonse, id: 2 }], 2));
 
-		const notes = screen.getAllByRole("note");
+		const notice = screen
+			.getByText("조건에 맞는 거래 2건")
+			.closest("[role=note]");
 
-		expect(notes).toHaveLength(2);
-		expect(within(notes[0]).getByText("조건에 맞는 거래 2건")).toBeTruthy();
-		expect(within(notes[0]).getByText("기간을 넓혀 보세요")).toBeTruthy();
-		expect(screen.getAllByRole("listitem")).toHaveLength(2);
+		expect(notice).toBeTruthy();
+		expect(
+			within(notice as HTMLElement).getByText("기간을 넓혀 보세요"),
+		).toBeTruthy();
 	});
 
-	it("건수 줄은 목록에 담긴 건수가 아니라 totalCount를 출력함", () => {
-		renderSection("mobile", {
-			deals: threeDeals,
-			hasNext: true,
-			totalCount: 35,
-		});
+	it("건수는 목록에 담긴 거래 수가 아니라 조건에 맞는 전체 건수를 출력함", () => {
+		renderSection("mobile", found(threeDeals, 35, true));
 
 		expect(screen.getByText("35건")).toBeTruthy();
-		expect(screen.getAllByRole("listitem")).toHaveLength(3);
-		expect(screen.getAllByRole("note")).toHaveLength(1);
+		expect(screen.getAllByText("한강빌라")).toHaveLength(3);
+		expect(screen.queryByText("기간을 넓혀 보세요")).toBeNull();
 	});
 
-	it("거래가 있으면 데스크톱에서 머리 행과 거래 행을 가진 표를 출력함", () => {
-		renderSection("desktop", {
-			deals: threeDeals,
-			hasNext: false,
-			totalCount: 3,
-		});
+	it("데스크톱은 거래를 표로 출력함", () => {
+		renderSection("desktop", found(threeDeals, 3));
 
 		const table = screen.getByRole("table", { name: "주변 전월세 거래" });
 
-		expect(within(table).getAllByRole("columnheader")).toHaveLength(5);
-		expect(within(table).getAllByRole("row")).toHaveLength(4);
+		expect(within(table).getAllByText("한강빌라")).toHaveLength(3);
+		expect(within(table).getAllByText("2억 4,000만원")).toHaveLength(3);
 	});
 
-	it("거래가 0건이어도 건수 줄과 확정일자 안내를 출력하고 목록은 출력하지 않음", () => {
-		renderSection("mobile", {
-			deals: [],
-			hasNext: false,
-			totalCount: 0,
-		});
+	it("거래가 0건이면 없다는 안내 제목과 확정일자 안내를 출력하고 거래는 출력하지 않음", () => {
+		renderSection("mobile", found([], 0));
 
 		expect(screen.getByText("0건")).toBeTruthy();
-		expect(screen.getAllByRole("note")).toHaveLength(2);
 		expect(screen.getByText("조건에 맞는 거래가 없어요")).toBeTruthy();
-		expect(screen.queryByRole("list")).toBeNull();
+		expect(screen.getByText("기간을 넓혀 보세요")).toBeTruthy();
+		expect(screen.getByText(confirmedDateNotice)).toBeTruthy();
+		expect(screen.queryByText("한강빌라")).toBeNull();
 	});
 
 	describe("더 보기", () => {
-		afterEach(() => {
-			vi.unstubAllGlobals();
-		});
-
-		it("hasNext가 true이면 더 보기 버튼을 출력함", () => {
-			renderSection("mobile", {
-				deals: threeDeals,
-				hasNext: true,
-				totalCount: 35,
-			});
+		it("다음 페이지가 있으면 더 보기 버튼을 출력함", () => {
+			renderSection("mobile", found(threeDeals, 35, true));
 
 			expect(screen.getByRole("button", { name: "더 보기" })).toBeTruthy();
 		});
 
-		it("hasNext가 false이면 더 보기 버튼을 출력하지 않음", () => {
-			renderSection("mobile", {
-				deals: threeDeals,
-				hasNext: false,
-				totalCount: 3,
-			});
+		it("다음 페이지가 없으면 더 보기 버튼을 출력하지 않음", () => {
+			renderSection("mobile", found(threeDeals, 3));
 
 			expect(screen.queryByRole("button", { name: "더 보기" })).toBeNull();
 		});
+	});
 
-		it("더 보기를 누르면 다음 페이지를 목록 끝에 붙이고 마지막 페이지이면 버튼을 지움", async () => {
-			const fetchMock = vi.fn().mockResolvedValue(
-				Response.json({
-					deals: [{ ...jeonse, id: 4 }],
-					hasNext: false,
-					totalCount: 4,
-				}),
-			);
-			vi.stubGlobal("fetch", fetchMock);
-			renderSection("mobile", {
-				deals: threeDeals,
-				hasNext: true,
-				totalCount: 4,
-			});
-
-			fireEvent.click(screen.getByRole("button", { name: "더 보기" }));
-
-			await waitFor(() =>
-				expect(screen.getAllByRole("listitem")).toHaveLength(4),
-			);
-			expect(fetchMock).toHaveBeenCalledWith(
-				`/api/buildings/${encodeURIComponent("11440-망원동-12-3")}/nearby-deals?period=12&type=jeonse&page=1`,
-			);
-			expect(screen.queryByRole("button", { name: "더 보기" })).toBeNull();
+	describe("주변 거래 조회가 실패하면", () => {
+		beforeEach(() => {
+			router.refresh.mockReset();
 		});
 
-		it("불러오기가 실패하면 오류 문구와 다시 시도 버튼을 출력함", async () => {
-			vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("network")));
-			renderSection("mobile", {
-				deals: threeDeals,
-				hasNext: true,
-				totalCount: 4,
-			});
+		afterEach(() => {
+			vi.clearAllMocks();
+		});
 
-			fireEvent.click(screen.getByRole("button", { name: "더 보기" }));
+		it.each(["mobile", "desktop"] as const)(
+			"%s에서 건수, 목록, 확정일자 안내 대신 오류 문구와 다시 시도 버튼을 출력하고 제목과 조건은 남김",
+			(layout) => {
+				renderSection(layout, { kind: "failed" });
 
-			expect(await screen.findByRole("alert")).toBeTruthy();
-			expect(screen.getAllByRole("listitem")).toHaveLength(3);
+				expect(
+					within(screen.getByRole("alert")).getByText(
+						"일시적인 오류가 발생했어요",
+					),
+				).toBeTruthy();
+				expect(screen.getByRole("button", { name: "다시 시도" })).toBeTruthy();
+				expect(
+					screen.getByRole("heading", { name: "주변 전월세 거래" }),
+				).toBeTruthy();
+				expect(screen.getByRole("combobox", { name: "기간" })).toBeTruthy();
+				expect(screen.getByRole("combobox", { name: "유형" })).toBeTruthy();
+				expect(screen.queryByText(/을 찾았어요/)).toBeNull();
+				expect(screen.queryByText("조건에 맞는 거래가 없어요")).toBeNull();
+				expect(screen.queryByText(confirmedDateNotice)).toBeNull();
+				expect(screen.queryByRole("button", { name: "더 보기" })).toBeNull();
+			},
+		);
+
+		it("다시 시도를 누르면 서버 데이터를 다시 요청함", () => {
+			renderSection("mobile", { kind: "failed" });
+
+			fireEvent.click(screen.getByRole("button", { name: "다시 시도" }));
+
+			expect(router.refresh).toHaveBeenCalled();
 		});
 	});
 });

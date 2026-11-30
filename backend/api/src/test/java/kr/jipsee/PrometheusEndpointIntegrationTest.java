@@ -30,19 +30,13 @@ class PrometheusEndpointIntegrationTest {
     int managementPort;
 
     @Test
-    @DisplayName("요청을 한 번 보낸 뒤 /actuator/prometheus를 조회하면 application 태그와 http 요청 히스토그램을 반환함")
-    void 요청을_한_번_보낸_뒤_actuator_prometheus를_조회하면_application_태그와_http_요청_히스토그램을_반환함() {
+    @DisplayName("관리 포트의 /actuator/prometheus는 200과 http 요청 지표를 반환함")
+    void 관리_포트의_actuator_prometheus는_200과_http_요청_지표를_반환함() {
         // given
         restTestClient
                 .get()
                 .uri(URI.create("http://localhost:" + serverPort + "/no-such-path"))
                 .exchange();
-        restTestClient
-                .get()
-                .uri(URI.create("http://localhost:" + managementPort + "/actuator/health"))
-                .exchange()
-                .expectStatus()
-                .isOk();
 
         // when
         var response = restTestClient
@@ -53,6 +47,37 @@ class PrometheusEndpointIntegrationTest {
         // then
         response.expectStatus().isOk();
         String body = response.expectBody(String.class).returnResult().getResponseBody();
-        assertThat(body).contains("application=\"jipsee\"").contains("http_server_requests_seconds_bucket");
+        assertThat(body).contains("application=\"jipsee\"").contains("http_server_requests_seconds_count");
+    }
+
+    @Test
+    @DisplayName("관리 포트의 /actuator/health는 200을 반환함")
+    void 관리_포트의_actuator_health는_200을_반환함() {
+        // when
+        var response = restTestClient
+                .get()
+                .uri(URI.create("http://localhost:" + managementPort + "/actuator/health"))
+                .exchange();
+
+        // then
+        response.expectStatus().isOk();
+    }
+
+    @Test
+    @DisplayName("API 포트의 /actuator 경로는 404를 반환함")
+    void API_포트의_actuator_경로는_404를_반환함() {
+        // when
+        var prometheus = restTestClient
+                .get()
+                .uri(URI.create("http://localhost:" + serverPort + "/actuator/prometheus"))
+                .exchange();
+        var health = restTestClient
+                .get()
+                .uri(URI.create("http://localhost:" + serverPort + "/actuator/health"))
+                .exchange();
+
+        // then
+        prometheus.expectStatus().isNotFound();
+        health.expectStatus().isNotFound();
     }
 }

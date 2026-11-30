@@ -1,7 +1,7 @@
 import { VStack } from "@seed-design/react";
 import type { BuildingDetail } from "@/entities/building/model/buildingDetail";
 import type { NearbyDealsCondition } from "@/entities/building/model/nearbyDealsCondition";
-import type { NearbyDealsResult } from "@/entities/building/model/nearbyDealsResult";
+import type { NearbyDealsLookupResult } from "@/entities/building/model/nearbyDealsLookupResult";
 import type { Session } from "@/entities/session/model/session";
 import { toNearbyFilterHref } from "@/features/filterNearbyDeals/lib/toNearbyFilterHref";
 import { buildingScreenStyles } from "@/pages/building/config/buildingScreenStyles";
@@ -19,7 +19,7 @@ import BuildingHeader from "@/widgets/header/ui/BuildingHeader";
 interface BuildingScreenProps {
 	detail: BuildingDetail;
 	condition: NearbyDealsCondition;
-	nearby: NearbyDealsResult;
+	nearby: NearbyDealsLookupResult;
 	rentDealBaseMonth: Nullable<YearMonth>;
 	session: Nullable<Session>;
 }

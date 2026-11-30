@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# macOS head는 음수 줄 수(-n -7)를 지원하지 않아서 GNU 동작을 대신 구현, 지원하는 head면 그대로 실행
+if printf '' | "$REAL_HEAD" -n -1 >/dev/null 2>&1; then
+  exec "$REAL_HEAD" "$@"
+fi
+if [[ "${1:-}" == "-n" && "${2:-}" =~ ^-[0-9]+$ ]]; then
+  awk -v n="${2#-}" '{ a[NR] = $0 } END { for (i = 1; i <= NR - n; i++) print a[i] }'
+else
+  exec "$REAL_HEAD" "$@"
+fi

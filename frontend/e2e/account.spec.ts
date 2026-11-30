@@ -1,7 +1,7 @@
 // S4 로그인, S5 내 정보 UI TC
 // 기대값: 설계 문서(2026-11-08-s4-s5-account-design.md) 5절의 로그인 링크 표와 캔버스 S4, S5 보드. 2026-11-09 피드백이 설계 문서와 다르면 피드백을 따름
 // 로그인 상태는 TC_SESSION=in일 때 쿠키로 정함(e2e/support/mockStorageState.ts). 앱 소스는 고치지 않음. 기본 실행은 로그아웃 TC만 돎
-// S5 TC는 로그인 제공자를 TC_PROVIDER(google, kakao, naver. 기본 kakao)로 정함. 제공자별 TC는 그 값과 맞을 때만 돎
+// 로그인 제공자는 구글 하나임
 
 import { expect, type Page } from "@playwright/test";
 import { sameColor } from "./support/buildingDetail/sameColor";
@@ -320,7 +320,7 @@ for (const { label, viewport } of SCREENS) {
 
 // 커밋 3: 제공자 버튼 (A3)
 // 기대값: 설계 문서 3절 S4 표(제공자 버튼 값과 색 표), 5절 S4 동작, 10절 3, 캔버스 S4LoginMobile과 DarkS4LoginMobile
-// 높이 52, 좌우 패딩 48, 모서리 12, 16/22, 버튼 사이 10, 아이콘 상자 24를 왼쪽 16에 둠(구글과 카카오 심볼 20, 네이버 16)
+// 높이 52, 좌우 패딩 48, 모서리 12, 16/22, 버튼 사이 10, 아이콘 상자 24를 왼쪽 16에 둠(구글 심볼 20)
 // 글자 굵기는 캔버스가 600인데 Seed fontWeight에 600이 없어 700(bold)을 쓰므로 비교하지 않음
 const PROVIDER_BUTTONS = [
 	{
@@ -331,34 +331,6 @@ const PROVIDER_BUTTONS = [
 		colors: {
 			light: { background: "#FFFFFF", border: "#747775", text: "#1F1F1F" },
 			dark: { background: "#131314", border: "#8E918F", text: "#E3E3E3" },
-		},
-	},
-	{
-		name: "카카오로 계속하기",
-		segment: "kakao",
-		iconSize: 20,
-		border: 0,
-		colors: {
-			light: {
-				background: "#FEE500",
-				border: null,
-				text: "rgba(0, 0, 0, 0.85)",
-			},
-			dark: {
-				background: "#FEE500",
-				border: null,
-				text: "rgba(0, 0, 0, 0.85)",
-			},
-		},
-	},
-	{
-		name: "네이버로 계속하기",
-		segment: "naver",
-		iconSize: 16,
-		border: 0,
-		colors: {
-			light: { background: "#03C75A", border: null, text: "#FFFFFF" },
-			dark: { background: "#03C75A", border: null, text: "#FFFFFF" },
 		},
 	},
 ];
@@ -415,7 +387,7 @@ for (const { label, viewport } of SCREENS) {
 			);
 
 			if (theme === "light") {
-				test(`${caseId("A3", 1)} ${label} 버튼이 구글, 카카오, 네이버 순서이고 높이 52, 모서리 12, 간격 10임`, async ({
+				test(`${caseId("A3", 1)} ${label} 버튼이 구글이고 높이 52, 모서리 12, 간격 10임`, async ({
 					page,
 				}) => {
 					await gotoAndSettle(page, "/login");
@@ -616,11 +588,7 @@ for (const { label, viewport } of SCREENS) {
 					await expect(
 						body.getByRole("link", { name: "개인정보처리방침" }),
 					).toHaveCount(0);
-					await expect(body.getByRole("link")).toHaveText([
-						"구글로 계속하기",
-						"카카오로 계속하기",
-						"네이버로 계속하기",
-					]);
+					await expect(body.getByRole("link")).toHaveText(["구글로 계속하기"]);
 				});
 			}
 
@@ -770,28 +738,9 @@ const ME_PROVIDERS = {
 			dark: { background: "#131314", border: "#8E918F" },
 		},
 	},
-	kakao: {
-		name: "카카오 계정",
-		iconSize: 20,
-		border: 0,
-		colors: {
-			light: { background: "#FEE500", border: null },
-			dark: { background: "#FEE500", border: null },
-		},
-	},
-	naver: {
-		name: "네이버 계정",
-		iconSize: 16,
-		border: 0,
-		colors: {
-			light: { background: "#03C75A", border: null },
-			dark: { background: "#03C75A", border: null },
-		},
-	},
 };
 type MeProvider = keyof typeof ME_PROVIDERS;
 const ME_PROVIDER_KEYS = Object.keys(ME_PROVIDERS) as MeProvider[];
-const CURRENT_PROVIDER = (process.env.TC_PROVIDER ?? "kakao") as MeProvider;
 const ME_TEXT = {
 	title: "내 정보",
 	provider: "로그인 수단",
@@ -844,7 +793,7 @@ for (const { label, viewport } of SCREENS) {
 				"로그인 TC는 TC_SESSION=in일 때만 돌림",
 			);
 			const token = TOKENS[theme];
-			const provider = ME_PROVIDERS[CURRENT_PROVIDER];
+			const provider = ME_PROVIDERS.google;
 			const section = `[data-area="provider-section-${layout}"]`;
 
 			if (theme === "light") {
@@ -1100,10 +1049,6 @@ for (const { label, viewport } of SCREENS) {
 				test(`${caseId("A5", 13)} ${label} ${theme} ${key} 아이콘 원이 40이고 배경 ${colors.background}, 테두리 ${colors.border ?? "없음"}이며 심볼 ${expected.iconSize}가 가운데에 있음`, async ({
 					page,
 				}) => {
-					test.skip(
-						CURRENT_PROVIDER !== key,
-						"TC_PROVIDER의 제공자가 다르면 돌리지 않음",
-					);
 					await gotoAndSettle(page, "/me");
 					const name = page.locator(section).getByText(expected.name);
 					const circle = name.locator("xpath=../*[1]");

@@ -10,7 +10,7 @@ vi.mock("next/navigation", () => ({
 	usePathname: () => pathnameHolder.value,
 }));
 
-function renderAt(pathname: string, provider: "KAKAO" | null = null) {
+function renderAt(pathname: string, provider: "GOOGLE" | null = null) {
 	pathnameHolder.value = pathname;
 	render(<BottomNav session={provider === null ? null : { provider }} />);
 
@@ -25,7 +25,7 @@ function renderAt(pathname: string, provider: "KAKAO" | null = null) {
 
 describe("BottomNav", () => {
 	it("로그인하면 하단 내비게이션 안에 홈, 집사, 내 정보 탭을 순서대로 표시함", () => {
-		renderAt("/", "KAKAO");
+		renderAt("/", "GOOGLE");
 
 		const nav = screen.getByRole("navigation", { name: "하단 내비게이션" });
 
@@ -64,7 +64,7 @@ describe("BottomNav", () => {
 	);
 
 	it("내 정보에서는 내 정보 탭만 aria-current를 page로 가짐", () => {
-		const tabs = renderAt("/me", "KAKAO");
+		const tabs = renderAt("/me", "GOOGLE");
 
 		expect(tabs.me.getAttribute("aria-current")).toBe("page");
 		expect(tabs.home.hasAttribute("aria-current")).toBe(false);
@@ -100,7 +100,7 @@ describe("BottomNav", () => {
 	});
 
 	it("로그인하면 내 정보 탭이 내 정보 경로로 이동함", () => {
-		const tabs = renderAt("/", "KAKAO");
+		const tabs = renderAt("/", "GOOGLE");
 
 		expect(tabs.me.getAttribute("href")).toBe("/me");
 	});

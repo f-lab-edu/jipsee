@@ -1,7 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { nearbyDealsOptions } from "@/entities/building/config/nearbyDealsOptions";
-import { nearbyFilterLabels } from "@/features/filterNearbyDeals/config/nearbyFilterLabels";
 import NearbyDealsFilterGroup from "@/features/filterNearbyDeals/ui/NearbyDealsFilterGroup";
 
 const push = vi.fn();
@@ -25,8 +23,8 @@ function renderPeriodGroup() {
 			condition={{ period: 12, type: "jeonse" }}
 			name="period"
 			label="기간"
-			options={nearbyDealsOptions.periods}
-			optionLabels={nearbyFilterLabels.options.period}
+			options={[6, 12, 24]}
+			optionLabels={{ 6: "6개월", 12: "12개월", 24: "24개월" }}
 		/>,
 	);
 }

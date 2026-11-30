@@ -146,10 +146,6 @@ button {
 	--jipsee-color-google-background: #ffffff;
 	--jipsee-color-google-border: #747775;
 	--jipsee-color-google-text: #1f1f1f;
-	--jipsee-color-kakao-background: #fee500;
-	--jipsee-color-kakao-text: rgba(0, 0, 0, 0.85);
-	--jipsee-color-naver-background: #03c75a;
-	--jipsee-color-naver-text: #ffffff;
 }
 
 :root[data-seed-color-mode="system"][data-seed-user-color-scheme="dark"] {

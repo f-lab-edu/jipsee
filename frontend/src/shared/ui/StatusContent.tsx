@@ -32,7 +32,7 @@ export default function StatusContent({ kind, reset }: StatusContentProps) {
 			data-area={statusAreas[kind]}
 			{...style.root}
 		>
-			<Box {...style.circle}>
+			<Box data-testid="status-icon" {...style.circle}>
 				<Icon svg={<StatusIcon kind={kind} />} {...style.icon} />
 			</Box>
 			<VStack {...style.textBlock}>

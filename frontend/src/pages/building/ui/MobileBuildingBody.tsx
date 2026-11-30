@@ -1,6 +1,6 @@
 import type { BuildingDetail } from "@/entities/building/model/buildingDetail";
 import type { NearbyDealsCondition } from "@/entities/building/model/nearbyDealsCondition";
-import type { NearbyDealsResult } from "@/entities/building/model/nearbyDealsResult";
+import type { NearbyDealsLookupResult } from "@/entities/building/model/nearbyDealsLookupResult";
 import DealHistorySection from "@/pages/building/ui/DealHistorySection";
 import ExternalLinks from "@/pages/building/ui/ExternalLinks";
 import NearbyDealsSection from "@/pages/building/ui/NearbyDealsSection";
@@ -11,7 +11,7 @@ import type { Nullable } from "@/shared/lib/utilityTypes/nullable";
 interface MobileBuildingBodyProps {
 	detail: BuildingDetail;
 	condition: NearbyDealsCondition;
-	nearby: NearbyDealsResult;
+	nearby: NearbyDealsLookupResult;
 	rentDealBaseMonth: Nullable<YearMonth>;
 }
 

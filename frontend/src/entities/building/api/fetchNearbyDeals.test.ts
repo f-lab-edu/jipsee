@@ -1,8 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fetchNearbyDeals } from "@/entities/building/api/fetchNearbyDeals";
-import { nearbyDealsOptions } from "@/entities/building/config/nearbyDealsOptions";
 
-const condition = nearbyDealsOptions.defaultCondition;
+const condition = { period: 12, type: "jeonse" } as const;
 const id = "11440-망원동-12-3";
 
 describe("fetchNearbyDeals", () => {

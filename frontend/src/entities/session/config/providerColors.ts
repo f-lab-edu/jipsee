@@ -8,12 +8,4 @@ export const providerColors: Record<Provider, ProviderColor> = {
 		border: "var(--jipsee-color-google-border)",
 		text: "var(--jipsee-color-google-text)",
 	},
-	KAKAO: {
-		background: "var(--jipsee-color-kakao-background)",
-		text: "var(--jipsee-color-kakao-text)",
-	},
-	NAVER: {
-		background: "var(--jipsee-color-naver-background)",
-		text: "var(--jipsee-color-naver-text)",
-	},
 };

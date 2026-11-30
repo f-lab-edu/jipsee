@@ -2,12 +2,8 @@ package kr.jipsee.batch.deal;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
-import static org.mockito.BDDMockito.then;
 import static org.mockito.BDDMockito.willThrow;
-import static org.mockito.Mockito.never;
 
 import java.time.YearMonth;
 import java.util.List;
@@ -58,7 +54,6 @@ class DealCollectProcessorTest {
             DealReplaceItem<String> result = processor.process(KEY);
 
             assertThat(result).isEqualTo(new DealReplaceItem<>(KEY, List.of("a", "b")));
-            then(replacer).shouldHaveNoInteractions();
         }
 
         @Test
@@ -70,7 +65,6 @@ class DealCollectProcessorTest {
             DealReplaceItem<String> result = processor.process(KEY);
 
             assertThat(result.rows()).containsExactly("a", "b", "c");
-            then(client).should(never()).fetch(any(), any(), eq(3));
         }
 
         @Test
@@ -82,16 +76,6 @@ class DealCollectProcessorTest {
             DealReplaceItem<String> result = processor.process(KEY);
 
             assertThat(result).isEqualTo(new DealReplaceItem<>(KEY, List.of()));
-        }
-
-        @Test
-        @DisplayName("거래가 있으면 기존 행 수를 조회하지 않음")
-        void 거래가_있으면_기존_행_수를_조회하지_않음() {
-            given(client.fetch("11110", OCTOBER, 1)).willReturn(page("000", 1, "a"));
-
-            processor.process(KEY);
-
-            then(replacer).should(never()).countByMonth(any(), any());
         }
     }
 

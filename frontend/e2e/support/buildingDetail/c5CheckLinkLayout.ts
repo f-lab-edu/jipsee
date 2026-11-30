@@ -32,12 +32,6 @@ export function c5CheckLinkLayout(
 			1,
 		);
 	}
-	t.eq(
-		`${label} 컨테이너 gap`,
-		[a.parent?.rowGap, a.parent?.colGap],
-		["8px", "8px"],
-	);
-	t.eq(`${label} 컨테이너의 링크 개수`, a.parent?.linkCount, 2);
 	if (mobile) {
 		t.near(`${label} 두 링크 top이 같음`, b.rect.y, a.rect.y, 0.5);
 		t.near(

@@ -1,0 +1,99 @@
+#!/usr/bin/env bash
+# 가짜 docker, 상태는 $STUB_STATE 아래 파일로 유지
+state=${STUB_STATE:?}
+echo "docker $*" >>"$state/calls.log"
+
+has_image() {
+  awk -v r="$1" '$1 == r { found = 1 } END { exit !found }' "$state/images"
+}
+
+cmd=${1:-}
+shift || true
+
+case "$cmd" in
+login)
+  cat >/dev/null
+  ;;
+logout | network) ;;
+ps) ;;
+pull)
+  [[ -n "${STUB_PULL_FAIL:-}" ]] && exit 1
+  has_image "$1" || echo "$1 2099-01-01T00:00:00Z" >>"$state/images"
+  ;;
+images)
+  awk -v p="$1:" 'index($1, p) == 1 { print $1 }' "$state/images"
+  ;;
+image)
+  # image inspect [-f 형식] <이미지>
+  ref=${!#}
+  has_image "$ref" || exit 1
+  if [[ "${2:-}" == "-f" ]]; then
+    awk -v r="$ref" '$1 == r { print $2 }' "$state/images"
+  fi
+  ;;
+rmi)
+  has_image "$1" || exit 1
+  awk -v r="$1" '$1 != r' "$state/images" >"$state/images.tmp"
+  mv "$state/images.tmp" "$state/images"
+  ;;
+compose)
+  sub=""
+  env_files=()
+  args=("$@")
+  for ((i = 0; i < ${#args[@]}; i++)); do
+    case "${args[i]}" in
+    --env-file) env_files+=("${args[i + 1]}") ;;
+    up | stop | logs | exec) [[ -z "$sub" ]] && sub=${args[i]} ;;
+    esac
+  done
+  tag=""
+  for f in "${env_files[@]}"; do
+    [[ -f "$f" ]] || exit 1
+    t=$(sed -n 's/^IMAGE_TAG=//p' "$f")
+    [[ -n "$t" ]] && tag=$t
+  done
+  service=${args[${#args[@]} - 1]}
+  case "$sub" in
+  up) echo "$tag" >"$state/running.$service" ;;
+  stop) rm -f "$state/running.$service" ;;
+  logs) echo "$service log line" ;;
+  exec)
+    printf -- '-- MySQL dump\nCREATE TABLE t (id int);\n'
+    [[ "${STUB_DUMP:-complete}" == "complete" ]] && printf -- '-- Dump completed on 2030-01-01 00:00:00\n'
+    ;;
+  esac
+  exit 0
+  ;;
+run)
+  # backup.sh의 aws 함수, amazon/aws-cli 컨테이너를 S3 폴더 조작으로 대체
+  args=("$@")
+  for ((i = 0; i < ${#args[@]}; i++)); do
+    [[ "${args[i]}" == amazon/aws-cli:* ]] && break
+  done
+  rest=("${args[@]:i+1}")
+  while [[ "${rest[0]:-}" == --endpoint-url ]]; do
+    rest=("${rest[@]:2}")
+  done
+  [[ "${rest[0]:-}" == s3 ]] || exit 1
+  s3=$state/s3
+  case "${rest[1]}" in
+  cp)
+    dest=$s3/${rest[3]#s3://}
+    mkdir -p "$(dirname "$dest")"
+    cp "${rest[2]}" "$dest"
+    ;;
+  ls)
+    for f in "$s3/${rest[2]#s3://}"*; do
+      [[ -f "$f" ]] && echo "2026-01-01 00:00:00          1 $(basename "$f")"
+    done
+    ;;
+  rm)
+    rm -f "$s3/${rest[2]#s3://}"
+    ;;
+  esac
+  exit 0
+  ;;
+*)
+  exit 0
+  ;;
+esac

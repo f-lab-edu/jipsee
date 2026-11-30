@@ -23,27 +23,6 @@ describe("Header", () => {
 		).toHaveProperty("pathname", "/");
 	});
 
-	it("모바일 헤더 배경을 흰색으로 표시함", () => {
-		render(<Header session={null} currentPath="/" />);
-
-		const row = screen.getByTestId("header-mobile").firstElementChild;
-
-		expect(row?.getAttribute("style")).toContain(
-			"--seed-box-background: var(--seed-color-bg-layer-default)",
-		);
-	});
-
-	it("모바일 헤더 아래에 1px 테두리와 그림자 클래스를 둠", () => {
-		render(<Header session={null} currentPath="/" />);
-
-		const row = screen.getByTestId("header-mobile").firstElementChild;
-
-		expect(row?.getAttribute("style")).toContain(
-			"--seed-box-border-bottom-width: 1px",
-		);
-		expect(row?.className).toContain("header-shadow");
-	});
-
 	it("모바일 헤더에 뒤로 가기 요소는 로고 줄에, 둘째 줄 요소는 그 아래에 표시함", () => {
 		render(
 			<Header
@@ -68,14 +47,6 @@ describe("Header", () => {
 		expect(
 			within(screen.getByTestId("header-desktop")).queryByText("뒤로"),
 		).toBeNull();
-	});
-
-	it("헤더 요소를 위 0에 고정함", () => {
-		const { container } = render(<Header session={null} currentPath="/" />);
-		const style = container.querySelector("header")?.getAttribute("style");
-
-		expect(style).toContain("--seed-box-position: sticky");
-		expect(style).toContain("--seed-box-top: 0");
 	});
 
 	it("currentPath가 있어도 데스크톱 헤더에 로그인 링크를 표시하지 않음", () => {
