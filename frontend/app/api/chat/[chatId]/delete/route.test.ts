@@ -25,7 +25,7 @@ function createContext(chatId: string) {
 describe("POST /api/chat/[chatId]/delete", () => {
 	beforeEach(() => {
 		vi.stubEnv("SITE_URL", SITE_ORIGIN);
-		getSession.mockResolvedValue({ provider: "kakao" });
+		getSession.mockResolvedValue({ provider: "google" });
 		removeChat.mockResolvedValue({});
 	});
 

@@ -1,4 +1,4 @@
-export type Provider = "GOOGLE" | "KAKAO" | "NAVER";
+export type Provider = "GOOGLE";
 
 export type Session = {
 	provider: Provider;

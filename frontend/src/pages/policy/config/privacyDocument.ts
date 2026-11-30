@@ -44,7 +44,7 @@ export const privacyDocument: PolicyDocument = {
 						{
 							label: "회원 가입과 로그인",
 							value:
-								"로그인 제공자(구글, 카카오, 네이버), 제공자가 발급한 사용자 고유 ID, 가입 시각",
+								"로그인 제공자(구글), 제공자가 발급한 사용자 고유 ID, 가입 시각",
 						},
 						{
 							label: "챗봇 이용",

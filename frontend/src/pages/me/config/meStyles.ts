@@ -77,10 +77,8 @@ export const meStyles: MeStyle = {
 			borderWidth: 1,
 			borderColor: providerColors.GOOGLE.border,
 		},
-		KAKAO: { ...iconShared, bg: providerColors.KAKAO.background },
-		NAVER: { ...iconShared, bg: providerColors.NAVER.background },
 	},
-	providerIconSize: { GOOGLE: 20, KAKAO: 20, NAVER: 16 },
+	providerIconSize: { GOOGLE: 20 },
 };
 
 const sectionShared: Omit<MeSectionStyle, "section" | "withdraw"> = {

@@ -20,7 +20,7 @@ export const termsDocument: PolicyDocument = {
 					kind: "list",
 					items: [
 						"이용자: 서비스에 접속해 이 약관에 따라 서비스를 이용하는 회원과 비회원",
-						"회원: 구글, 카카오, 네이버 로그인으로 가입한 이용자",
+						"회원: 구글 로그인으로 가입한 이용자",
 					],
 				},
 				{ kind: "paragraph", text: "집씨는 다음 서비스를 제공합니다." },
@@ -49,7 +49,7 @@ export const termsDocument: PolicyDocument = {
 			blocks: [
 				{
 					kind: "paragraph",
-					text: "이용자는 구글, 카카오, 네이버 중 하나로 로그인하고 로그인 화면의 안내에 따라 이 약관과 개인정보처리방침에 동의하면 회원이 됩니다.",
+					text: "이용자는 구글로 로그인하고 로그인 화면의 안내에 따라 이 약관과 개인정보처리방침에 동의하면 회원이 됩니다.",
 				},
 				{
 					kind: "paragraph",
@@ -61,7 +61,7 @@ export const termsDocument: PolicyDocument = {
 				},
 				{
 					kind: "paragraph",
-					text: "회원은 자신의 로그인 수단(구글, 카카오, 네이버 계정)을 직접 관리해야 하며, 제3자가 사용하게 해서는 안 됩니다. 도용을 알게 되면 바로 집씨에 알려야 합니다.",
+					text: "회원은 자신의 로그인 수단(구글 계정)을 직접 관리해야 하며, 제3자가 사용하게 해서는 안 됩니다. 도용을 알게 되면 바로 집씨에 알려야 합니다.",
 				},
 				{ kind: "paragraph", text: "이용자는 다음 행위를 하면 안 됩니다." },
 				{

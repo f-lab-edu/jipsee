@@ -12,13 +12,13 @@ describe("readSessionMock", () => {
 	});
 
 	it("쿠키에 제공자가 있으면 그 제공자의 세션을 반환함", async () => {
-		cookieStore.get.mockReturnValue({ value: "NAVER" });
+		cookieStore.get.mockReturnValue({ value: "GOOGLE" });
 
-		expect(await readSessionMock()).toEqual({ provider: "NAVER" });
+		expect(await readSessionMock()).toEqual({ provider: "GOOGLE" });
 	});
 
 	it("쿠키가 none이면 환경 변수가 있어도 null을 반환함", async () => {
-		vi.stubEnv("MOCK_SESSION", "KAKAO");
+		vi.stubEnv("MOCK_SESSION", "GOOGLE");
 		cookieStore.get.mockReturnValue({ value: "none" });
 
 		expect(await readSessionMock()).toBeNull();
@@ -40,7 +40,7 @@ describe("readSessionMock", () => {
 
 	it("운영 빌드에서는 쿠키가 있어도 null을 반환하고 쿠키를 읽지 않음", async () => {
 		vi.stubEnv("NODE_ENV", "production");
-		cookieStore.get.mockReturnValue({ value: "KAKAO" });
+		cookieStore.get.mockReturnValue({ value: "GOOGLE" });
 
 		expect(await readSessionMock()).toBeNull();
 		expect(cookieStore.get).not.toHaveBeenCalled();

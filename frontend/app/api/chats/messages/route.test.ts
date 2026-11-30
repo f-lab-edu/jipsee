@@ -21,7 +21,7 @@ function createRequest(headers: Record<string, string>): Request {
 describe("POST /api/chats/messages", () => {
 	beforeEach(() => {
 		vi.stubEnv("SITE_URL", SITE_ORIGIN);
-		getSession.mockResolvedValue({ provider: "kakao" });
+		getSession.mockResolvedValue({ provider: "google" });
 		postChatMessage.mockResolvedValue(new Response("stream"));
 	});
 
