@@ -19,7 +19,7 @@ export default function StatusPanelBody({ kind, reset }: StatusPanelBodyProps) {
 
 	return (
 		<VStack data-testid="status" data-area="status" {...style.body}>
-			<VStack {...style.card}>
+			<VStack data-testid="status-card" {...style.card}>
 				<StatusContent kind={kind} reset={reset} />
 			</VStack>
 		</VStack>

@@ -25,7 +25,7 @@ export default function PartialStatus({ layout, kind }: PartialStatusProps) {
 
 	return (
 		<VStack data-area={partialStatusAreas[kind]} {...style.root}>
-			<Box {...style.circle}>
+			<Box data-testid="status-icon" {...style.circle}>
 				<Icon svg={<StatusIcon kind={kind} />} {...style.icon} />
 			</Box>
 			<Text as="p" role="alert" {...style.title}>
