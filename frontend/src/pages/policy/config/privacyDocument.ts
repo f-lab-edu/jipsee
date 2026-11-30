@@ -206,7 +206,7 @@ export const privacyDocument: PolicyDocument = {
 						},
 						{
 							label: "이전 국가",
-							value: "일본(Oracle Cloud Infrastructure 오사카 리전)",
+							value: "Oracle Cloud Infrastructure",
 						},
 						{ label: "항목", value: "계정, 대화 기록, 접속 기록" },
 						{ label: "시기, 방법", value: "서비스 이용 시 네트워크 전송" },
@@ -229,10 +229,6 @@ export const privacyDocument: PolicyDocument = {
 							label: "이전받는 자",
 							value:
 								"Anthropic, PBC (privacy@anthropic.com, dpo@anthropic.com)",
-						},
-						{
-							label: "이전 국가",
-							value: "미국",
 						},
 						{ label: "항목", value: "챗봇에 입력한 질문과 대화 내용" },
 						{
@@ -288,11 +284,6 @@ export const privacyDocument: PolicyDocument = {
 							value:
 								"Functional Software, Inc.(Sentry) [임시 연락처 확인 필요]",
 						},
-						{
-							label: "이전 국가",
-							value:
-								"미국 또는 EU [임시 저장 지역을 조직 생성 때 고르며 아직 정하지 않음]",
-						},
 						{ label: "항목", value: "오류 발생 정보" },
 						{
 							label: "시기, 방법",
@@ -340,7 +331,7 @@ export const privacyDocument: PolicyDocument = {
 				},
 				{
 					kind: "paragraph",
-					text: "그 밖의 요청은 조항 9의 이메일로 보내 주세요. 요청을 받으면 10일 안에 처리 결과를 알립니다.",
+					text: "요청을 받으면 10일 안에 처리 결과를 알립니다.",
 				},
 				{
 					kind: "paragraph",
@@ -374,22 +365,6 @@ export const privacyDocument: PolicyDocument = {
 						"통신 구간 암호화: 모든 접속에 HTTPS를 사용합니다.",
 						"서버 접근 제한: 서버와 데이터베이스에 접근할 수 있는 사람과 경로를 제한합니다.",
 						"비밀값 분리: 인증키와 비밀번호 같은 비밀값은 소스 코드와 분리해 보관합니다.",
-					],
-				},
-			],
-		},
-		{
-			title: "보호책임자",
-			blocks: [
-				{
-					kind: "paragraph",
-					text: "집씨는 개인정보 처리에 관한 업무를 총괄하고 관련 고충을 처리하기 위해 다음과 같이 개인정보 보호책임자를 지정합니다.",
-				},
-				{
-					kind: "rows",
-					rows: [
-						{ label: "성명", value: "집씨 운영팀" },
-						{ label: "이메일", value: "jipsee.help@gmail.com" },
 					],
 				},
 			],

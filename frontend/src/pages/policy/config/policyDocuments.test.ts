@@ -3,7 +3,7 @@ import { privacyDocument } from "@/pages/policy/config/privacyDocument";
 import { termsDocument } from "@/pages/policy/config/termsDocument";
 import type { PolicyBlock } from "@/pages/policy/model/policyDocument";
 
-// 와이어프레임 처리방침 목차 10개와 기획서 이용약관 항목명 7개
+// 와이어프레임 처리방침 목차 9개와 기획서 이용약관 항목명 7개
 const PRIVACY_TOC = [
 	"처리 목적",
 	"처리 항목",
@@ -13,7 +13,6 @@ const PRIVACY_TOC = [
 	"쿠키",
 	"정보주체 권리",
 	"안전성 확보 조치",
-	"보호책임자",
 	"변경",
 ];
 const TERMS_TOC = [
@@ -48,7 +47,7 @@ describe("정책 문서 데이터", () => {
 		);
 	});
 
-	it("개인정보처리방침 조항 제목이 와이어프레임 목차 10개와 순서까지 같음", () => {
+	it("개인정보처리방침 조항 제목이 와이어프레임 목차 9개와 순서까지 같음", () => {
 		expect(privacyDocument.clauses.map((clause) => clause.title)).toEqual(
 			PRIVACY_TOC,
 		);

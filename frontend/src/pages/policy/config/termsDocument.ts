@@ -96,10 +96,6 @@ export const termsDocument: PolicyDocument = {
 				},
 				{
 					kind: "paragraph",
-					text: "제한에 이의가 있는 회원은 개인정보처리방침 조항 9의 이메일로 소명할 수 있습니다.",
-				},
-				{
-					kind: "paragraph",
 					text: "이용이 제한된 회원이 탈퇴해도 재가입으로 제한을 피하지 못하도록 개인정보처리방침 조항 3에 적은 정보를 60일 동안 보관합니다.",
 				},
 			],
