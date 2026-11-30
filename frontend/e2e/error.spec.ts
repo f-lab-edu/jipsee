@@ -1,6 +1,6 @@
 // 오류 화면, 404, 요청 제한(429), 폼 전송 실패 안내 UI TC
 // 기대값: 설계 문서(2026-11-14-error-and-paging-design.md) 3, 4절과 캔버스 "오류와 404" 페이지의 Err* 보드. 미정 항목(7절)은 추천안을 따름
-// 실제 429와 호출 실패는 목업 스위치로 만듦. 로그아웃과 탈퇴의 백엔드 응답은 가짜 백엔드(support/stubBackend.ts)가 정함. 일부 실패와 요청 제한 TC는 쿠키 jipsee-mock-building(TC_BUILDING_FAILURE가 mockStorageState로 넣음)이 같은 값일 때만 돎. 기본값은 none
+// 검색과 건물 상세의 실패와 429는 서버가 백엔드를 부르므로 page.route로 가로챌 수 없어 목업 쿠키 jipsee-mock-building을 TC가 직접 정함(support/setBuildingFailure.ts). 로그아웃과 탈퇴의 백엔드 응답은 가짜 백엔드(support/stubBackend.ts)가 정함
 // 폼 실패 안내 TC는 로그인한 상태(TC_SESSION=in, 쿠키 jipsee-mock-session)에서만 돌림. 그 밖의 TC는 로그인 여부와 상관없이 돎
 
 import { expect } from "@playwright/test";
@@ -8,11 +8,15 @@ import { sameColor } from "./support/buildingDetail/sameColor";
 import { TOKENS } from "./support/buildingDetail/tokens";
 import { buildingPath } from "./support/buildingId";
 import { caseId } from "./support/caseId";
+import { ERROR_BOUNDARY_PAGE, NOT_FOUND_PAGE } from "./support/expectedIssues";
 import { expectSingleHeading } from "./support/expectSingleHeading";
 import { gotoAndSettle } from "./support/gotoAndSettle";
 import { PHASE2_OFF, PHASE2_SKIP_REASON } from "./support/phase2Routes";
 import { readBox } from "./support/policy/readBox";
 import { readStyle } from "./support/policy/readStyle";
+import { HOME_TITLE } from "./support/searchFixtures";
+import { searchForm } from "./support/searchForm";
+import { setBuildingFailure } from "./support/setBuildingFailure";
 import { STUB_ON, STUB_SKIP_REASON, setStubMode } from "./support/stubBackend";
 import { test } from "./support/test";
 import { DESKTOP, MOBILE } from "./support/viewports";
@@ -25,6 +29,8 @@ const SCREENS = [
 const THEMES = ["light", "dark"] as const;
 const LOGGED_IN = process.env.TC_SESSION === "in";
 const FAILURE = process.env.TC_BUILDING_FAILURE ?? "none";
+// 건물 상세 목업 1번의 건물명
+const BUILDING_1_NAME = "망원빌라";
 
 const COPY = {
 	notFoundTitle: "페이지를 찾을 수 없어요",
@@ -65,7 +71,9 @@ for (const { label, viewport, layout } of SCREENS) {
 		for (const path of NOT_FOUND_PATHS) {
 			test(`${caseId("E1", 1)} ${label} ${path}는 404이고 제목, 설명, 홈으로 가기 링크가 나옴`, async ({
 				page,
+				allowedIssues,
 			}) => {
+				allowedIssues.push(...NOT_FOUND_PAGE);
 				expect(await gotoAndSettle(page, path)).toBe(404);
 				const status = page.getByTestId("status");
 				await expect(status.getByRole("heading", { level: 1 })).toHaveText(
@@ -84,12 +92,14 @@ for (const { label, viewport, layout } of SCREENS) {
 
 		test(`${caseId("E1", 2)} ${label} 404 화면에 헤더와 푸터가 있고 모바일은 하단 내비게이션에 활성 탭이 없음`, async ({
 			page,
+			allowedIssues,
 		}) => {
+			allowedIssues.push(...NOT_FOUND_PAGE);
 			await gotoAndSettle(page, "/nope");
 			await expect(page.getByTestId(`header-${layout}`)).toBeVisible();
 			await expect(page.getByTestId(`footer-${layout}`)).toBeVisible();
 			if (layout === "mobile" && !PHASE2_OFF) {
-				const nav = page.locator('[data-area="bottom-nav"]');
+				const nav = page.getByRole("navigation", { name: "하단 내비게이션" });
 				await expect(nav).toBeVisible();
 				await expect(nav.locator("[aria-current]")).toHaveCount(0);
 			}
@@ -97,13 +107,17 @@ for (const { label, viewport, layout } of SCREENS) {
 
 		test(`${caseId("E1", 5)} ${label} 404 화면의 h1은 DOM과 서버 HTML에 하나뿐이고 글자는 ${COPY.notFoundTitle}임`, async ({
 			page,
+			allowedIssues,
 		}) => {
+			allowedIssues.push(...NOT_FOUND_PAGE);
 			await expectSingleHeading(page, "/nope", COPY.notFoundTitle);
 		});
 
 		test(`${caseId("E1", 3)} ${label} 홈으로 가기를 누르면 홈으로 이동함`, async ({
 			page,
+			allowedIssues,
 		}) => {
+			allowedIssues.push(...NOT_FOUND_PAGE);
 			await gotoAndSettle(page, "/nope");
 			await page
 				.getByTestId("status")
@@ -119,12 +133,12 @@ for (const { label, viewport, layout } of SCREENS) {
 
 			test(`${caseId("E1", 4)} ${label} ${theme} 아이콘 원 ${layout === "mobile" ? 72 : 80}, 제목 ${layout === "mobile" ? 20 : 22}/700, 버튼 280x48 모서리 12가 시안과 같음`, async ({
 				page,
+				allowedIssues,
 			}) => {
+				allowedIssues.push(...NOT_FOUND_PAGE);
 				await gotoAndSettle(page, "/nope");
 				const status = page.getByTestId("status");
-				const circle = status
-					.locator('[data-area="status-notfound"] > div')
-					.first();
+				const circle = status.getByTestId("status-icon");
 				const circleBox = await readBox(circle);
 				const size = layout === "mobile" ? 72 : 80;
 				expect.soft(circleBox.width, "원 폭").toBe(size);
@@ -169,9 +183,7 @@ for (const { label, viewport, layout } of SCREENS) {
 					.soft(buttonStyle["border-top-left-radius"], "버튼 모서리")
 					.toBe("12px");
 				if (layout === "desktop") {
-					const card = status
-						.locator('[data-area="status-notfound"]')
-						.locator("..");
+					const card = status.getByTestId("status-card");
 					const cardBox = await readBox(card);
 					expect.soft(cardBox.width, "카드 폭").toBe(CARD.width);
 					expect
@@ -193,10 +205,12 @@ for (const { label, viewport, layout } of SCREENS) {
 for (const { label, viewport, layout } of SCREENS) {
 	test.describe(`${label} ${viewport.width}x${viewport.height} 건물 상세 조회 실패`, () => {
 		test.use({ viewport, colorScheme: "light" });
-		test.skip(
-			FAILURE !== "buildingFailed",
-			"TC_BUILDING_FAILURE=buildingFailed일 때만 돌림",
-		);
+		test.skip(FAILURE !== "none", "TC_BUILDING_FAILURE가 none일 때만 돌림");
+
+		test.beforeEach(async ({ context, allowedIssues }) => {
+			allowedIssues.push(...ERROR_BOUNDARY_PAGE);
+			await setBuildingFailure(context, "buildingFailed");
+		});
 
 		test(`${caseId("E2", 1)} ${label} 조회가 실패하면 헤더, 푸터는 남고 일반 오류 화면에 다시 시도와 홈으로 가기가 나옴`, async ({
 			page,
@@ -229,24 +243,58 @@ for (const { label, viewport, layout } of SCREENS) {
 			await expect(retry).toBeEnabled();
 			await expect(retry).toHaveAttribute("aria-busy", "false");
 		});
+
+		test(`${caseId("E2", 4)} ${label} 백엔드가 되살아난 뒤 다시 시도를 누르면 건물 상세가 나오고 오류 화면은 사라짐`, async ({
+			page,
+			context,
+		}) => {
+			await gotoAndSettle(page, buildingPath(1));
+			const status = page.getByTestId("status");
+			await expect(status.getByRole("heading", { level: 1 })).toHaveText(
+				COPY.errorTitle,
+			);
+			await setBuildingFailure(context, "none");
+			await status.getByRole("button", { name: COPY.retry }).click();
+			await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+				BUILDING_1_NAME,
+			);
+			await expect(status).toHaveCount(0);
+		});
+
+		test(`${caseId("E2", 5)} ${label} 홈으로 가기를 누르면 홈으로 이동함`, async ({
+			page,
+		}) => {
+			await gotoAndSettle(page, buildingPath(1));
+			await page
+				.getByTestId("status")
+				.getByRole("link", { name: COPY.home })
+				.click();
+			await expect(page).toHaveURL(/\/$/);
+			await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+				HOME_TITLE,
+			);
+		});
 	});
 
 	test.describe(`${label} ${viewport.width}x${viewport.height} 건물 상세 요청 제한`, () => {
 		test.use({ viewport, colorScheme: "light" });
-		test.skip(
-			FAILURE !== "buildingRateLimited",
-			"TC_BUILDING_FAILURE=buildingRateLimited일 때만 돌림",
-		);
+		test.skip(FAILURE !== "none", "TC_BUILDING_FAILURE가 none일 때만 돌림");
 
 		test(`${caseId("E2", 3)} ${label} 요청 제한이면 본문만 요청 제한 안내로 바뀌고 헤더와 푸터는 남음`, async ({
 			page,
+			context,
 		}) => {
+			await setBuildingFailure(context, "buildingRateLimited");
 			expect(await gotoAndSettle(page, buildingPath(1))).toBe(200);
 			const partial = page.getByTestId(`partial-status-${layout}`);
 			await expect(partial.getByRole("alert")).toHaveText(COPY.rateTitle);
 			await expect(
 				partial.getByRole("button", { name: COPY.retry }),
 			).toBeVisible();
+			// 요청 제한 안내에는 홈으로 가기가 없음
+			await expect(partial.getByRole("link", { name: COPY.home })).toHaveCount(
+				0,
+			);
 			await expect(page.getByTestId(`header-${layout}`)).toBeVisible();
 			await expect(page.getByTestId(`footer-${layout}`)).toBeVisible();
 			// 건물 정보는 그리지 않음
@@ -257,33 +305,32 @@ for (const { label, viewport, layout } of SCREENS) {
 
 // E3: 검색 결과 영역만 실패. 검색창과 기준 월 안내는 그대로임
 const SEARCH_FAILURES = [
-	{ failure: "searchFailed", area: "inline-server", title: COPY.errorTitle },
-	{ failure: "searchRateLimited", area: "inline-rate", title: COPY.rateTitle },
+	{ failure: "searchFailed", title: COPY.errorTitle },
+	{ failure: "searchRateLimited", title: COPY.rateTitle },
 ] as const;
 
 for (const { label, viewport, layout } of SCREENS) {
-	for (const { failure, area, title } of SEARCH_FAILURES) {
+	for (const { failure, title } of SEARCH_FAILURES) {
 		test.describe(`${label} ${viewport.width}x${viewport.height} 검색 ${failure}`, () => {
 			test.use({ viewport, colorScheme: "light" });
-			test.skip(
-				FAILURE !== failure,
-				`TC_BUILDING_FAILURE=${failure}일 때만 돌림`,
-			);
+			test.skip(FAILURE !== "none", "TC_BUILDING_FAILURE가 none일 때만 돌림");
+
+			test.beforeEach(async ({ context }) => {
+				await setBuildingFailure(context, failure);
+			});
 
 			test(`${caseId("E3", 1)} ${label} 결과 영역만 ${title}로 바뀌고 검색창은 그대로임`, async ({
 				page,
 			}) => {
 				expect(await gotoAndSettle(page, "/search?keyword=망원")).toBe(200);
 				const partial = page.getByTestId(`partial-status-${layout}`);
-				await expect(partial.locator(`[data-area="${area}"]`)).toBeVisible();
 				await expect(partial.getByRole("alert")).toHaveText(title);
 				await expect(
 					partial.getByRole("button", { name: COPY.retry }),
 				).toBeVisible();
 				await expect(page.getByTestId("search-result-mobile")).toHaveCount(0);
 				await expect(page.getByTestId("search-result-desktop")).toHaveCount(0);
-				const input = page.locator('input[name="keyword"]:visible').first();
-				await expect(input).toHaveValue("망원");
+				await expect(searchForm(page).input).toHaveValue("망원");
 			});
 
 			test(`${caseId("E3", 2)} ${label} 아이콘 원 ${layout === "mobile" ? 72 : 80}, 제목 17/700, 다시 시도 버튼 높이 44 모서리 12가 시안과 같음`, async ({
@@ -291,7 +338,7 @@ for (const { label, viewport, layout } of SCREENS) {
 			}) => {
 				await gotoAndSettle(page, "/search?keyword=망원");
 				const partial = page.getByTestId(`partial-status-${layout}`);
-				const circle = partial.locator(`[data-area="${area}"] > div`).first();
+				const circle = partial.getByTestId("status-icon");
 				const circleBox = await readBox(circle);
 				const size = layout === "mobile" ? 72 : 80;
 				expect.soft(circleBox.width, "원 폭").toBe(size);
