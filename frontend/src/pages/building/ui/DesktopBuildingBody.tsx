@@ -1,7 +1,7 @@
 import { Grid, GridItem, VStack } from "@seed-design/react";
 import type { BuildingDetail } from "@/entities/building/model/buildingDetail";
 import type { NearbyDealsCondition } from "@/entities/building/model/nearbyDealsCondition";
-import type { NearbyDealsResult } from "@/entities/building/model/nearbyDealsResult";
+import type { NearbyDealsLookupResult } from "@/entities/building/model/nearbyDealsLookupResult";
 import { desktopBuildingBodyStyles } from "@/pages/building/config/desktopBuildingBodyStyles";
 import DealHistorySection from "@/pages/building/ui/DealHistorySection";
 import ExternalLinks from "@/pages/building/ui/ExternalLinks";
@@ -13,7 +13,7 @@ import ContentContainer from "@/shared/ui/ContentContainer";
 interface DesktopBuildingBodyProps {
 	detail: BuildingDetail;
 	condition: NearbyDealsCondition;
-	nearby: NearbyDealsResult;
+	nearby: NearbyDealsLookupResult;
 	rentDealBaseMonth: Nullable<YearMonth>;
 }
 

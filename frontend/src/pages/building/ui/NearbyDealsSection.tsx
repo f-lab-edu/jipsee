@@ -1,6 +1,6 @@
 import { Text, VStack } from "@seed-design/react";
 import type { NearbyDealsCondition } from "@/entities/building/model/nearbyDealsCondition";
-import type { NearbyDealsResult } from "@/entities/building/model/nearbyDealsResult";
+import type { NearbyDealsLookupResult } from "@/entities/building/model/nearbyDealsLookupResult";
 import NearbyDealsFilter from "@/features/filterNearbyDeals/ui/NearbyDealsFilter";
 import { nearbyDealsCopy } from "@/pages/building/config/nearbyDealsCopy";
 import { nearbyDealsSectionStyles } from "@/pages/building/config/nearbyDealsSectionStyles";
@@ -13,12 +13,13 @@ import NearbyDealsSummary from "@/pages/building/ui/NearbyDealsSummary";
 import type { YearMonth } from "@/shared/lib/dates/yearMonth";
 import type { Nullable } from "@/shared/lib/utilityTypes/nullable";
 import type { ResponsiveVariant } from "@/shared/model/responsiveVariant";
+import PartialStatus from "@/shared/ui/PartialStatus";
 
 interface NearbyDealsSectionProps {
 	layout: ResponsiveVariant;
 	buildingId: string;
 	condition: NearbyDealsCondition;
-	result: NearbyDealsResult;
+	result: NearbyDealsLookupResult;
 	rentDealBaseMonth: Nullable<YearMonth>;
 }
 
@@ -32,6 +33,7 @@ interface NearbyDealsSectionProps {
  * - 조건 확장 안내는 건수가 기준보다 적을 때만 출력
  * - 건수는 조건에 맞는 전체 건수(totalCount)를 사용
  * - 건수가 0이어도 건수 줄과 확정일자 안내는 출력하고 목록만 출력하지 않음
+ * - 주변 거래 조회가 실패했으면 필터 아래를 건수, 안내, 목록, 확정일자 안내 대신 오류와 다시 시도로 교체
  * - 모바일은 흰 영역, 데스크톱은 테두리가 있는 카드로 출력
  *
  * @param layout 섹션 모양과 `id` 접미사 결정
@@ -47,7 +49,8 @@ export default function NearbyDealsSection({
 	const style = nearbyDealsSectionStyles[layout];
 	const titleId = `nearby-deals-title-${layout}`;
 
-	const noticeTitle = toNearbyNoticeTitle(result.totalCount);
+	const noticeTitle =
+		result.kind === "found" ? toNearbyNoticeTitle(result.totalCount) : null;
 
 	return (
 		<VStack
@@ -66,21 +69,29 @@ export default function NearbyDealsSection({
 			>
 				<AreaFixedRow layout={layout} />
 			</NearbyDealsFilter>
-			<NearbyDealsSummary
-				layout={layout}
-				count={result.totalCount}
-				baseMonth={rentDealBaseMonth}
-			/>
-			{noticeTitle && <NearbyDealsNotice layout={layout} title={noticeTitle} />}
-			<NearbyDealListMore
-				key={`${buildingId}-${condition.period}-${condition.type}`}
-				layout={layout}
-				buildingId={buildingId}
-				condition={condition}
-				deals={result.deals}
-				hasNext={result.hasNext}
-			/>
-			<ConfirmedDateNotice layout={layout} />
+			{result.kind === "failed" ? (
+				<PartialStatus layout={layout} kind="error" />
+			) : (
+				<>
+					<NearbyDealsSummary
+						layout={layout}
+						count={result.totalCount}
+						baseMonth={rentDealBaseMonth}
+					/>
+					{noticeTitle && (
+						<NearbyDealsNotice layout={layout} title={noticeTitle} />
+					)}
+					<NearbyDealListMore
+						key={`${buildingId}-${condition.period}-${condition.type}`}
+						layout={layout}
+						buildingId={buildingId}
+						condition={condition}
+						deals={result.deals}
+						hasNext={result.hasNext}
+					/>
+					<ConfirmedDateNotice layout={layout} />
+				</>
+			)}
 		</VStack>
 	);
 }

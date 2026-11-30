@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
 import { getNearbyDeals } from "@/entities/building/api/getNearbyDeals";
-import { nearbyDealsOptions } from "@/entities/building/config/nearbyDealsOptions";
 import type { NearbyDeal } from "@/entities/building/model/nearbyDeal";
 
 vi.mock("@/entities/building/api/nearbyDealsMock", () => {
@@ -20,12 +19,22 @@ vi.mock("@/entities/building/api/nearbyDealsMock", () => {
 	};
 });
 
-const condition = nearbyDealsOptions.defaultCondition;
+const condition = { period: 12, type: "jeonse" } as const;
 const id = "11440-망원동-12-3";
+
+async function load(page?: number) {
+	const result = await getNearbyDeals(id, condition, page);
+
+	if (result.kind !== "found") {
+		throw new Error("조회 실패");
+	}
+
+	return result;
+}
 
 describe("getNearbyDeals 페이지 나눔", () => {
 	it("0번 페이지는 앞의 20건과 hasNext true, 전체 건수를 반환함", async () => {
-		const result = await getNearbyDeals(id, condition, 0);
+		const result = await load(0);
 
 		expect(result.deals.map((deal) => deal.id)).toEqual(
 			Array.from({ length: 20 }, (_, index) => index + 1),
@@ -35,13 +44,11 @@ describe("getNearbyDeals 페이지 나눔", () => {
 	});
 
 	it("page를 생략하면 0번 페이지를 반환함", async () => {
-		expect(await getNearbyDeals(id, condition)).toEqual(
-			await getNearbyDeals(id, condition, 0),
-		);
+		expect(await load()).toEqual(await load(0));
 	});
 
 	it("마지막 페이지는 남은 건만 반환하고 hasNext가 false이며 전체 건수는 같음", async () => {
-		const result = await getNearbyDeals(id, condition, 2);
+		const result = await load(2);
 
 		expect(result.deals.map((deal) => deal.id)).toEqual([41, 42, 43, 44, 45]);
 		expect(result.hasNext).toBe(false);
