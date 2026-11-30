@@ -4,7 +4,7 @@ import {
 	collectConsoleIssues,
 } from "../collectConsoleIssues";
 import { gotoAndSettle } from "../gotoAndSettle";
-import { type BuildingMeasure, measure } from "./measure";
+import { type BuildingMeasure, type MeasureOptions, measure } from "./measure";
 import { sameColor } from "./sameColor";
 import { type Theme, TOKENS } from "./tokens";
 
@@ -31,7 +31,7 @@ export type T = {
 	) => void;
 	ok: (label: string, cond: boolean, actual: unknown, expected: string) => void;
 	goto: (path: string) => Promise<number>;
-	measure: () => Promise<BuildingMeasure>;
+	measure: (options?: MeasureOptions) => Promise<BuildingMeasure>;
 };
 
 /** 원본 TC 스크립트의 t 객체에 해당함. 검사는 모두 expect.soft로 모아서 테스트 끝에서 한꺼번에 실패시킴 */
@@ -79,6 +79,6 @@ export function makeT(
 				.toBe(true);
 		},
 		goto: (path) => gotoAndSettle(page, path),
-		measure: () => page.evaluate(measure),
+		measure: (options) => measure(page, options),
 	};
 }

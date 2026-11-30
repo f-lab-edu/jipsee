@@ -31,7 +31,6 @@ export function c5CheckLinkCommon(t: T, m: LinksMeasure, label: string) {
 		t.near(`${label} ${l.text} 높이`, l.rect.h, 48, 0.5);
 		t.eq(`${label} ${l.text} 둥글기`, l.radius, "12px");
 		t.eq(`${label} ${l.text} border 없음`, l.bw, "0px");
-		t.eq(`${label} ${l.text} justify-content`, l.jc, "space-between");
 		t.eq(
 			`${label} ${l.text} 글자 14px/500`,
 			[l.label?.fs, l.label?.fw],

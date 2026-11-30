@@ -7,6 +7,7 @@ import {
 } from "../support/buildingDetail/buildingFixtures";
 import type { T } from "../support/buildingDetail/makeT";
 import { buildingPath } from "../support/buildingId";
+import { NOT_FOUND_PAGE } from "../support/expectedIssues";
 import { expectSingleHeading } from "../support/expectSingleHeading";
 import { test } from "../support/test";
 import { DESKTOP, MOBILE } from "../support/viewports";
@@ -90,7 +91,9 @@ test.describe(`${MOBILE.width}x${MOBILE.height} light`, () => {
 
 	test("M2-04 없는 건물(999)과 잘못된 번호(01)의 404 화면에는 대표 주소가 없음", async ({
 		t,
+		allowedIssues,
 	}) => {
+		allowedIssues.push(...NOT_FOUND_PAGE);
 		for (const id of ["999", "01"]) {
 			t.eq(`${id} status`, await t.goto(`/buildings/${id}`), 404);
 			const h = await readTitles(t);

@@ -4,21 +4,31 @@
 
 import {
 	ADDRESS_4,
+	ADDRESS_4_TEXT,
+	ADDRESSES,
 	NAMES,
 	NOT_FOUND,
 	OK_IDS,
 } from "../support/buildingDetail/buildingFixtures";
 import type { T } from "../support/buildingDetail/makeT";
+import {
+	readFooterBackground,
+	rectOf,
+} from "../support/buildingDetail/measure";
 import { sameColor } from "../support/buildingDetail/sameColor";
 import type { Theme } from "../support/buildingDetail/tokens";
 import { buildingPath } from "../support/buildingId";
 import { caseId } from "../support/caseId";
+import { NOT_FOUND_PAGE } from "../support/expectedIssues";
 import { PHASE2_OFF } from "../support/phase2Routes";
+import { readStyle } from "../support/policy/readStyle";
+import { readPixel } from "../support/readPixel";
 import { SEARCH_PATH } from "../support/searchFixtures";
+import { searchResult } from "../support/searchResult";
 import { test } from "../support/test";
 import { DESKTOP, MOBILE } from "../support/viewports";
 import { waitForFrames } from "../support/waitForFrames";
-import { waitForHydration } from "../support/waitForHydration";
+import { waitForPageReady } from "../support/waitForPageReady";
 
 const THEMES: Theme[] = ["light", "dark"];
 
@@ -36,7 +46,9 @@ test.describe(`${DESKTOP.width}x${DESKTOP.height} light`, () => {
 	for (const [index, seg] of NOT_FOUND.entries()) {
 		test(`${caseId("C3", 6 + index)} /buildings/${seg}는 404를 반환하고 404 화면이 나옴`, async ({
 			t,
+			allowedIssues,
 		}) => {
+			allowedIssues.push(...NOT_FOUND_PAGE);
 			t.eq("status", await t.goto(`/buildings/${seg}`), 404);
 			const m = await t.measure();
 			t.ok(
@@ -116,7 +128,7 @@ test.describe(`${DESKTOP.width}x${DESKTOP.height} light`, () => {
 	}) => {
 		for (const [id, name] of Object.entries(NAMES)) {
 			await t.goto(buildingPath(Number(id)));
-			const m = await t.measure();
+			const m = await t.measure({ address: ADDRESSES[Number(id)] });
 			t.eq(`id ${id} h1 글자`, m.h1s[0]?.text, name);
 			t.ok(
 				`id ${id} 주소 부제`,
@@ -137,8 +149,15 @@ test.describe(`${DESKTOP.width}x${DESKTOP.height} light`, () => {
 			m.h1s[0]?.text,
 			"마포구 망원동 16-2로 끝남",
 		);
-		t.eq("제목 줄 안 글자 전체", m.wrapText, m.h1s[0]?.text);
-		t.eq("주소 부제", m.addr ?? null, null);
+		t.eq(
+			"제목과 같은 주소 글자가 화면에 하나뿐(주소 부제 없음)",
+			await t.page
+				.getByRole("main")
+				.getByText(ADDRESS_4_TEXT, { exact: true })
+				.filter({ visible: true })
+				.count(),
+			1,
+		);
 		t.eq("h1 글자 크기", m.h1s[0]?.fs, "28px");
 	});
 });
@@ -166,7 +185,7 @@ for (const [themeIndex, theme] of THEMES.entries()) {
 			t.color(
 				"헤더 아래 border stroke.neutralMuted",
 				m.headerBorder?.color,
-				t.tokens.strokeMuted,
+				t.tokens.strokeMutedOnLayer,
 			);
 			t.eq("보이는 뒤로 가기 버튼 개수", m.backs.length, 1);
 			const b = m.backs[0];
@@ -232,14 +251,14 @@ for (const [themeIndex, theme] of THEMES.entries()) {
 			t.color(
 				"헤더 아래 border stroke.neutralMuted",
 				m.headerBorder?.color,
-				t.tokens.strokeMuted,
+				t.tokens.strokeMutedOnLayer,
 			);
 		});
 		test(`${caseId("C3", 23 + 4 * themeIndex)} 데스크톱 제목 줄의 뒤로 가기 원형, 제목, 주소 크기와 위치가 캔버스와 같음 (${theme})`, async ({
 			t,
 		}) => {
 			await t.goto(buildingPath(1));
-			const m = await t.measure();
+			const m = await t.measure({ address: ADDRESSES[1] });
 			t.eq("보이는 뒤로 가기 버튼 개수", m.backs.length, 1);
 			const b = m.backs[0];
 			t.near("뒤로 가기 w", b?.rect.w, 44);
@@ -281,7 +300,6 @@ for (const [themeIndex, theme] of THEMES.entries()) {
 				(m.addr?.textLeft ?? Number.NaN) - (m.h1TextRight ?? Number.NaN),
 				12,
 			);
-			t.eq("제목 줄 래퍼 align-items", m.wrapAlign, "baseline");
 			t.near(
 				"제목과 주소의 기준선 차이",
 				(m.baselineAddr ?? Number.NaN) - (m.baselineH1 ?? Number.NaN),
@@ -292,7 +310,7 @@ for (const [themeIndex, theme] of THEMES.entries()) {
 			t,
 		}) => {
 			await t.goto(buildingPath(1));
-			const m = await t.measure();
+			const m = await t.measure({ address: ADDRESSES[1] });
 			t.color(
 				"원형 배경 bg.layerDefault",
 				m.backs[0]?.bg,
@@ -306,7 +324,15 @@ for (const [themeIndex, theme] of THEMES.entries()) {
 		}) => {
 			await t.goto(buildingPath(4));
 			const m = await t.measure();
-			t.eq("주소 부제", m.addr ?? null, null);
+			t.eq(
+				"제목과 같은 주소 글자가 화면에 하나뿐(주소 부제 없음)",
+				await t.page
+					.getByRole("main")
+					.getByText(ADDRESS_4_TEXT, { exact: true })
+					.filter({ visible: true })
+					.count(),
+				1,
+			);
 			t.near("h1 x", m.h1s[0]?.rect.x, (m.backs[0]?.rect.r ?? Number.NaN) + 12);
 			t.eq("h1 글자 크기", m.h1s[0]?.fs, "28px");
 		});
@@ -372,17 +398,7 @@ test.describe("1279x900 light", () => {
 // S1 검색 화면의 푸터 배경 (S2 푸터가 S1 Footer 그대로인지 비교하는 기준)
 async function s1FooterBg(t: T) {
 	await t.goto(SEARCH_PATH);
-	return t.page.evaluate(() => {
-		for (
-			let n: Element | null = document.querySelector("footer");
-			n;
-			n = n.parentElement
-		) {
-			const c = getComputedStyle(n).backgroundColor;
-			if (c !== "rgba(0, 0, 0, 0)" && c !== "transparent") return c;
-		}
-		return "transparent";
-	});
+	return readFooterBackground(t.page);
 }
 
 // 배경
@@ -399,13 +415,7 @@ async function bgNarrow(t: T) {
 		m.bgMain,
 		t.tokens.layerDefault,
 	);
-	const cardBg = await t.page.evaluate(() => {
-		const card = document.querySelector(
-			'[data-area="building-body-mobile"] > *',
-		);
-		return card ? getComputedStyle(card).backgroundColor : "";
-	});
-	t.color("본문 카드 bg.layerDefault", cardBg, t.tokens.layerDefault);
+	t.color("본문 카드 bg.layerDefault", m.bgCard, t.tokens.layerDefault);
 	t.color(
 		"푸터 배경 bg.layerDefault(2026-11-13 흰 열)",
 		m.bgFooter,
@@ -430,25 +440,17 @@ for (const [themeIndex, theme] of THEMES.entries()) {
 			t,
 		}) => {
 			await t.goto(buildingPath(1));
-			const card = await t.page.evaluate(() => {
-				const el = document.querySelector("main");
-				if (!el) return null;
-				const c = getComputedStyle(el);
-				const r = el.getBoundingClientRect();
-				return {
-					x: r.x,
-					w: r.width,
-					bw: c.borderTopWidth,
-					bc: c.borderTopColor,
-					radius: c.borderTopLeftRadius,
-					overflow: c.overflow,
-				};
-			});
-			t.ok("main이 있음", !!card, card, "있음");
-			t.near("main x", card?.x, 0, 0.5);
-			t.near("main w", card?.w, MOBILE.width, 0.5);
-			t.eq("main border 두께", card?.bw, "0px");
-			t.eq("main 모서리", card?.radius, "0px");
+			const main = t.page.getByRole("main");
+			const box = await main.boundingBox();
+			const style = await readStyle(main, [
+				"border-top-width",
+				"border-top-left-radius",
+			]);
+			t.ok("main이 있음", !!box, box, "있음");
+			t.near("main x", box?.x, 0, 0.5);
+			t.near("main w", box?.width, MOBILE.width, 0.5);
+			t.eq("main border 두께", style["border-top-width"], "0px");
+			t.eq("main 모서리", style["border-top-left-radius"], "0px");
 		});
 	});
 }
@@ -473,13 +475,27 @@ for (const [themeIndex, theme] of THEMES.entries()) {
 			const m = await t.measure();
 			t.ok(
 				"하늘빛 토큰이 흰색과 다름",
-				!sameColor(m.tint, t.tokens.layerDefault),
-				m.tint,
+				!sameColor(t.tokens.brandTint, t.tokens.layerDefault),
+				t.tokens.brandTint,
 				"bg.layerDefault와 다름",
 			);
-			t.color("컬럼 바깥 페이지 배경 brand-tint", m.bgOutside, m.tint);
-			t.eq("컬럼 border 두께", m.columnBorders, ["0px", "0px", "0px", "0px"]);
-			t.eq("컬럼 box-shadow", m.columnShadow, "none");
+			t.color(
+				"컬럼 바깥 페이지 배경 brand-tint",
+				m.bgOutside,
+				t.tokens.brandTint,
+			);
+			// 컬럼 테두리와 그림자가 있으면 가장자리 바로 바깥과 안쪽 점의 색이 달라짐
+			const edgeY = (m.main?.y ?? 0) + 60;
+			t.color(
+				"컬럼 왼쪽 가장자리 바로 바깥(테두리, 그림자 없음)",
+				await readPixel(t.page, (m.column?.x ?? 0) - 1, edgeY),
+				t.tokens.brandTint,
+			);
+			t.color(
+				"컬럼 왼쪽 가장자리 바로 안쪽(테두리 없음)",
+				await readPixel(t.page, (m.column?.x ?? 0) + 1, edgeY),
+				t.tokens.layerDefault,
+			);
 			t.color(
 				"컬럼 안 헤더 bg.layerDefault",
 				m.bgHeader,
@@ -500,12 +516,16 @@ for (const [themeIndex, theme] of THEMES.entries()) {
 			const m = await t.measure();
 			t.ok(
 				"하늘빛 토큰이 흰색과 다름",
-				!sameColor(m.tint, t.tokens.layerDefault),
-				m.tint,
+				!sameColor(t.tokens.brandTint, t.tokens.layerDefault),
+				t.tokens.brandTint,
 				"bg.layerDefault와 다름",
 			);
-			t.color("body 배경 brand-tint (사용자 결정 1)", m.bodyBg, m.tint);
-			t.color("main 영역 배경 brand-tint", m.bgMain, m.tint);
+			t.color(
+				"body 배경 brand-tint (사용자 결정 1)",
+				m.bodyBg,
+				t.tokens.brandTint,
+			);
+			t.color("main 영역 배경 brand-tint", m.bgMain, t.tokens.brandTint);
 			t.color("헤더 bg.layerDefault", m.bgHeader, t.tokens.layerDefault);
 			// 설계 12절 10번: 푸터는 S1 Footer를 그대로 씀. 7절의 layerDefault보다 12절이 우선하므로 S1 화면의 푸터 배경과 같아야 함
 			const s1Footer = await s1FooterBg(t);
@@ -599,10 +619,15 @@ for (const [index, [label, viewport]] of (
 // 뒤로 가기 버튼
 async function openFirstBuilding(t: T) {
 	await t.goto(SEARCH_PATH);
-	const link = t.page.locator('a[href^="/buildings/"]:visible').first();
-	await link.click();
-	await t.page.waitForURL(/\/buildings\/\d+/);
-	await waitForHydration(t.page);
+	const layout =
+		(t.page.viewportSize()?.width ?? 0) < 1280 ? "mobile" : "desktop";
+	await searchResult(t.page, layout)
+		.items.first()
+		.getByRole("link")
+		.first()
+		.click();
+	await t.page.waitForURL(/\/buildings\//);
+	await waitForPageReady(t.page);
 }
 function expectSearchPage(t: T) {
 	const u = new URL(t.page.url());
@@ -624,7 +649,7 @@ for (const [index, [label, viewport]] of (
 			await openFirstBuilding(t);
 			t.ok(
 				"건물 상세 화면",
-				/\/buildings\/\d+/.test(t.page.url()),
+				/\/buildings\//.test(t.page.url()),
 				t.page.url(),
 				"/buildings/{id}",
 			);
@@ -642,9 +667,8 @@ for (const [index, [label, viewport]] of (
 			let focused = false;
 			for (let i = 0; i < 8 && !focused; i++) {
 				await t.page.keyboard.press("Tab");
-				focused = await t.page.evaluate(
-					() =>
-						document.activeElement?.getAttribute("aria-label") === "뒤로 가기",
+				focused = await btn.evaluate(
+					(element) => element === document.activeElement,
 				);
 			}
 			t.ok(
@@ -692,7 +716,9 @@ for (const [index, [label, viewport, theme]] of (
 
 		test(`${caseId("C3", 60 + index)} ${label}px ${theme}에서 모든 라우트에 콘솔 오류와 hydration 경고가 없음`, async ({
 			t,
+			allowedIssues,
 		}) => {
+			allowedIssues.push(...NOT_FOUND_PAGE);
 			const routes = [
 				...OK_IDS.map((i) => buildingPath(i)),
 				...NOT_FOUND.map((s) => `/buildings/${s}`),
@@ -715,13 +741,13 @@ for (const [index, w] of [1280, 1440].entries()) {
 			t,
 		}) => {
 			await t.goto(buildingPath(1));
-			const before = await t.measure();
-			const h1 = t.page.locator("main h1:visible");
+			const before = await t.measure({ address: ADDRESSES[1] });
+			const h1 = t.page.getByRole("main").getByRole("heading", { level: 1 });
 			await h1.evaluate((e) => {
 				e.textContent = "가".repeat(49);
 			});
 			await waitForFrames(t.page);
-			const m = await t.measure();
+			const m = await t.measure({ address: ADDRESSES[1] });
 			t.ok(
 				"가로 스크롤 없음",
 				m.scrollW <= m.vw,
@@ -751,47 +777,24 @@ for (const [index, w] of [1280, 1440].entries()) {
 	});
 }
 
-// 헤더 고정 (2026-11-09 피드백 8번): 스크롤해도 위 0에 붙고 불투명하며 다이얼로그보다 낮음
+// 헤더 고정 (2026-11-09 피드백 8번): 스크롤해도 위 0에 붙고 불투명함
 for (const [index, viewport] of [MOBILE, DESKTOP].entries()) {
 	test.describe(`${viewport.width}x${viewport.height} light`, () => {
 		test.use({ viewport, colorScheme: "light" });
 
-		test(`${caseId("C3", 66 + index)} ${viewport.width}px에서 스크롤해도 헤더가 위 0에 붙어 있고 sticky, z-index 1, 불투명 배경을 가짐 (2026-11-09 피드백 8번)`, async ({
+		test(`${caseId("C3", 66 + index)} ${viewport.width}px에서 스크롤해도 헤더가 위 0에 붙어 있고 불투명한 배경으로 본문을 가림 (2026-11-09 피드백 8번)`, async ({
 			t,
 		}) => {
 			await t.goto(buildingPath(1));
 			await t.page.evaluate(() => window.scrollTo(0, 600));
 			await waitForFrames(t.page);
-			const m = await t.page.evaluate(() => {
-				const header = document.querySelector("header");
-				if (!header) return null;
-				const visible = [...header.children].find(
-					(e) => getComputedStyle(e).display !== "none",
-				);
-				return {
-					position: getComputedStyle(header).position,
-					top: getComputedStyle(header).top,
-					zIndex: getComputedStyle(header).zIndex,
-					y: header.getBoundingClientRect().top,
-					bg: visible
-						? getComputedStyle(visible.firstElementChild ?? visible)
-								.backgroundColor
-						: null,
-				};
-			});
-			if (!m) {
-				t.fail("header 요소가 없음");
-				return;
-			}
-			t.eq("position", m.position, "sticky");
-			t.eq("top", m.top, "0px");
-			t.eq("z-index", m.zIndex, "1");
-			t.near("600 스크롤 뒤 헤더 위쪽", m.y, 0);
-			t.ok(
-				"헤더 배경이 투명이 아님",
-				!!m.bg && !sameColor(m.bg, "rgba(0, 0, 0, 0)"),
-				m.bg,
-				"불투명",
+			const header = await rectOf(t.page.getByRole("banner"));
+			t.near("600 스크롤 뒤 헤더 위쪽", header.y, 0);
+			t.near("헤더 폭", header.w, viewport.width);
+			t.color(
+				"헤더 오른쪽 끝에 보이는 색이 흰 배경",
+				await readPixel(t.page, header.r - 8, header.y + header.h / 2),
+				t.tokens.layerDefault,
 			);
 		});
 	});

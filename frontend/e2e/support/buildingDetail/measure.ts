@@ -1,4 +1,5 @@
-import type { Locator } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
+import { readPixel } from "../readPixel";
 
 export type Rect = {
 	x: number;
@@ -9,13 +10,16 @@ export type Rect = {
 	b: number;
 };
 
-type H1Info = {
-	text: string;
-	rect: Rect;
+type TextStyle = {
 	fs: string;
 	fw: string;
 	lh: string;
 	color: string;
+};
+
+type H1Info = TextStyle & {
+	text: string;
+	rect: Rect;
 	inHeader: boolean;
 	inMain: boolean;
 };
@@ -27,7 +31,6 @@ export type BuildingMeasure = {
 	scrollH: number;
 	title: string;
 	bodyText: string;
-	tint: string;
 	bodyBg: string;
 	dupIds: string[];
 	mainCount: number;
@@ -40,210 +43,29 @@ export type BuildingMeasure = {
 	backs: { rect: Rect; bg: string; radius: string; tabIndex: number }[];
 	header?: Rect;
 	headerText?: string;
-	headerBorder?: { b: number; w: number; color: string } | null;
+	headerBorder?: { w: number; color: string } | null;
 	footer?: Rect;
 	main?: Rect;
 	column?: Rect;
-	columnBorders?: string[];
-	columnShadow?: string;
 	bgHeader?: string;
 	bgMain?: string;
 	bgCard?: string;
 	bgFooter?: string;
 	bgOutside?: string | null;
-	wrapAlign?: string;
-	wrapText?: string;
 	h1TextRight?: number;
 	baselineH1?: number;
-	addr?: {
+	addr?: TextStyle & {
 		text: string;
 		rect: Rect;
-		fs: string;
-		fw: string;
-		lh: string;
-		color: string;
 		textLeft: number;
 	};
 	baselineAddr?: number;
 };
 
-/** 건물 상세 화면의 헤더, 제목, 컬럼, 배경을 측정함. 페이지 안에서 실행하므로 외부 변수를 쓰지 않음 */
-export function measure(): BuildingMeasure {
-	const text = (node: Node | null | undefined) =>
-		(node?.textContent ?? "").trim();
-	const vis = (e: Element | null | undefined) =>
-		!!e &&
-		e.getClientRects().length > 0 &&
-		getComputedStyle(e).visibility !== "hidden";
-	const visAll = (sel: string) =>
-		[...document.querySelectorAll<HTMLElement>(sel)].filter(vis);
-	const R = (e: Element): Rect => {
-		const r = e.getBoundingClientRect();
-		return { x: r.x, y: r.y, w: r.width, h: r.height, r: r.right, b: r.bottom };
-	};
-	const effBg = (e: Element) => {
-		for (let n: Element | null = e; n; n = n.parentElement) {
-			const c = getComputedStyle(n).backgroundColor;
-			if (c !== "rgba(0, 0, 0, 0)" && c !== "transparent") return c;
-		}
-		return "transparent";
-	};
-	const bgAt = (x: number, y: number) => {
-		const e = document.elementFromPoint(x, y);
-		return e ? effBg(e) : "n/a";
-	};
-	const baselineOf = (el: Element) => {
-		const s = document.createElement("span");
-		s.style.cssText =
-			"display:inline-block;width:0;height:0;vertical-align:baseline";
-		el.appendChild(s);
-		const b = s.getBoundingClientRect().bottom;
-		s.remove();
-		return b;
-	};
-	const textRect = (el: Element) => {
-		const rg = document.createRange();
-		rg.selectNodeContents(el);
-		return rg.getBoundingClientRect();
-	};
-
-	const doc = document.documentElement;
-	const probe = document.createElement("div");
-	probe.style.background = "var(--jipsee-color-bg-brand-tint)";
-	document.body.appendChild(probe);
-	const tint = getComputedStyle(probe).backgroundColor;
-	probe.remove();
-	const ids = [...document.querySelectorAll("[id]")].map((e) => e.id);
-
-	const header = visAll("header")[0];
-	const main = document.querySelector("main");
-	const footer = visAll("footer")[0];
-
-	const out: BuildingMeasure = {
-		vw: doc.clientWidth,
-		vh: window.innerHeight,
-		scrollW: doc.scrollWidth,
-		scrollH: doc.scrollHeight,
-		title: document.title,
-		bodyText: document.body.innerText,
-		tint,
-		bodyBg: getComputedStyle(document.body).backgroundColor,
-		dupIds: [...new Set(ids.filter((id, i) => ids.indexOf(id) !== i))],
-		mainCount: document.querySelectorAll("main").length,
-		headerCount: visAll("header").length,
-		footerCount: visAll("footer").length,
-		logoVisible: visAll('a[aria-label="집씨 홈"]').length,
-		loginVisible: visAll("a, button").filter(
-			(e) => !!header?.contains(e) && text(e) === "로그인",
-		).length,
-		myInfoVisible: visAll("a, button").filter(
-			(e) => !!header?.contains(e) && text(e) === "내 정보",
-		).length,
-		h1s: visAll("h1").map((h) => {
-			const c = getComputedStyle(h);
-			return {
-				text: text(h),
-				rect: R(h),
-				fs: c.fontSize,
-				fw: c.fontWeight,
-				lh: c.lineHeight,
-				color: c.color,
-				inHeader: !!header && header.contains(h),
-				inMain: !!main && main.contains(h),
-			};
-		}),
-		backs: visAll('button[aria-label="뒤로 가기"]').map((b) => {
-			const c = getComputedStyle(b);
-			return {
-				rect: R(b),
-				bg: c.backgroundColor,
-				radius: c.borderRadius,
-				tabIndex: (b as HTMLButtonElement).tabIndex,
-			};
-		}),
-	};
-
-	if (header) {
-		out.header = R(header);
-		out.headerText = header.innerText.trim();
-		let best: { b: number; w: number; color: string } | null = null;
-		for (const e of [header, ...header.querySelectorAll("*")]) {
-			const c = getComputedStyle(e);
-			if (parseFloat(c.borderBottomWidth) > 0 && vis(e)) {
-				const b = e.getBoundingClientRect().bottom;
-				if (!best || b > best.b) {
-					best = {
-						b,
-						w: parseFloat(c.borderBottomWidth),
-						color: c.borderBottomColor,
-					};
-				}
-			}
-		}
-		out.headerBorder = best;
-	}
-	if (footer) out.footer = R(footer);
-	if (main) out.main = R(main);
-
-	let col: Element | null = main ? main.parentElement : null;
-	while (
-		col &&
-		!(header && footer && col.contains(header) && col.contains(footer))
-	) {
-		col = col.parentElement;
-	}
-	if (col) {
-		const c = getComputedStyle(col);
-		out.column = R(col);
-		out.columnBorders = [
-			c.borderTopWidth,
-			c.borderRightWidth,
-			c.borderBottomWidth,
-			c.borderLeftWidth,
-		];
-		out.columnShadow = c.boxShadow;
-	}
-
-	if (col && out.column && out.header && out.main && header && main && footer) {
-		const xr = out.column.x + out.column.w - 8;
-		out.bgHeader = bgAt(xr, out.header.y + out.header.h / 2);
-		out.bgMain = bgAt(xr, out.main.y + 10);
-		// 1279 이하에서 main은 카드라 오른쪽 여백의 bgMain과 다름
-		out.bgCard = effBg(main);
-		// 본문이 뷰포트보다 길면 푸터가 화면 밖이라 elementFromPoint가 null이므로 요소에서 직접 읽음
-		out.bgFooter = effBg(footer);
-		out.bgOutside = out.column.x > 12 ? bgAt(5, out.main.y + 10) : null;
-	}
-
-	// 데스크톱 제목 줄: 본문(main) 안 h1과 같은 부모 안의 주소
-	const dh1 = visAll("main h1")[0];
-	if (dh1?.parentElement) {
-		const wrap = dh1.parentElement;
-		let addr: Element | undefined = [...wrap.children].find(
-			(e) => e !== dh1 && vis(e) && text(e),
-		);
-		// 주소를 감싼 요소가 있으면 글자를 가진 가장 안쪽 요소를 측정함
-		while (addr && addr.children.length === 1) addr = addr.children[0];
-		out.wrapAlign = getComputedStyle(wrap).alignItems;
-		out.wrapText = wrap.innerText.trim();
-		out.h1TextRight = textRect(dh1).right;
-		out.baselineH1 = baselineOf(dh1);
-		if (addr) {
-			const c = getComputedStyle(addr);
-			out.addr = {
-				text: text(addr),
-				rect: R(addr),
-				fs: c.fontSize,
-				fw: c.fontWeight,
-				lh: c.lineHeight,
-				color: c.color,
-				textLeft: textRect(addr).left,
-			};
-			out.baselineAddr = baselineOf(addr);
-		}
-	}
-	return out;
-}
+export type MeasureOptions = {
+	/** 데스크톱 제목 줄의 주소 부제. 건물명이 있는 건물에서 화면에 보이는 주소 글자를 넘김 */
+	address?: string;
+};
 
 export async function rectOf(locator: Locator): Promise<Rect> {
 	const box = await locator.first().boundingBox();
@@ -256,4 +78,196 @@ export async function rectOf(locator: Locator): Promise<Rect> {
 		r: box.x + box.width,
 		b: box.y + box.height,
 	};
+}
+
+async function styleOf<Key extends string>(
+	locator: Locator,
+	names: readonly Key[],
+) {
+	return locator
+		.first()
+		.evaluate(
+			(element, props) =>
+				Object.fromEntries(
+					props.map((name) => [
+						name,
+						getComputedStyle(element).getPropertyValue(name),
+					]),
+				),
+			names,
+		) as Promise<Record<Key, string>>;
+}
+
+async function textStyleOf(locator: Locator): Promise<TextStyle> {
+	const style = await styleOf(locator, [
+		"font-size",
+		"font-weight",
+		"line-height",
+		"color",
+	]);
+	return {
+		fs: style["font-size"],
+		fw: style["font-weight"],
+		lh: style["line-height"],
+		color: style.color,
+	};
+}
+
+/** 글자가 놓인 오른쪽 끝(글자 상자 기준)과 기준선 아래 끝을 읽음 */
+export async function readTextMetrics(locator: Locator) {
+	return locator.first().evaluate((element) => {
+		const range = document.createRange();
+		range.selectNodeContents(element);
+		const rect = range.getBoundingClientRect();
+		const probe = document.createElement("span");
+		probe.style.cssText =
+			"display:inline-block;width:0;height:0;vertical-align:baseline";
+		element.appendChild(probe);
+		const baseline = probe.getBoundingClientRect().bottom;
+		probe.remove();
+		return { left: rect.left, right: rect.right, baseline };
+	});
+}
+
+/** 건물 상세 화면의 헤더, 제목, 열, 배경을 읽음. 요소는 역할, 이름, 글자로 찾고 배경색은 화면 점의 색을 읽음 */
+export async function measure(
+	page: Page,
+	{ address }: MeasureOptions = {},
+): Promise<BuildingMeasure> {
+	const banner = page.getByRole("banner");
+	const main = page.getByRole("main");
+	const footer = page.getByRole("contentinfo");
+	const heading = page.getByRole("heading", { level: 1 });
+
+	const doc = await page.evaluate(() => {
+		const ids = [...document.querySelectorAll("[id]")].map((e) => e.id);
+		return {
+			vw: document.documentElement.clientWidth,
+			vh: window.innerHeight,
+			scrollW: document.documentElement.scrollWidth,
+			scrollH: document.documentElement.scrollHeight,
+			bodyText: document.body.innerText,
+			dupIds: [...new Set(ids.filter((id, i) => ids.indexOf(id) !== i))],
+		};
+	});
+
+	const out: BuildingMeasure = {
+		...doc,
+		title: await page.title(),
+		bodyBg: (await styleOf(page.locator("body"), ["background-color"]))[
+			"background-color"
+		],
+		mainCount: await main.count(),
+		headerCount: await banner.count(),
+		footerCount: await footer.count(),
+		logoVisible: await page.getByRole("link", { name: "집씨 홈" }).count(),
+		loginVisible:
+			(await banner
+				.getByRole("link", { name: "로그인", exact: true })
+				.count()) +
+			(await banner
+				.getByRole("button", { name: "로그인", exact: true })
+				.count()),
+		myInfoVisible:
+			(await banner
+				.getByRole("link", { name: "내 정보", exact: true })
+				.count()) +
+			(await banner
+				.getByRole("button", { name: "내 정보", exact: true })
+				.count()),
+		h1s: [],
+		backs: [],
+	};
+
+	for (const h1 of await heading.all()) {
+		const text = ((await h1.textContent()) ?? "").trim();
+		out.h1s.push({
+			text,
+			rect: await rectOf(h1),
+			...(await textStyleOf(h1)),
+			inHeader:
+				(await banner.getByRole("heading", { level: 1, name: text }).count()) >
+				0,
+			inMain:
+				(await main.getByRole("heading", { level: 1, name: text }).count()) > 0,
+		});
+	}
+
+	for (const back of await page
+		.getByRole("button", { name: "뒤로 가기" })
+		.all()) {
+		const style = await styleOf(back, ["background-color", "border-radius"]);
+		out.backs.push({
+			rect: await rectOf(back),
+			bg: style["background-color"],
+			radius: style["border-radius"],
+			tabIndex: await back.evaluate(
+				(element) => (element as HTMLElement).tabIndex,
+			),
+		});
+	}
+
+	if (out.headerCount > 0) {
+		out.header = await rectOf(banner);
+		out.headerText = ((await banner.innerText()) ?? "").trim();
+		// 헤더 아래 테두리는 헤더 맨 아래 한 줄에 보이는 색과 그 위 줄의 색이 다르면 있는 것으로 봄
+		const probeX = out.header.r - 8;
+		const lastLine = await readPixel(page, probeX, out.header.b - 1);
+		const above = await readPixel(page, probeX, out.header.b - 3);
+		out.headerBorder = lastLine === above ? null : { w: 1, color: lastLine };
+	}
+	if (out.footerCount > 0) out.footer = await rectOf(footer);
+	if (out.mainCount > 0) out.main = await rectOf(main);
+
+	// 열은 헤더와 푸터, 본문이 모두 같은 폭으로 놓이는 흰 세로 열이라 헤더의 가로 위치와 폭을 씀
+	if (out.header && out.main && out.footer) {
+		out.column = { ...out.header, y: out.main.y, h: out.main.h, b: out.main.b };
+		const probeX = Math.min(out.column.r - 8, doc.vw - 1);
+		out.bgHeader = await readPixel(
+			page,
+			probeX,
+			out.header.y + out.header.h / 2,
+		);
+		out.bgMain = await readPixel(page, probeX, out.main.y + 60);
+		out.bgCard = await readPixel(page, out.main.x + 2, out.main.y + 60);
+		out.bgFooter = await readFooterBackground(page);
+		out.bgOutside =
+			out.column.x > 12 ? await readPixel(page, 5, out.main.y + 60) : null;
+	}
+
+	if (address !== undefined) {
+		const h1 = heading.filter({ visible: true }).first();
+		const addr = main.getByText(address, { exact: true }).first();
+		if ((await addr.count()) > 0 && (await addr.isVisible())) {
+			const h1Metrics = await readTextMetrics(h1);
+			const addrMetrics = await readTextMetrics(addr);
+			out.addr = {
+				text: ((await addr.textContent()) ?? "").trim(),
+				rect: await rectOf(addr),
+				...(await textStyleOf(addr)),
+				textLeft: addrMetrics.left,
+			};
+			out.h1TextRight = h1Metrics.right;
+			out.baselineH1 = h1Metrics.baseline;
+			out.baselineAddr = addrMetrics.baseline;
+		}
+	}
+	return out;
+}
+
+/** 푸터에 실제로 보이는 배경색. 푸터가 화면 밖이면 화면에 들어오도록 스크롤했다가 되돌림 */
+export async function readFooterBackground(page: Page) {
+	const footer = page.getByRole("contentinfo");
+	await footer.scrollIntoViewIfNeeded();
+	const rect = await rectOf(footer);
+	const viewportWidth = await page.evaluate(
+		() => document.documentElement.clientWidth,
+	);
+	const color = await readPixel(
+		page,
+		Math.min(rect.r - 8, viewportWidth - 1),
+		rect.y + rect.h / 2,
+	);
+	await page.evaluate(() => window.scrollTo(0, 0));
+	return color;
 }

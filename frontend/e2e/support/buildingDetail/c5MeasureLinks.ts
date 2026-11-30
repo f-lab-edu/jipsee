@@ -1,4 +1,6 @@
-import type { Rect } from "./measure";
+import type { Page } from "@playwright/test";
+import { LINKS } from "./c5Links";
+import { type Rect, rectOf } from "./measure";
 
 export type LinkMeasure = {
 	text: string;
@@ -11,85 +13,65 @@ export type LinkMeasure = {
 	pl: string;
 	pr: string;
 	bw: string;
-	jc: string;
 	label: { fs: string; fw: string; color: string; left: number } | null;
 	svg: (Rect & { color: string }) | null;
-	parent: { rowGap: string; colGap: string; linkCount: number } | null;
 };
 
 export type LinksMeasure = {
 	found: boolean;
-	tokenBg?: string;
-	allAnchors?: number;
+	allAnchors: number;
 	links: LinkMeasure[];
 };
 
-/** 보이는 외부 링크 영역 안의 링크를 측정함. 페이지 안에서 실행하므로 외부 변수를 쓰지 않음 */
-export function c5MeasureLinks(): LinksMeasure {
-	const text = (node: Node | null | undefined) =>
-		(node?.textContent ?? "").trim();
-	const vis = (e: Element | null | undefined) =>
-		!!e &&
-		e.getClientRects().length > 0 &&
-		getComputedStyle(e).visibility !== "hidden";
-	const R = (e: Element): Rect => {
-		const r = e.getBoundingClientRect();
-		return { x: r.x, y: r.y, w: r.width, h: r.height, r: r.right, b: r.bottom };
-	};
-	const out: LinksMeasure = { found: false, links: [] };
-	const sec = [
-		...document.querySelectorAll('[data-area^="external-links-"]'),
-	].find(vis);
-	if (!sec) return out;
-	out.found = true;
-	const probe = document.createElement("div");
-	probe.style.background = "var(--seed-color-bg-neutral-weak)";
-	document.body.appendChild(probe);
-	out.tokenBg = getComputedStyle(probe).backgroundColor;
-	probe.remove();
-	out.allAnchors = [...document.querySelectorAll("a")].filter(
-		(a) => vis(a) && ["공시가격알리미", "안심전세 앱"].includes(text(a)),
-	).length;
-	out.links = [...sec.querySelectorAll("a")].filter(vis).map((a) => {
-		const cs = getComputedStyle(a);
-		const label = [...a.querySelectorAll("*")].find(
-			(e) => !(e instanceof SVGElement) && e.children.length === 0 && text(e),
+/** 보이는 외부 링크(공시가격알리미, 안심전세 앱)를 이름으로 찾아 측정함 */
+export async function c5MeasureLinks(page: Page): Promise<LinksMeasure> {
+	const out: LinksMeasure = { found: false, allAnchors: 0, links: [] };
+	for (const { text } of LINKS) {
+		out.allAnchors += await page
+			.getByRole("link", { name: text, exact: true })
+			.count();
+	}
+	out.found = out.allAnchors > 0;
+	for (const { text } of LINKS) {
+		const link = page.getByRole("link", { name: text, exact: true }).first();
+		if ((await link.count()) === 0) continue;
+		const style = await link.evaluate((element) => {
+			const css = getComputedStyle(element);
+			return {
+				bg: css.backgroundColor,
+				radius: css.borderTopLeftRadius,
+				pl: css.paddingLeft,
+				pr: css.paddingRight,
+				bw: css.borderTopWidth,
+			};
+		});
+		const label = link.getByText(text, { exact: true });
+		const labelInfo = await label.evaluate((element) => {
+			const css = getComputedStyle(element);
+			const range = document.createRange();
+			range.selectNodeContents(element);
+			return {
+				fs: css.fontSize,
+				fw: css.fontWeight,
+				color: css.color,
+				left: range.getBoundingClientRect().left,
+			};
+		});
+		// 링크 오른쪽의 장식 아이콘은 접근성 트리에 없어 링크 안의 svg로 찾음
+		const icon = link.locator("svg");
+		const svgColor = await icon.evaluate(
+			(element) => getComputedStyle(element).color,
 		);
-		const lc = label ? getComputedStyle(label) : null;
-		const rg = document.createRange();
-		rg.selectNodeContents(label || a);
-		const tr = rg.getBoundingClientRect();
-		const svg = a.querySelector("svg");
-		const parent = a.parentElement;
-		return {
-			text: text(a),
-			href: a.getAttribute("href"),
-			target: a.getAttribute("target"),
-			rel: a.getAttribute("rel"),
-			rect: R(a),
-			bg: cs.backgroundColor,
-			radius: cs.borderTopLeftRadius,
-			pl: cs.paddingLeft,
-			pr: cs.paddingRight,
-			bw: cs.borderTopWidth,
-			jc: cs.justifyContent,
-			label: lc
-				? {
-						fs: lc.fontSize,
-						fw: lc.fontWeight,
-						color: lc.color,
-						left: tr.left,
-					}
-				: null,
-			svg: svg ? { ...R(svg), color: getComputedStyle(svg).color } : null,
-			parent: parent
-				? {
-						rowGap: getComputedStyle(parent).rowGap,
-						colGap: getComputedStyle(parent).columnGap,
-						linkCount: parent.querySelectorAll(":scope > a").length,
-					}
-				: null,
-		};
-	});
+		out.links.push({
+			text,
+			href: await link.getAttribute("href"),
+			target: await link.getAttribute("target"),
+			rel: await link.getAttribute("rel"),
+			rect: await rectOf(link),
+			...style,
+			label: labelInfo,
+			svg: { ...(await rectOf(icon)), color: svgColor },
+		});
+	}
 	return out;
 }

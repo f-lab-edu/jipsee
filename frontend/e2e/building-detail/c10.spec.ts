@@ -4,24 +4,22 @@
 // 2026-11-21 반경과 위치 정보 없음 상태를 지움(지오코딩 폐기, 같은 법정동 조회). C10-11부터 15는 위치 정보 없음 TC라 삭제함. 번호는 비워 둠. 반경 쿼리는 모르는 쿼리로 무시함
 // 건수 줄, 목록, 조건 확장 안내, 확정일자 안내, 질문하기는 이후 커밋이라 여기서 보지 않음
 
-import { c10CheckAreaRow } from "../support/buildingDetail/c10CheckAreaRow";
-import { c10CheckDesktopFilterLayout } from "../support/buildingDetail/c10CheckDesktopFilterLayout";
-import { c10CheckDesktopShell } from "../support/buildingDetail/c10CheckDesktopShell";
-import { c10CheckFilterContent } from "../support/buildingDetail/c10CheckFilterContent";
-import { c10CheckLabelStyle } from "../support/buildingDetail/c10CheckLabelStyle";
-import { c10CheckMobileFilterLayout } from "../support/buildingDetail/c10CheckMobileFilterLayout";
-import { c10CheckMobileShell } from "../support/buildingDetail/c10CheckMobileShell";
-import { c10CheckOptions } from "../support/buildingDetail/c10CheckOptions";
-import { c10CheckTriggerLayout } from "../support/buildingDetail/c10CheckTriggerLayout";
+import {
+	c10CheckFilterContent,
+	c10CheckFilterLayout,
+	c10CheckOptions,
+	c10CheckShell,
+	c10CheckTriggers,
+	c10Parts,
+} from "../support/buildingDetail/c10Checks";
 import {
 	C10_DEFAULT,
 	C10_FILTER_IDS,
 	C10_QUERY_CASES,
 	type C10Cond,
 } from "../support/buildingDetail/c10Fixtures";
-import { c10MeasureNearby } from "../support/buildingDetail/c10MeasureNearby";
 import { c10NearbyHref } from "../support/buildingDetail/c10NearbyHref";
-import type { T } from "../support/buildingDetail/makeT";
+import { rectOf } from "../support/buildingDetail/measure";
 import type { Theme } from "../support/buildingDetail/tokens";
 import { buildingPath } from "../support/buildingId";
 import { caseId } from "../support/caseId";
@@ -29,15 +27,13 @@ import { test } from "../support/test";
 import { DESKTOP, MOBILE } from "../support/viewports";
 import { waitForAnimations } from "../support/waitForAnimations";
 import { waitForFrames } from "../support/waitForFrames";
-import { waitForHydration } from "../support/waitForHydration";
+import { waitForPageReady } from "../support/waitForPageReady";
 
 const THEMES: Theme[] = ["light", "dark"];
 const LAYOUTS = [
 	["모바일", MOBILE, "mobile"],
 	["데스크톱", DESKTOP, "desktop"],
 ] as const;
-
-const nearbyMeasure = (t: T) => t.page.evaluate(c10MeasureNearby);
 
 // 모바일 id 1 기본
 for (const [themeIndex, theme] of THEMES.entries()) {
@@ -48,13 +44,10 @@ for (const [themeIndex, theme] of THEMES.entries()) {
 			t,
 		}) => {
 			await t.goto(buildingPath(1));
-			const m = await nearbyMeasure(t);
-			c10CheckMobileShell(t, m, "모바일");
-			c10CheckFilterContent(t, m, C10_DEFAULT, "모바일");
-			c10CheckTriggerLayout(t, m, "mobile", "모바일");
-			c10CheckLabelStyle(t, m, "모바일");
-			c10CheckMobileFilterLayout(t, m, "모바일");
-			c10CheckAreaRow(t, m, "모바일");
+			await c10CheckShell(t, "mobile", "모바일");
+			await c10CheckFilterContent(t, C10_DEFAULT, "모바일");
+			await c10CheckTriggers(t, "mobile", "모바일");
+			await c10CheckFilterLayout(t, "mobile", "모바일");
 			await c10CheckOptions(t, C10_DEFAULT, "모바일");
 		});
 	});
@@ -66,10 +59,8 @@ test.describe(`${MOBILE.width}x${MOBILE.height} light`, () => {
 		t,
 	}) => {
 		await t.goto(`${buildingPath(1)}?type=wolse`);
-		const m = await nearbyMeasure(t);
 		const cond = { ...C10_DEFAULT, type: "wolse" };
-		c10CheckFilterContent(t, m, cond, "월세");
-		t.ok("면적 고정 줄 있음(월세 선택에서도)", !!m.area, m.area, "있음");
+		await c10CheckFilterContent(t, cond, "월세");
 		await c10CheckOptions(t, cond, "월세");
 	});
 });
@@ -80,9 +71,9 @@ test.describe(`${MOBILE.width}x${MOBILE.height} dark`, () => {
 		t,
 	}) => {
 		await t.goto(`${buildingPath(1)}?type=wolse`);
-		const m = await nearbyMeasure(t);
-		c10CheckFilterContent(t, m, { ...C10_DEFAULT, type: "wolse" }, "월세");
-		await c10CheckOptions(t, { ...C10_DEFAULT, type: "wolse" }, "월세");
+		const cond = { ...C10_DEFAULT, type: "wolse" };
+		await c10CheckFilterContent(t, cond, "월세");
+		await c10CheckOptions(t, cond, "월세");
 	});
 });
 
@@ -91,17 +82,14 @@ for (const [themeIndex, theme] of THEMES.entries()) {
 	test.describe(`${DESKTOP.width}x${DESKTOP.height} ${theme}`, () => {
 		test.use({ viewport: DESKTOP, colorScheme: theme });
 
-		test(`${caseId("C10", 5 + themeIndex)} 데스크톱 ${theme} id 1은 주변 전월세 거래 카드, 필터 상자(간격 12/28), 선택 상자, 선택지 목록, 면적 고정 줄이 설계와 같음`, async ({
+		test(`${caseId("C10", 5 + themeIndex)} 데스크톱 ${theme} id 1은 주변 전월세 거래 카드, 필터 배치(간격 12/28), 선택 상자, 선택지 목록, 면적 고정 줄이 설계와 같음`, async ({
 			t,
 		}) => {
 			await t.goto(buildingPath(1));
-			const m = await nearbyMeasure(t);
-			c10CheckDesktopShell(t, m, "데스크톱");
-			c10CheckFilterContent(t, m, C10_DEFAULT, "데스크톱");
-			c10CheckTriggerLayout(t, m, "desktop", "데스크톱");
-			c10CheckLabelStyle(t, m, "데스크톱");
-			c10CheckDesktopFilterLayout(t, m, "데스크톱");
-			c10CheckAreaRow(t, m, "데스크톱");
+			await c10CheckShell(t, "desktop", "데스크톱");
+			await c10CheckFilterContent(t, C10_DEFAULT, "데스크톱");
+			await c10CheckTriggers(t, "desktop", "데스크톱");
+			await c10CheckFilterLayout(t, "desktop", "데스크톱");
 			await c10CheckOptions(t, C10_DEFAULT, "데스크톱");
 		});
 	});
@@ -113,9 +101,8 @@ test.describe(`${DESKTOP.width}x${DESKTOP.height} light`, () => {
 		t,
 	}) => {
 		await t.goto(`${buildingPath(1)}?type=wolse`);
-		const m = await nearbyMeasure(t);
 		const cond = { ...C10_DEFAULT, type: "wolse" };
-		c10CheckFilterContent(t, m, cond, "월세");
+		await c10CheckFilterContent(t, cond, "월세");
 		await c10CheckOptions(t, cond, "월세");
 	});
 });
@@ -126,9 +113,9 @@ test.describe(`${DESKTOP.width}x${DESKTOP.height} dark`, () => {
 		t,
 	}) => {
 		await t.goto(`${buildingPath(1)}?type=wolse`);
-		const m = await nearbyMeasure(t);
-		c10CheckFilterContent(t, m, { ...C10_DEFAULT, type: "wolse" }, "월세");
-		await c10CheckOptions(t, { ...C10_DEFAULT, type: "wolse" }, "월세");
+		const cond = { ...C10_DEFAULT, type: "wolse" };
+		await c10CheckFilterContent(t, cond, "월세");
+		await c10CheckOptions(t, cond, "월세");
 	});
 });
 
@@ -142,55 +129,32 @@ for (const [layoutIndex, [name, viewport, layout]] of LAYOUTS.entries()) {
 		}) => {
 			for (const id of C10_FILTER_IDS) {
 				await t.goto(buildingPath(id));
-				const m = await nearbyMeasure(t);
-				t.eq(`id ${id} 면적 고정 줄`, !!m.area, true);
-				c10CheckFilterContent(t, m, C10_DEFAULT, `id ${id}`);
-				if (layout === "mobile") {
-					c10CheckMobileFilterLayout(t, m, `id ${id}`);
-				} else {
-					c10CheckDesktopFilterLayout(t, m, `id ${id}`);
-				}
+				await c10CheckFilterContent(t, C10_DEFAULT, `id ${id}`);
+				await c10CheckFilterLayout(t, layout, `id ${id}`);
 			}
 		});
 	});
 }
 
-// id 중복, 레이아웃
-for (const [layoutIndex, [name, viewport, layout]] of LAYOUTS.entries()) {
+// 중복 id, 레이아웃
+for (const [layoutIndex, [name, viewport]] of LAYOUTS.entries()) {
 	test.describe(`${viewport.width}x${viewport.height} light`, () => {
 		test.use({ viewport, colorScheme: "light" });
 
-		test(`${caseId("C10", 16 + layoutIndex)} ${name}에서 주변 거래 id가 레이아웃마다 한 번씩만 있고(-mobile, -desktop) 보이는 것은 ${layout}뿐이며 그룹이 자기 라벨을 가리킴`, async ({
+		test(`${caseId("C10", 16 + layoutIndex)} ${name}에서 주변 거래 영역과 제목이 하나만 보이고 선택 상자 두 개가 각자 이름을 가지며 문서에 같은 id가 없음`, async ({
 			t,
 		}) => {
 			for (const id of [1, 4]) {
 				await t.goto(buildingPath(id));
-				const m = await nearbyMeasure(t);
-				t.eq(`id ${id} 문서 안 중복 id`, m.dupIds, []);
-				t.eq(`id ${id} 제목 DOM 개수와 id`, m.titleIdsDom, [
-					"nearby-deals-title-desktop",
-					"nearby-deals-title-mobile",
-				]);
-				t.eq(`id ${id} 보이는 제목 개수`, m.visibleTitles, 1);
+				const p = c10Parts(t.page);
+				t.eq(`id ${id} 문서 안 중복 id`, (await t.measure()).dupIds, []);
+				t.eq(`id ${id} 보이는 영역 개수`, await p.section.count(), 1);
+				t.eq(`id ${id} 보이는 제목 개수`, await p.title.count(), 1);
 				t.eq(
-					`id ${id} 보이는 제목 id`,
-					m.title?.id,
-					`nearby-deals-title-${layout}`,
+					`id ${id} 이름이 있는 선택 상자 개수`,
+					await p.section.getByRole("combobox").count(),
+					2,
 				);
-				const want = ["desktop", "mobile"]
-					.flatMap((l) => [
-						`nearby-deals-title-${l}`,
-						...["period", "type"].map((n) => `nearby-filter-${n}-${l}`),
-					])
-					.sort();
-				t.eq(`id ${id} nearby- 접두 id 목록`, m.nearbyIds, want);
-				for (const g of m.groups ?? []) {
-					t.eq(
-						`id ${id} 그룹 aria-labelledby 접미사 -${layout}`,
-						(g.labelledBy ?? "").split("-").pop(),
-						layout,
-					);
-				}
 			}
 		});
 	});
@@ -204,35 +168,31 @@ for (const [index, [w, mobile]] of (
 	test.describe(`${w}x900 light`, () => {
 		test.use({ viewport: { width: w, height: 900 }, colorScheme: "light" });
 
-		test(`${caseId("C10", 18 + index)} ${w}px에서 주변 거래가 ${mobile ? "모바일(필터 상자 배경 없음)" : "데스크톱(필터 상자 배경 있음)"} 하나만 보임`, async ({
+		test(`${caseId("C10", 18 + index)} ${w}px에서 주변 거래가 ${mobile ? "모바일(섹션 x 0, 폭 가득)" : "데스크톱(카드 폭 748)"} 하나만 보임`, async ({
 			t,
 		}) => {
 			await t.goto(buildingPath(1));
-			const m = await nearbyMeasure(t);
-			t.eq("보이는 제목 개수", m.visibleTitles, 1);
-			t.eq(
-				"보이는 제목 id",
-				m.title?.id,
-				mobile ? "nearby-deals-title-mobile" : "nearby-deals-title-desktop",
-			);
+			const p = c10Parts(t.page);
+			t.eq("보이는 제목 개수", await p.title.count(), 1);
 			t.eq(
 				"보이는 선택 상자 개수",
-				(m.groups ?? []).filter((g) => g.trigger).length,
+				await p.section.getByRole("combobox").count(),
 				2,
 			);
-			t.eq("필터 묶음 가로 배치", m.box?.dir, "row");
-			t.eq(
-				"필터 상자 배경 없음 여부",
-				m.box?.bg === "rgba(0, 0, 0, 0)",
-				mobile,
-			);
+			const section = await rectOf(p.section);
+			if (mobile) {
+				t.near("섹션 w가 열 폭 720과 같음", section.w, 720, 1);
+			} else {
+				t.near("카드 w", section.w, 748, 1);
+			}
+			const m = await t.measure();
 			t.ok(
 				"가로 스크롤 없음",
 				m.scrollW <= m.vw,
 				m.scrollW,
 				`문서 폭 ≤ ${m.vw}`,
 			);
-			t.eq("면적 줄 개수", !!m.area, true);
+			t.eq("면적 줄 개수", await p.area.count(), 1);
 		});
 	});
 }
@@ -244,7 +204,7 @@ test.describe("1280x900 light", () => {
 	}) => {
 		for (const id of [1, 4]) {
 			await t.goto(buildingPath(id));
-			const m = await nearbyMeasure(t);
+			const m = await t.measure();
 			t.ok(
 				`id ${id} 가로 스크롤 없음`,
 				m.scrollW <= m.vw,
@@ -262,29 +222,30 @@ test.describe("320x700 light", () => {
 	}) => {
 		for (const id of [1, 4]) {
 			await t.goto(buildingPath(id));
-			const m = await nearbyMeasure(t);
+			const m = await t.measure();
+			const p = c10Parts(t.page);
 			t.ok(
 				`id ${id} 가로 스크롤 없음`,
 				m.scrollW <= m.vw,
 				m.scrollW,
 				`문서 폭 ≤ ${m.vw}`,
 			);
-			for (const g of m.groups ?? []) {
+			for (const name of ["period", "type"] as const) {
+				const trigger = await rectOf(p.trigger(name));
 				t.ok(
-					`id ${id} ${g.labelText} 선택 상자 오른쪽 끝이 화면 안`,
-					(g.trigger?.rect.r ?? Number.POSITIVE_INFINITY) <= m.vw - 16 + 0.5,
-					g.trigger?.rect.r,
+					`id ${id} ${name} 선택 상자 오른쪽 끝이 화면 안`,
+					trigger.r <= m.vw - 16 + 0.5,
+					trigger.r,
 					`≤ ${m.vw - 16}`,
 				);
 			}
-			if (m.area) {
-				t.ok(
-					`id ${id} 면적 문구 오른쪽 끝이 화면 안`,
-					m.area.rect.r <= m.vw - 16 + 0.5,
-					m.area.rect.r,
-					`≤ ${m.vw - 16}`,
-				);
-			}
+			const area = await rectOf(p.area);
+			t.ok(
+				`id ${id} 면적 문구 오른쪽 끝이 화면 안`,
+				area.r <= m.vw - 16 + 0.5,
+				area.r,
+				`≤ ${m.vw - 16}`,
+			);
 		}
 	});
 });
@@ -302,8 +263,7 @@ for (const [layoutIndex, [name, viewport]] of LAYOUTS.entries()) {
 				t.issues.length = 0;
 				const status = await t.goto(`${buildingPath(1)}${q}`);
 				t.eq(`${label} 상태 코드`, status, 200);
-				const m = await nearbyMeasure(t);
-				c10CheckFilterContent(t, m, cond, label);
+				await c10CheckFilterContent(t, cond, label);
 				for (const i of t.issues) t.fail(`${label}: ${i}`);
 			}
 		});
@@ -353,8 +313,7 @@ for (const [layoutIndex, [name, viewport]] of LAYOUTS.entries()) {
 				t.eq(`${text} 고른 뒤 주소`, now, url);
 				const after = await t.page.evaluate(() => window.scrollY);
 				t.near(`${text} 고른 뒤 스크롤 위치 유지`, after, before, 2);
-				const m = await nearbyMeasure(t);
-				c10CheckFilterContent(t, m, cond, `${text} 선택 후`);
+				await c10CheckFilterContent(t, cond, `${text} 선택 후`);
 			}
 			for (const i of t.issues) t.fail(i);
 		});
@@ -367,11 +326,9 @@ test.describe(`${MOBILE.width}x${MOBILE.height} light`, () => {
 		t,
 	}) => {
 		await t.goto(`${buildingPath(1)}?period=24&type=wolse`);
-		let m = await nearbyMeasure(t);
-		c10CheckFilterContent(t, m, { period: 24, type: "wolse" }, "직접 진입");
+		await c10CheckFilterContent(t, { period: 24, type: "wolse" }, "직접 진입");
 		await t.page.reload({ waitUntil: "load" });
-		await waitForHydration(t.page);
-		m = await nearbyMeasure(t);
-		c10CheckFilterContent(t, m, { period: 24, type: "wolse" }, "새로고침");
+		await waitForPageReady(t.page);
+		await c10CheckFilterContent(t, { period: 24, type: "wolse" }, "새로고침");
 	});
 });

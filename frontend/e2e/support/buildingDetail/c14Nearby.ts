@@ -4,13 +4,11 @@ type NearbyLayout = "mobile" | "desktop";
 
 /** 화면 폭에 맞는 주변 거래 영역과 그 안의 요소. 데스크톱 표의 머리 행은 거래 행에서 뺌 */
 export function c14Nearby(page: Page, layout: NearbyLayout) {
-	const section = page.locator(`[data-area="nearby-deals-${layout}"]`);
+	const section = page.getByRole("region", { name: "주변 전월세 거래" });
 	const items =
 		layout === "mobile"
-			? section.locator('[data-area="nearby-deal-list-mobile"] > li')
-			: section
-					.locator('[data-area="nearby-deal-list-desktop"] [role="row"]')
-					.filter({ has: page.locator('[role="cell"]') });
+			? section.getByRole("listitem")
+			: section.getByRole("row").filter({ has: page.getByRole("cell") });
 
 	return {
 		section,

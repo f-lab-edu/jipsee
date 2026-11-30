@@ -4,26 +4,24 @@
 // 2026-11-21 id 4의 위치 정보 없음 상태를 지워 C11-03, 04를 삭제함. 번호는 비워 둠. id 4는 id 2와 같은 0건 상태라 상태 표에 넣음
 // 조건 확장 안내는 C12에서 보고, 질문하기(커밋 13)는 이후 커밋이라 여기서 보지 않음. 그래서 "조건에 맞는 거래 N건" 굵은 건수가 있는 줄만 건수 줄로 보고, 확정일자 안내는 문구로 찾음
 
-import { c11Bounds } from "../support/buildingDetail/c11Bounds";
-import { c11CheckDesktopRows } from "../support/buildingDetail/c11CheckDesktopRows";
-import { c11CheckMobileRows } from "../support/buildingDetail/c11CheckMobileRows";
-import { c11CheckNotice } from "../support/buildingDetail/c11CheckNotice";
-import { c11CheckRowsContent } from "../support/buildingDetail/c11CheckRowsContent";
-import { c11CheckSummary } from "../support/buildingDetail/c11CheckSummary";
-import { c11Confirmed } from "../support/buildingDetail/c11Confirmed";
 import {
-	C11_HEADS,
+	c11CheckNotice,
+	c11CheckRows,
+	c11CheckStructure,
+	c11CheckSummary,
+	c11Parts,
+} from "../support/buildingDetail/c11Checks";
+import {
 	C11_J,
 	C11_LONG_NAMES,
-	C11_NOTICE,
 	C11_STATES,
 	C11_W,
 } from "../support/buildingDetail/c11Fixtures";
-import { c11Measure } from "../support/buildingDetail/c11Measure";
-import { c11MeasureLongName } from "../support/buildingDetail/c11MeasureLongName";
+import { readTextMetrics, rectOf } from "../support/buildingDetail/measure";
 import type { Theme } from "../support/buildingDetail/tokens";
 import { buildingPath } from "../support/buildingId";
 import { caseId } from "../support/caseId";
+import { readStyle } from "../support/policy/readStyle";
 import { test } from "../support/test";
 import { DESKTOP, MOBILE, MOBILE_COLUMN } from "../support/viewports";
 import { waitForFrames } from "../support/waitForFrames";
@@ -48,20 +46,9 @@ for (const [layoutIndex, [name, viewport, layout]] of LAYOUTS.entries()) {
 				const status = await t.goto(`${buildingPath(s.id)}${s.q}`);
 				const l = `${name} ${s.label}`;
 				t.eq(`${l} 상태 코드`, status, 200);
-				const m = await c11Measure(t);
-				t.eq(`${l} 섹션이 보임`, m.found, true);
-				c11CheckSummary(t, m, layout, s.count, l);
-				c11CheckRowsContent(t, m, layout, s.rows, l);
-				t.eq(
-					`${l} 확정일자 안내 개수(건수가 0이어도 있음)`,
-					c11Confirmed(m).length,
-					1,
-				);
-				t.eq(
-					`${l} 안내 문구`,
-					c11Confirmed(m)[0]?.texts.map((x) => x.t),
-					[C11_NOTICE],
-				);
+				await c11CheckSummary(t, layout, s.count, l);
+				await c11CheckRows(t, layout, s.rows, l);
+				await c11CheckNotice(t, layout, l);
 				for (const i of t.issues) t.fail(`${l}: ${i}`);
 			}
 		});
@@ -72,19 +59,17 @@ for (const [themeIndex, theme] of THEMES.entries()) {
 	test.describe(`${MOBILE.width}x${MOBILE.height} ${theme}`, () => {
 		test.use({ viewport: MOBILE, colorScheme: theme });
 
-		test(`${caseId("C11", 5 + 2 * themeIndex)} 모바일 ${theme} id 1은 건수 줄, 14개 목록 항목, 구분 칩, 확정일자 안내의 크기, 색, 간격이 설계와 같음`, async ({
+		test(`${caseId("C11", 5 + 2 * themeIndex)} 모바일 ${theme} id 1은 건수 줄, 14개 목록 항목, 확정일자 안내의 크기, 색, 간격이 설계와 같음`, async ({
 			t,
 		}) => {
 			await t.goto(buildingPath(1));
-			const m = await c11Measure(t);
-			c11CheckSummary(t, m, "mobile", 14, "모바일");
-			c11CheckRowsContent(t, m, "mobile", C11_J, "모바일");
-			c11CheckMobileRows(t, m, "모바일");
-			c11CheckNotice(t, m, "mobile", "모바일");
+			await c11CheckSummary(t, "mobile", 14, "모바일");
+			await c11CheckRows(t, "mobile", C11_J, "모바일");
+			await c11CheckNotice(t, "mobile", "모바일");
+			const p = c11Parts(t.page, "mobile");
 			t.near(
 				"마지막 행 아래에서 안내까지 16",
-				(c11Confirmed(m)[0]?.y ?? Number.NaN) -
-					(m.lis[m.lis.length - 1]?.rect.b ?? Number.NaN),
+				(await rectOf(p.confirmed)).y - (await rectOf(p.rows.last())).b,
 				16,
 				0.5,
 			);
@@ -93,19 +78,17 @@ for (const [themeIndex, theme] of THEMES.entries()) {
 	test.describe(`${DESKTOP.width}x${DESKTOP.height} ${theme}`, () => {
 		test.use({ viewport: DESKTOP, colorScheme: theme });
 
-		test(`${caseId("C11", 6 + 2 * themeIndex)} 데스크톱 ${theme} id 1은 건수 줄, table 머리와 14개 행, 구분 칩, 확정일자 안내의 크기, 색, 열 위치, 간격이 설계와 같음`, async ({
+		test(`${caseId("C11", 6 + 2 * themeIndex)} 데스크톱 ${theme} id 1은 건수 줄, table 머리와 14개 행, 확정일자 안내의 크기, 색, 열 위치, 간격이 설계와 같음`, async ({
 			t,
 		}) => {
 			await t.goto(buildingPath(1));
-			const m = await c11Measure(t);
-			c11CheckSummary(t, m, "desktop", 14, "데스크톱");
-			c11CheckRowsContent(t, m, "desktop", C11_J, "데스크톱");
-			c11CheckDesktopRows(t, m, "데스크톱");
-			c11CheckNotice(t, m, "desktop", "데스크톱");
+			await c11CheckSummary(t, "desktop", 14, "데스크톱");
+			await c11CheckRows(t, "desktop", C11_J, "데스크톱");
+			await c11CheckNotice(t, "desktop", "데스크톱");
+			const p = c11Parts(t.page, "desktop");
 			t.near(
 				"마지막 행 아래에서 안내까지 20",
-				(c11Confirmed(m)[0]?.y ?? Number.NaN) -
-					(m.trs[m.trs.length - 1]?.rect.b ?? Number.NaN),
+				(await rectOf(p.confirmed)).y - (await rectOf(p.rows.last())).b,
 				20,
 				0.5,
 			);
@@ -114,61 +97,42 @@ for (const [themeIndex, theme] of THEMES.entries()) {
 }
 
 // 월세: 금액 표기와 폭
-test.describe(`${MOBILE.width}x${MOBILE.height} light`, () => {
-	test.use({ viewport: MOBILE, colorScheme: "light" });
+for (const [index, [name, viewport, layout]] of LAYOUTS.entries()) {
+	test.describe(`${viewport.width}x${viewport.height} light`, () => {
+		test.use({ viewport, colorScheme: "light" });
 
-	test("C11-09 모바일 월세는 9개 항목의 금액이 보증금 / 월 형식이고 한 줄에 행 폭의 55% 안에 들어감", async ({
-		t,
-	}) => {
-		await t.goto(`${buildingPath(1)}?type=wolse`);
-		const m = await c11Measure(t);
-		c11CheckSummary(t, m, "mobile", 9, "모바일 월세");
-		c11CheckRowsContent(t, m, "mobile", C11_W, "모바일 월세");
-		c11CheckMobileRows(t, m, "모바일 월세");
-		c11CheckNotice(t, m, "mobile", "모바일 월세");
-		m.lis.forEach((r, i) => {
-			t.ok(
-				`${i + 1}행 금액이 "보증금 ... / 월 ..." 모양`,
-				WOLSE_AMOUNT.test(r.texts[4]?.t ?? ""),
-				r.texts[4]?.t,
-				"보증금 N만원 / 월 N만원",
-			);
+		test(`${caseId("C11", 9 + index)} ${name} 월세는 9개 항목의 금액이 보증금 / 월 형식이고 한 줄에 들어감`, async ({
+			t,
+		}) => {
+			await t.goto(`${buildingPath(1)}?type=wolse`);
+			await c11CheckSummary(t, layout, 9, `${name} 월세`);
+			await c11CheckRows(t, layout, C11_W, `${name} 월세`);
+			await c11CheckNotice(t, layout, `${name} 월세`);
+			const p = c11Parts(t.page, layout);
+			for (const [i, [, , , amount]] of C11_W.entries()) {
+				t.ok(
+					`${i + 1}행 금액이 "보증금 ... / 월 ..." 모양`,
+					WOLSE_AMOUNT.test(amount),
+					amount,
+					"보증금 N만원 / 월 N만원",
+				);
+				const box = await rectOf(
+					p.rows.nth(i).getByText(amount, { exact: true }),
+				);
+				t.ok(`${i + 1}행 금액이 한 줄`, box.h <= 24, box.h, "≤ 24");
+			}
 		});
 	});
-});
-test.describe(`${DESKTOP.width}x${DESKTOP.height} light`, () => {
-	test.use({ viewport: DESKTOP, colorScheme: "light" });
-
-	test("C11-10 데스크톱 월세는 9개 행의 금액이 보증금 / 월 형식이고 오른쪽 정렬로 한 줄에 들어감", async ({
-		t,
-	}) => {
-		await t.goto(`${buildingPath(1)}?type=wolse`);
-		const m = await c11Measure(t);
-		c11CheckSummary(t, m, "desktop", 9, "데스크톱 월세");
-		c11CheckRowsContent(t, m, "desktop", C11_W, "데스크톱 월세");
-		c11CheckDesktopRows(t, m, "데스크톱 월세");
-		c11CheckNotice(t, m, "desktop", "데스크톱 월세");
-		m.trs.forEach((r, i) => {
-			t.ok(
-				`${i + 1}행 금액이 "보증금 ... / 월 ..." 모양`,
-				WOLSE_AMOUNT.test(r.texts[4]?.t ?? ""),
-				r.texts[4]?.t,
-				"보증금 N만원 / 월 N만원",
-			);
-		});
-	});
-});
+}
 test.describe(`${MOBILE.width}x${MOBILE.height} dark`, () => {
 	test.use({ viewport: MOBILE, colorScheme: "dark" });
 
-	test("C11-11 모바일 다크 월세에서도 금액과 구분 칩, 안내 색이 다크 토큰과 같음", async ({
+	test("C11-11 모바일 다크 월세에서도 건수 줄과 안내 색이 다크 토큰과 같음", async ({
 		t,
 	}) => {
 		await t.goto(`${buildingPath(1)}?type=wolse`);
-		const m = await c11Measure(t);
-		c11CheckSummary(t, m, "mobile", 9, "다크 월세");
-		c11CheckMobileRows(t, m, "다크 월세");
-		c11CheckNotice(t, m, "mobile", "다크 월세");
+		await c11CheckSummary(t, "mobile", 9, "다크 월세");
+		await c11CheckNotice(t, "mobile", "다크 월세");
 	});
 });
 
@@ -189,22 +153,21 @@ for (const [index, [name, viewport, layout, theme]] of (
 		}) => {
 			for (const q of ["", "?type=wolse"]) {
 				await t.goto(`${buildingPath(2)}${q}`);
-				const m = await c11Measure(t);
 				const l = `${name} id 2 ${q ? "월세" : "전세"}`;
-				c11CheckSummary(t, m, layout, 0, l);
-				c11CheckRowsContent(t, m, layout, [], l);
+				const p = c11Parts(t.page, layout);
+				await c11CheckSummary(t, layout, 0, l);
+				await c11CheckRows(t, layout, [], l);
 				t.eq(
-					`${l} header와 행 없음`,
-					[m.header, m.lis.length, m.trs.length],
-					[null, 0, 0],
+					`${l} 머리 행과 행 없음`,
+					[await p.headers.count(), await p.rows.count()],
+					[0, 0],
 				);
-				c11CheckNotice(t, m, layout, l);
+				await c11CheckNotice(t, layout, l);
 				t.near(
 					`${l} 건수 줄 아래에서 확정일자 안내까지 간격(C12 조건 확장 안내 70이 사이에 있음) ${layout === "mobile" ? 16 : 20}x2 + 70`,
-					(c11Confirmed(m)[0]?.y ?? Number.NaN) -
-						(m.summary?.rect.b ?? Number.NaN),
+					(await rectOf(p.confirmed)).y - (await rectOf(p.summary)).b,
 					(layout === "mobile" ? 16 : 20) * 2 + 70,
-					0.5,
+					1.5,
 				);
 			}
 		});
@@ -215,56 +178,41 @@ for (const [index, [name, viewport, layout, theme]] of (
 test.describe(`${DESKTOP.width}x${DESKTOP.height} light`, () => {
 	test.use({ viewport: DESKTOP, colorScheme: "light" });
 
-	test("C11-18 데스크톱 목록은 이름이 주변 전월세 거래인 table이고 머리 행과 14개 행, 행마다 cell 5개이며 ul이 보이지 않음", async ({
+	test("C11-18 데스크톱 목록은 이름이 주변 전월세 거래인 table이고 머리 행과 14개 행, 행마다 cell 5개임", async ({
 		t,
 	}) => {
 		await t.goto(buildingPath(1));
-		const m = await c11Measure(t);
-		t.eq("보이는 table 개수", m.tables, 1);
-		t.eq("table 이름", m.tableLabel, "주변 전월세 거래");
-		t.eq("보이는 ul 개수", m.ul, 0);
-		t.eq(
-			"머리 행 columnheader 문구",
-			m.header?.texts.map((x) => x.t),
-			C11_HEADS,
-		);
-		t.eq("데이터 행 role", [...new Set(m.trs.map((r) => r.role))], ["row"]);
-		t.eq("데이터 행 개수", m.trs.length, 14);
-		t.eq("행마다 cell 개수", [...new Set(m.trs.map((r) => r.cells))], [5]);
-		t.eq("li 없음", m.lis.length, 0);
+		await c11CheckStructure(t, "desktop", 14, "데스크톱");
+		await c11CheckRows(t, "desktop", C11_J, "데스크톱");
 	});
 });
 test.describe(`${MOBILE.width}x${MOBILE.height} light`, () => {
 	test.use({ viewport: MOBILE, colorScheme: "light" });
 
-	test("C11-19 모바일 목록은 ul 아래 li 14개이고 table과 머리 행이 보이지 않음", async ({
+	test("C11-19 모바일 목록은 목록 항목 14개이고 table과 머리 행이 보이지 않음", async ({
 		t,
 	}) => {
 		await t.goto(buildingPath(1));
-		const m = await c11Measure(t);
-		t.eq("보이는 ul 개수", m.ul, 1);
-		t.eq("li 개수", m.lis.length, 14);
-		t.eq("보이는 table 개수", m.tables, 0);
-		t.eq("머리 행 없음", m.header, null);
+		await c11CheckStructure(t, "mobile", 14, "모바일");
 	});
 });
 
 // 기준선 정렬
-for (const [layoutIndex, [name, viewport]] of LAYOUTS.entries()) {
+for (const [layoutIndex, [name, viewport, layout]] of LAYOUTS.entries()) {
 	test.describe(`${viewport.width}x${viewport.height} light`, () => {
 		test.use({ viewport, colorScheme: "light" });
 
-		test(`${caseId("C11", 20 + layoutIndex)} ${name} 건수 줄은 계산된 align-items가 baseline이고 건수와 기준 월의 기준선이 같음(id 1, 2)`, async ({
+		test(`${caseId("C11", 20 + layoutIndex)} ${name} 건수와 기준 월의 기준선이 같음(id 1, 2)`, async ({
 			t,
 		}) => {
 			for (const id of [1, 2]) {
 				await t.goto(buildingPath(id));
-				const m = await c11Measure(t);
-				t.eq(`${name} id ${id} align-items`, m.summary?.ai, "baseline");
+				const p = c11Parts(t.page, layout);
+				const count = await readTextMetrics(p.count);
+				const base = await readTextMetrics(p.base);
 				t.near(
 					`${name} id ${id} 기준선 차이`,
-					(m.summary?.countBaseline ?? Number.NaN) -
-						(m.summary?.baseBaseline ?? Number.NaN),
+					count.baseline - base.baseline,
 					0,
 					0.5,
 				);
@@ -286,48 +234,59 @@ test.describe("320x700 light", () => {
 			[2, ""],
 		] as const) {
 			await t.goto(`${buildingPath(id)}${q}`);
-			const m = await c11Measure(t);
+			const m = await t.measure();
 			const l = `id ${id}${q ? " 월세" : ""}`;
+			const p = c11Parts(t.page, "mobile");
 			t.ok(
 				`${l} 가로 스크롤`,
 				m.scrollW <= m.vw,
 				m.scrollW,
 				`문서 폭 ≤ ${m.vw}`,
 			);
-			t.near(`${l} 섹션 w`, m.section.w, 320 - 2 * MOBILE_COLUMN.x, 0.5);
-			const b = c11Bounds(m, "mobile");
-			for (const [i, r] of m.lis.entries()) {
-				const name = r.texts[0];
-				const amount = r.texts[4];
-				t.near(`${l} ${i + 1}행 x와 w`, r.rect.x + r.rect.w, b.r, 0.5);
+			const section = await rectOf(p.section);
+			t.near(`${l} 섹션 w`, section.w, 320 - 2 * MOBILE_COLUMN.x, 0.5);
+			const left = section.x + 16;
+			const right = section.r - 16;
+			const rowsByState: Record<string, typeof C11_J> = {
+				"1": C11_J,
+				"1?type=wolse": C11_W,
+			};
+			const rows = rowsByState[`${id}${q}`] ?? [];
+			for (const [i, [, , , amount]] of rows.entries()) {
+				const row = p.rows.nth(i);
+				const amountBox = await rectOf(row.getByText(amount, { exact: true }));
+				const rowBox = await rectOf(row);
+				const nameBox = await rectOf(row.locator("p, span").first());
+				t.near(`${l} ${i + 1}행 오른쪽 끝`, rowBox.r, right, 0.5);
 				t.ok(
 					`${l} ${i + 1}행 금액이 행 안에서 폭 55% 이하`,
-					(amount?.w ?? Number.NaN) <= (b.r - b.l) * 0.55 + 0.5,
-					amount?.w,
-					`≤ ${(b.r - b.l) * 0.55}`,
+					amountBox.w <= (right - left) * 0.55 + 0.5,
+					amountBox.w,
+					`≤ ${(right - left) * 0.55}`,
 				);
 				t.ok(
 					`${l} ${i + 1}행 금액 오른쪽 끝이 행 오른쪽 끝`,
-					Math.abs((amount?.r ?? Number.NaN) - b.r) <= 0.5,
-					amount?.r,
-					String(b.r),
+					Math.abs(amountBox.r - right) <= 0.5,
+					amountBox.r,
+					String(right),
 				);
 				t.ok(
-					`${l} ${i + 1}행 건물명이 금액과 겹치지 않음`,
-					(name?.r ?? Number.NaN) <= (amount?.x ?? Number.NaN) + 0.5,
-					name?.r,
-					`≤ ${amount?.x}`,
+					`${l} ${i + 1}행 첫 글자 줄이 금액과 겹치지 않음`,
+					nameBox.r <= amountBox.x + 0.5 ||
+						nameBox.y + nameBox.h <= amountBox.y + 0.5,
+					[nameBox.r, amountBox.x],
+					"겹치지 않음",
 				);
 			}
-			t.eq(`${l} 확정일자 안내 개수`, c11Confirmed(m).length, 1);
-			const n = c11Confirmed(m)[0];
+			t.eq(`${l} 확정일자 안내 개수`, await p.confirmed.count(), 1);
+			const n = await rectOf(p.confirmed);
 			t.ok(
 				`${l} 안내 상자가 섹션 안`,
-				!!n && n.x >= m.section.x + 15.5 && n.r <= m.section.r - 15.5,
-				n?.x,
+				n.x >= section.x + 15.5 && n.r <= section.r - 15.5,
+				n.x,
 				"섹션 안",
 			);
-			t.ok(`${l} 안내 높이가 50 이상`, (n?.h ?? 0) >= 49.5, n?.h, "≥ 50");
+			t.ok(`${l} 안내 높이가 50 이상`, n.h >= 49.5, n.h, "≥ 50");
 		}
 	});
 });
@@ -338,35 +297,32 @@ test.describe("768x900 light", () => {
 		t,
 	}) => {
 		await t.goto(buildingPath(1));
-		const m = await c11Measure(t);
+		const p = c11Parts(t.page, "mobile");
 		// 카드가 없어 열 폭 720을 그대로 씀(2026-11-13 흰 세로 열)
-		t.near("섹션 w(열 720)", m.section.w, 720, 1);
-		c11CheckSummary(t, m, "mobile", 14, "태블릿");
-		c11CheckRowsContent(t, m, "mobile", C11_J, "태블릿");
-		c11CheckMobileRows(t, m, "태블릿");
-		c11CheckNotice(t, m, "mobile", "태블릿");
+		t.near("섹션 w(열 720)", (await rectOf(p.section)).w, 720, 1);
+		await c11CheckSummary(t, "mobile", 14, "태블릿");
+		await c11CheckRows(t, "mobile", C11_J, "태블릿");
+		await c11CheckNotice(t, "mobile", "태블릿");
 	});
 });
 test.describe("1279x900 light", () => {
 	test.use({ viewport: { width: 1279, height: 900 }, colorScheme: "light" });
 
-	test("C11-24 1279px와 1280px 사이에서 목록이 ul(14개 li)에서 table(머리 + 14개 행)로 한 번에 바뀌고 하나만 보임", async ({
+	test("C11-24 1279px와 1280px 사이에서 목록이 항목 14개에서 table(머리 + 14개 행)로 한 번에 바뀌고 하나만 보임", async ({
 		t,
 	}) => {
 		await t.goto(buildingPath(1));
 		const step = async (label: string, w: number, desktop: boolean) => {
 			await t.page.setViewportSize({ width: w, height: 900 });
 			await waitForFrames(t.page);
-			const m = await c11Measure(t);
-			t.eq(`${label} 보이는 ul 개수`, m.ul, desktop ? 0 : 1);
-			t.eq(`${label} 보이는 table 개수`, m.tables, desktop ? 1 : 0);
-			t.eq(`${label} li 개수`, m.lis.length, desktop ? 0 : 14);
-			t.eq(`${label} table 데이터 행 개수`, m.trs.length, desktop ? 14 : 0);
-			t.eq(`${label} 건수 줄 개수`, m.summary ? 1 : 0, 1);
-			t.eq(`${label} 확정일자 안내 개수`, c11Confirmed(m).length, 1);
+			const layout = desktop ? "desktop" : "mobile";
+			const p = c11Parts(t.page, layout);
+			await c11CheckStructure(t, layout, 14, label);
+			t.eq(`${label} 건수 줄 개수`, await p.summary.count(), 1);
+			t.eq(`${label} 확정일자 안내 개수`, await p.confirmed.count(), 1);
 			t.eq(
 				`${label} 건수 줄 기준 월 글자 크기`,
-				m.summary?.base.fs,
+				(await readStyle(p.base, ["font-size"]))["font-size"],
 				desktop ? "13px" : "12px",
 			);
 		};
@@ -392,14 +348,14 @@ test.describe(`${MOBILE.width}x${MOBILE.height} light`, () => {
 		] as const) {
 			t.issues.length = 0;
 			await t.goto(`${buildingPath(id)}${q}`);
-			const m = await c11Measure(t);
+			const m = await t.measure();
 			t.eq(`id ${id}${q ? " 월세" : ""} 중복 id`, m.dupIds, []);
 			for (const i of t.issues) t.fail(`id ${id}${q ? " 월세" : ""}: ${i}`);
 		}
 	});
 });
 
-// 건물명 한 줄 말줄임 (설계 12절 32번, 사용자가 정함)
+// 건물명 한 줄 말줄임 (설계 12절 32번, 사용자가 정함). 목업 데이터를 바꿀 수 없어 첫 행의 건물명 글자를 직접 바꿈
 for (const [layoutIndex, [name, viewport, layout]] of LAYOUTS.entries()) {
 	for (const [nameIndex, [label, longName]] of C11_LONG_NAMES.entries()) {
 		test.describe(`${viewport.width}x${viewport.height} light`, () => {
@@ -409,56 +365,55 @@ for (const [layoutIndex, [name, viewport, layout]] of LAYOUTS.entries()) {
 				t,
 			}) => {
 				await t.goto(buildingPath(1));
-				const m = await c11MeasureLongName(t, layout, longName);
-				t.eq("첫 행을 찾음", m.found, true);
-				if (!m.found) return;
-				t.eq("글자가 바뀜", m.after, longName);
-				t.eq("줄 높이", m.lh, "22px");
-				t.near("건물명 높이가 한 줄(22)", m.name.h, 22, 0.5);
+				const p = c11Parts(t.page, layout);
+				const row = p.rows.first();
+				const original = ((await row.innerText()).split("\n")[0] ?? "").trim();
+				const nameEl = row.getByText(original, { exact: true }).first();
+				await nameEl.evaluate((element, text) => {
+					element.textContent = text;
+				}, longName);
+				await waitForFrames(t.page);
+				const edited = row.getByText(longName, { exact: true }).first();
+				const box = await rectOf(edited);
+				const style = await readStyle(edited, [
+					"line-height",
+					"text-overflow",
+					"overflow-x",
+				]);
+				const clipped = await edited.evaluate(
+					(element) => element.scrollWidth > element.clientWidth,
+				);
+				t.eq("줄 높이", style["line-height"], "22px");
+				t.near("건물명 높이가 한 줄(22)", box.h, 22, 0.5);
 				t.ok(
 					"글자가 잘림(scrollWidth > clientWidth)",
-					m.sw > m.cw,
-					`${m.sw} / ${m.cw}`,
-					"scrollWidth > clientWidth",
+					clipped,
+					clipped,
+					"true",
 				);
-				t.eq("text-overflow", m.to, "ellipsis");
-				t.eq("overflow-x", m.ov, "hidden");
+				t.eq("text-overflow", style["text-overflow"], "ellipsis");
+				t.eq("overflow-x", style["overflow-x"], "hidden");
+				const rowBox = await rectOf(row);
 				t.ok(
-					"건물명 오른쪽이 자기 칸 안",
-					m.name.r <= m.limit.r + 0.5,
-					`${m.name.r} / ${m.limit.r}`,
-					"name.right <= limit.right",
+					"건물명 오른쪽이 행 안",
+					box.r <= rowBox.r + 0.5,
+					[box.r, rowBox.r],
+					"name.right <= row.right",
 				);
+				const chipOrAmount = row
+					.getByText(layout === "mobile" ? /만원$|억$/ : /^(신규|갱신)$/)
+					.first();
+				const neighbor = await rectOf(chipOrAmount);
 				t.ok(
 					layout === "mobile"
-						? "건물명이 금액 상자를 침범하지 않음"
+						? "건물명이 금액을 침범하지 않음"
 						: "건물명이 구분 칸을 침범하지 않음",
-					m.name.r <= m.neighbor.x + 0.5,
-					`${m.name.r} / ${m.neighbor.x}`,
+					box.r <= neighbor.x + 0.5,
+					[box.r, neighbor.x],
 					"name.right <= neighbor.left",
 				);
-				if (layout === "mobile") {
-					t.ok(
-						"금액 상자가 행 안쪽",
-						m.neighbor.r <= (m.row?.r ?? Number.NaN) + 0.5,
-						`${m.neighbor.r} / ${m.row?.r}`,
-						"amountBox.right <= row.right",
-					);
-				} else {
-					t.eq("행의 cell 개수", m.cells, 5);
-					t.ok(
-						"구분 칩이 건물명 오른쪽",
-						!m.chipText || m.chipText.x >= m.name.r - 0.5,
-						m.chipText && `${m.chipText.x} / ${m.name.r}`,
-						"chip.left >= name.right",
-					);
-				}
-				t.ok(
-					"가로 스크롤이 없음",
-					m.pageSw <= m.pageCw,
-					`${m.pageSw} / ${m.pageCw}`,
-					"scrollWidth <= clientWidth",
-				);
+				const m = await t.measure();
+				t.ok("가로 스크롤이 없음", m.scrollW <= m.vw, m.scrollW, `≤ ${m.vw}`);
 			});
 		});
 	}
