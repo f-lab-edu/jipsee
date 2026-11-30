@@ -24,22 +24,4 @@ export const providerSymbols: Record<Provider, ProviderSymbol> = {
 			},
 		],
 	},
-	KAKAO: {
-		viewBox: "0 0 24 24",
-		paths: [
-			{
-				d: "M12 3C6.48 3 2 6.53 2 10.88c0 2.8 1.86 5.26 4.66 6.65l-1.19 4.33c-.1.38.33.68.66.46l5.15-3.42c.24.02.48.03.72.03 5.52 0 10-3.53 10-7.88S17.52 3 12 3z",
-				fill: "var(--seed-color-palette-static-black)",
-			},
-		],
-	},
-	NAVER: {
-		viewBox: "0 0 24 24",
-		paths: [
-			{
-				d: "M16.27 12.85L7.38 0H0v24h7.73V11.15L16.62 24H24V0h-7.73z",
-				fill: "var(--seed-color-palette-static-white)",
-			},
-		],
-	},
 };

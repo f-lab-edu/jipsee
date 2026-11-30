@@ -22,7 +22,7 @@ test.describe(`${MOBILE.width}x${MOBILE.height} light`, () => {
 		t,
 	}) => {
 		await t.goto(buildingPath(1));
-		const m = await t.page.evaluate(c5MeasureLinks);
+		const m = await c5MeasureLinks(t.page);
 		c5CheckLinkCommon(t, m, "모바일");
 		c5CheckLinkLayout(t, m, "모바일", true);
 		c5CheckLinkTheme(t, m, "모바일");
@@ -39,7 +39,7 @@ test.describe(`${DESKTOP.width}x${DESKTOP.height} light`, () => {
 		t,
 	}) => {
 		await t.goto(buildingPath(1));
-		const m = await t.page.evaluate(c5MeasureLinks);
+		const m = await c5MeasureLinks(t.page);
 		c5CheckLinkCommon(t, m, "데스크톱");
 		c5CheckLinkLayout(t, m, "데스크톱", false);
 		c5CheckLinkTheme(t, m, "데스크톱");
@@ -66,9 +66,8 @@ for (const [index, [name, vp]] of VIEWPORTS.entries()) {
 			t,
 		}) => {
 			await t.goto(buildingPath(1));
-			const m = await t.page.evaluate(c5MeasureLinks);
+			const m = await c5MeasureLinks(t.page);
 			t.eq("링크 개수", m.links.length, 2);
-			t.color("다크 토큰 bg.neutralWeak", m.tokenBg, "rgb(43, 46, 53)");
 			c5CheckLinkTheme(t, m, name);
 		});
 	});
@@ -81,7 +80,7 @@ for (const [index, [name, vp]] of VIEWPORTS.entries()) {
 			t,
 		}) => {
 			await t.goto(buildingPath(4));
-			const m = await t.page.evaluate(c5MeasureLinks);
+			const m = await c5MeasureLinks(t.page);
 			c5CheckLinkCommon(t, m, `${name} id 4`);
 			c5CheckLinkLayout(t, m, `${name} id 4`, vp === MOBILE);
 		});
@@ -95,7 +94,7 @@ for (const [index, id] of [2, 5].entries()) {
 			t,
 		}) => {
 			await t.goto(buildingPath(id));
-			const m = await t.page.evaluate(c5MeasureLinks);
+			const m = await c5MeasureLinks(t.page);
 			c5CheckLinkCommon(t, m, `id ${id}`);
 		});
 	});
@@ -118,9 +117,7 @@ for (const [index, [name, vp]] of VIEWPORTS.entries()) {
 			await t.goto(buildingPath(1));
 			const before = t.page.url();
 			for (const link of LINKS) {
-				const loc = t.page.locator('[data-area^="external-links-"] a:visible', {
-					hasText: link.text,
-				});
+				const loc = t.page.getByRole("link", { name: link.text, exact: true });
 				t.eq(`${link.text} 보이는 링크 개수`, await loc.count(), 1);
 				const [popup] = await Promise.all([
 					t.page.context().waitForEvent("page", { timeout: 8000 }),

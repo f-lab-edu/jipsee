@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { resolveMockSetting } from "@/shared/lib/mock/resolveMockSetting";
 
-const values = ["KAKAO", "GOOGLE", "none"] as const;
+const values = ["GOOGLE", "none"] as const;
 
 describe("resolveMockSetting", () => {
 	afterEach(() => {
@@ -10,7 +10,7 @@ describe("resolveMockSetting", () => {
 
 	it("쿠키 값이 허용 목록에 있으면 쿠키 값을 반환함", () => {
 		expect(
-			resolveMockSetting({ cookieValue: "GOOGLE", envValue: "KAKAO", values }),
+			resolveMockSetting({ cookieValue: "GOOGLE", envValue: "none", values }),
 		).toBe("GOOGLE");
 	});
 
@@ -18,23 +18,27 @@ describe("resolveMockSetting", () => {
 		expect(
 			resolveMockSetting({
 				cookieValue: undefined,
-				envValue: "KAKAO",
+				envValue: "GOOGLE",
 				values,
 			}),
-		).toBe("KAKAO");
+		).toBe("GOOGLE");
 	});
 
 	it("쿠키 값이 허용 목록에 없으면 환경 변수 값을 반환함", () => {
 		expect(
-			resolveMockSetting({ cookieValue: "NAVER", envValue: "KAKAO", values }),
-		).toBe("KAKAO");
+			resolveMockSetting({
+				cookieValue: "UNKNOWN",
+				envValue: "GOOGLE",
+				values,
+			}),
+		).toBe("GOOGLE");
 	});
 
 	it("쿠키와 환경 변수가 모두 허용 목록에 없으면 undefined를 반환함", () => {
 		expect(
 			resolveMockSetting({
-				cookieValue: "NAVER",
-				envValue: "naver",
+				cookieValue: "UNKNOWN",
+				envValue: "unknown",
 				values,
 			}),
 		).toBeUndefined();
@@ -44,7 +48,7 @@ describe("resolveMockSetting", () => {
 		vi.stubEnv("NODE_ENV", "production");
 
 		expect(
-			resolveMockSetting({ cookieValue: "GOOGLE", envValue: "KAKAO", values }),
+			resolveMockSetting({ cookieValue: "GOOGLE", envValue: "none", values }),
 		).toBeUndefined();
 	});
 });

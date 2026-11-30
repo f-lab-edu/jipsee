@@ -2,18 +2,18 @@
 // 기대값 출처: 설계 2절(상태표 "조건 확장 안내", 글자 크기, 주요 간격 안내 상자), 3절(문구), 7절(색 bg.warningWeak, fg.warningContrast), 9절(role="note", 아이콘 aria-hidden),
 //   캔버스 S2(Mobile|Desktop)(Few|Zero)와 Dark* 보드의 조건 확장 안내 상자와 섹션 높이. 앱 값은 기대값 계산에 쓰지 않음
 
-import { c12CheckNotice } from "../support/buildingDetail/c12CheckNotice";
-import { c12CheckPosition } from "../support/buildingDetail/c12CheckPosition";
-import { c12CheckSection } from "../support/buildingDetail/c12CheckSection";
+import {
+	c12CheckNotice,
+	c12CheckPosition,
+	c12CheckSection,
+	nearbySection,
+} from "../support/buildingDetail/c12Checks";
 import {
 	C12_BODY,
 	C12_ID2_WOLSE,
 	C12_STATES,
 } from "../support/buildingDetail/c12Fixtures";
-import { c12Notices } from "../support/buildingDetail/c12Notices";
-import { c12Total } from "../support/buildingDetail/c12Total";
-import type { T } from "../support/buildingDetail/makeT";
-import { measureNearbyDeals } from "../support/buildingDetail/measureNearbyDeals";
+import { rectOf } from "../support/buildingDetail/measure";
 import type { Theme } from "../support/buildingDetail/tokens";
 import { buildingPath } from "../support/buildingId";
 import { test } from "../support/test";
@@ -39,8 +39,6 @@ const LAYOUTS = [
 	},
 ] as const;
 
-const nearbyMeasure = (t: T) => t.page.evaluate(measureNearbyDeals);
-
 for (const layout of LAYOUTS) {
 	const { name, viewport } = layout;
 	test.describe(`${viewport.width}x${viewport.height} light`, () => {
@@ -52,36 +50,37 @@ for (const layout of LAYOUTS) {
 			for (const st of C12_STATES) {
 				t.issues.length = 0;
 				await t.goto(`${buildingPath(st.id)}${st.q}`);
-				const m = await nearbyMeasure(t);
+				const parts = nearbySection(t.page);
 				const l = `${name} ${st.label}`;
-				t.eq(`${l} 섹션이 보임`, m.found, true);
+				t.eq(`${l} 섹션이 보임`, await parts.section.count(), 1);
 				t.eq(
 					`${l} 조건 확장 안내 개수`,
-					c12Notices(m).length,
+					await parts.notice.count(),
 					st.title ? 1 : 0,
 				);
 				t.eq(
 					`${l} 본문 문구가 화면에 ${st.title ? "있음" : "없음"}`,
-					m.bodyText.includes(C12_BODY),
-					!!st.title,
+					await parts.section.getByText(C12_BODY).count(),
+					st.title ? 1 : 0,
 				);
 				t.eq(
 					`${l} 섹션 안 note 개수(확정일자 포함)`,
-					c12Total(m),
+					await parts.notes.count(),
 					st.title ? 2 : 1,
 				);
 				if (st.title) {
-					t.eq(`${l} 건수 줄 건수`, m.summary?.count.t, `${st.count ?? 0}건`);
-					t.eq(`${l} 안내 제목`, c12Notices(m)[0]?.texts[0]?.t, st.title);
-					if (st.count) {
-						t.eq(
-							`${l} 안내 제목이 건수 줄 건수와 같은 건수`,
-							st.title,
-							`조건에 맞는 거래 ${m.summary?.count.t}`,
-						);
-					}
+					t.eq(
+						`${l} 건수 줄 건수`,
+						((await parts.count.textContent()) ?? "").trim(),
+						`${st.count ?? 0}건`,
+					);
+					t.eq(
+						`${l} 안내 제목`,
+						await parts.notice.getByText(st.title, { exact: true }).count(),
+						1,
+					);
 				}
-				t.eq(`${l} 중복 id 없음`, m.dupIds, []);
+				t.eq(`${l} 중복 id 없음`, (await t.measure()).dupIds, []);
 				t.eq(`${l} 콘솔 오류 없음`, t.issues.slice(), []);
 			}
 		});
@@ -104,11 +103,10 @@ for (const theme of THEMES) {
 			}) => {
 				for (const st of SHAPE_STATES) {
 					await t.goto(`${buildingPath(st.id)}${st.q}`);
-					const m = await nearbyMeasure(t);
 					const l = `${name} ${theme} ${st.label}`;
-					c12CheckNotice(t, m, kind, st, l);
-					c12CheckPosition(t, m, kind, st, l);
-					c12CheckSection(t, m, kind, st, l);
+					await c12CheckNotice(t, kind, st, l);
+					await c12CheckPosition(t, kind, st, l);
+					await c12CheckSection(t, kind, st, l);
 				}
 			});
 		});
@@ -120,8 +118,7 @@ test.describe(`${MOBILE.width}x${MOBILE.height} dark`, () => {
 
 	test("C12-09 id 2의 월세에서도 0건 안내 제목이 같음", async ({ t }) => {
 		await t.goto(`${buildingPath(2)}?type=wolse`);
-		const m = await nearbyMeasure(t);
-		c12CheckNotice(t, m, "mobile", C12_ID2_WOLSE, "모바일 다크 id 2 월세");
+		await c12CheckNotice(t, "mobile", C12_ID2_WOLSE, "모바일 다크 id 2 월세");
 	});
 });
 
@@ -133,38 +130,37 @@ test.describe("320x700 light", () => {
 	}) => {
 		for (const st of C12_STATES.filter((s) => s.title)) {
 			await t.goto(`${buildingPath(st.id)}${st.q}`);
-			const m = await nearbyMeasure(t);
+			const parts = nearbySection(t.page);
+			const m = await t.measure();
 			const l = `${st.label} 320`;
-			const nan = Number.NaN;
+			const section = await rectOf(parts.section);
+			const n = await rectOf(parts.notice);
 			t.ok(
 				`${l} 가로 스크롤`,
 				m.scrollW <= m.vw,
 				m.scrollW,
 				`문서 폭 ≤ ${m.vw}`,
 			);
-			t.near(`${l} 섹션 w`, m.section?.w, 320 - 2 * MOBILE_COLUMN.x, 0.5);
-			const n = c12Notices(m)[0];
+			t.near(`${l} 섹션 w`, section.w, 320 - 2 * MOBILE_COLUMN.x, 0.5);
 			t.ok(
 				`${l} 안내 상자가 섹션 안`,
-				!!n &&
-					n.x >= (m.section?.x ?? nan) + 15.5 &&
-					n.r <= (m.section?.r ?? nan) - 15.5,
-				[n?.x, n?.r],
+				n.x >= section.x + 15.5 && n.r <= section.r - 15.5,
+				[n.x, n.r],
 				"섹션 안",
 			);
-			t.near(`${l} 상자 w(320 - 32)`, n?.w, 288, 0.5);
-			t.ok(
-				`${l} 문구가 상자 안쪽 오른쪽 padding 안에 들어옴`,
-				!!n && n.texts.every((x) => x.r <= n.r - 16 + 0.5),
-				n?.texts.map((x) => x.r),
-				`≤ ${(n?.r ?? nan) - 16}`,
-			);
-			t.near(`${l} 상자 높이 70(한 줄씩)`, n?.h, 70, 0.5);
-			t.eq(
-				`${l} 제목과 본문이 한 줄씩`,
-				n?.texts.map((x) => x.h <= 20),
-				[true, true],
-			);
+			t.near(`${l} 상자 w(320 - 32)`, n.w, 288, 0.5);
+			t.near(`${l} 상자 높이 70(한 줄씩)`, n.h, 70, 0.5);
+			for (const text of [st.title ?? "", C12_BODY]) {
+				const line = await rectOf(
+					parts.notice.getByText(text, { exact: true }),
+				);
+				t.ok(
+					`${l} "${text}"가 한 줄이고 상자 안쪽 오른쪽 padding 안에 들어옴`,
+					line.h <= 20 && line.r <= n.r - 16 + 0.5,
+					[line.h, line.r],
+					`높이 ≤ 20, 오른쪽 ≤ ${n.r - 16}`,
+				);
+			}
 		}
 	});
 });

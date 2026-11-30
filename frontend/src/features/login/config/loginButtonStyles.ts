@@ -31,18 +31,6 @@ export const loginButtonStyles: LoginButtonStyle = {
 			borderWidth: 1,
 			borderColor: providerColors.GOOGLE.border,
 		},
-		KAKAO: {
-			...buttonShared,
-			height: "52px",
-			px: "x12",
-			bg: providerColors.KAKAO.background,
-		},
-		NAVER: {
-			...buttonShared,
-			height: "52px",
-			px: "x12",
-			bg: providerColors.NAVER.background,
-		},
 	},
 	iconBox: {
 		position: "absolute",
@@ -54,10 +42,8 @@ export const loginButtonStyles: LoginButtonStyle = {
 		justifyContent: "center",
 		width: "24px",
 	},
-	iconSize: { GOOGLE: 20, KAKAO: 20, NAVER: 16 },
+	iconSize: { GOOGLE: 20 },
 	label: {
 		GOOGLE: { ...labelShared, color: providerColors.GOOGLE.text },
-		KAKAO: { ...labelShared, color: providerColors.KAKAO.text },
-		NAVER: { ...labelShared, color: providerColors.NAVER.text },
 	},
 };

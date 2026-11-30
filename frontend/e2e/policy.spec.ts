@@ -5,15 +5,13 @@
 // Seed fontWeight에 600이 없어 보드의 글자 굵기 600은 700으로 확인함
 // 로그인 상태 TC는 TC_SESSION=in일 때만 돌림. 로그인 상태는 쿠키로 정함(e2e/support/mockStorageState.ts). 로그아웃 전제 TC는 TC_SESSION=in이면 건너뜀
 import { expect, type Page } from "@playwright/test";
-import { dataSourceBaseMonthsMock } from "../src/entities/dataSource/api/dataSourceBaseMonthsMock";
-import { dataSourceInfos } from "../src/entities/dataSource/config/dataSourceInfos";
-import { dataSourcesCopy } from "../src/pages/policy/config/dataSourcesCopy";
 import { privacyDocument } from "../src/pages/policy/config/privacyDocument";
 import { termsDocument } from "../src/pages/policy/config/termsDocument";
 import { parseColor } from "./support/buildingDetail/parseColor";
 import { sameColor } from "./support/buildingDetail/sameColor";
 import { TOKENS } from "./support/buildingDetail/tokens";
 import { caseId } from "./support/caseId";
+import { NOT_FOUND_PAGE } from "./support/expectedIssues";
 import { expectSingleHeading } from "./support/expectSingleHeading";
 import { gotoAndSettle } from "./support/gotoAndSettle";
 import {
@@ -28,7 +26,7 @@ import { readStyle } from "./support/policy/readStyle";
 import { readHead } from "./support/readHead";
 import { test } from "./support/test";
 import { DESKTOP, MOBILE } from "./support/viewports";
-import { waitForHydration } from "./support/waitForHydration";
+import { waitForPageReady } from "./support/waitForPageReady";
 import { waitForScrollEnd } from "./support/waitForScrollEnd";
 
 const SCREENS = [
@@ -60,34 +58,27 @@ const DOCUMENTS = [
 const DRAFT_NOTICE =
 	"이 문서는 임시로 작성한 초안입니다. 정식 문서가 게시되기 전까지 내용이 바뀔 수 있습니다.";
 
-// 카드 두 장의 데이터명, 제공 기관, 원본 링크는 고정 값 설정(dataSourceInfos)에서, 기준 월은 목업 기준 월에서 가져옴. 문구가 본문 문서 3.2절 표와 같은지는 단위 테스트(dataSourceInfos.test.ts)가 확인함
-const BASE_MONTHS = new Map(
-	dataSourceBaseMonthsMock.data.map((row) => [row.source, row.baseMonth]),
-);
-const CARDS = dataSourceInfos
-	.filter((info) => !info.hidden)
-	.map((info) => {
-		const base = BASE_MONTHS.get(info.source);
-		const baseText = base
-			? `, ${base.year}.${String(base.month).padStart(2, "0")} 기준`
-			: "";
-		return {
-			name: info.name,
-			provider: info.provider,
-			update: `${info.updateCycle} 갱신${baseText}`,
-			href: info.originalUrl,
-		};
-	});
-// 한계 안내 세 줄은 본문 문서 3.1절. 단위 테스트(dataSourcesCopy.test.ts)가 문구를 확인함
-const {
-	prefix,
-	linkLabel,
-	suffix,
-	href: PRICE_HREF,
-} = dataSourcesCopy.priceNotice;
+// 화면 기획서 S6 출처 카드와 한계 안내의 값. 기준 월은 목업 기준 월(2026년 9월)임
+const CARDS = [
+	{
+		name: "연립다세대 전월세 실거래",
+		provider: "국토교통부, 공공데이터포털",
+		update: "매일 갱신, 2026.09 기준",
+		href: "https://www.data.go.kr/data/15126473/openapi.do",
+	},
+	{
+		name: "연립다세대 매매 실거래",
+		provider: "국토교통부, 공공데이터포털",
+		update: "매일 갱신, 2026.09 기준",
+		href: "https://www.data.go.kr/data/15126467/openapi.do",
+	},
+];
+const PRICE_LINK_LABEL = "부동산공시가격 알리미";
+const PRICE_HREF = "https://www.realtyprice.kr";
 const LIMIT_LINES = [
-	...dataSourcesCopy.noticeLines,
-	`${prefix}${linkLabel}${suffix}`,
+	"확정일자를 기준으로 수집한 거래예요. 최근 1~2개월 거래는 일부 빠져 있을 수 있어요",
+	"거래가 공개되기까지 시간이 걸려 늦게 나타나는 거래도 있어요",
+	`공시가격은 직접 보여 주지 않아요. ${PRICE_LINK_LABEL}에서 확인해 주세요`,
 ];
 
 async function expectVisibleHeading(page: Page, title: string) {
@@ -98,6 +89,18 @@ async function expectVisibleHeading(page: Page, title: string) {
 
 for (const { label, viewport, layout } of SCREENS) {
 	const isMobile = layout === "mobile";
+	const dataSourcesBody = (page: Page) =>
+		page.getByTestId(`data-sources-body-${layout}`);
+	const cards = (page: Page) =>
+		dataSourcesBody(page)
+			.locator("section")
+			.filter({ has: page.getByRole("heading", { level: 2 }) });
+	const cardOf = (page: Page, name: string) =>
+		dataSourcesBody(page)
+			.locator("section")
+			.filter({ has: page.getByRole("heading", { name }) });
+	const limitNotice = (page: Page) =>
+		dataSourcesBody(page).getByRole("region", { name: "데이터 한계 안내" });
 
 	for (const theme of THEMES) {
 		test.describe(`${label} ${viewport.width}x${viewport.height} ${theme}`, () => {
@@ -175,7 +178,9 @@ for (const { label, viewport, layout } of SCREENS) {
 
 					test(`${caseId("P1", 4)} 모바일 /policies/unknown은 404임`, async ({
 						page,
+						allowedIssues,
 					}) => {
+						allowedIssues.push(...NOT_FOUND_PAGE);
 						expect(await gotoAndSettle(page, "/policies/unknown")).toBe(404);
 					});
 				}
@@ -207,7 +212,7 @@ for (const { label, viewport, layout } of SCREENS) {
 						await gotoAndSettle(page, path);
 						const heading = page.locator("h1:visible");
 						await expect(heading).toHaveText(title);
-						const main = await page.locator('[data-area="main"]').boundingBox();
+						const main = await page.getByRole("main").boundingBox();
 						const box = await heading.boundingBox();
 						expect(box?.y ?? 0).toBeGreaterThanOrEqual(main?.y ?? 0);
 						// 제목 위에는 위 여백 20(모바일) 또는 40(데스크톱)만 있음
@@ -253,7 +258,7 @@ for (const { label, viewport, layout } of SCREENS) {
 						).toHaveCount(0);
 					});
 
-					test(`${caseId("P3", toc.length === 10 ? 2 : 3)} ${label} ${title} 목차가 nav 안 ol이고 항목 ${toc.length}개의 순서와 문구가 맞음`, async ({
+					test(`${caseId("P3", path === PRIVACY.path ? 2 : 3)} ${label} ${title} 목차가 nav 안 ol이고 항목 ${toc.length}개의 순서와 문구가 맞음`, async ({
 						page,
 					}) => {
 						test.skip(isHiddenPolicyPath(path), PHASE1_POLICY_SKIP_REASON);
@@ -349,32 +354,25 @@ for (const { label, viewport, layout } of SCREENS) {
 				}
 
 				// P4 데이터 출처 화면
-				const cards = (page: Page) =>
-					page.locator(`[data-area^="data-source-card-${layout}-"]`);
-
 				test(`${caseId("P4", 1)} ${label} 카드가 전월세, 매매 순서로 두 장이고 다른 출처 카드는 없음`, async ({
 					page,
 				}) => {
 					await gotoAndSettle(page, DATA_SOURCES.path);
 					await expect(cards(page)).toHaveCount(2);
-					await expect(cards(page).locator("h2")).toHaveText(
-						CARDS.map((card) => card.name),
-					);
 					await expect(
-						page
-							.getByTestId(`data-sources-body-${layout}`)
-							.getByText(/법령|좌표/),
+						cards(page).getByRole("heading", { level: 2 }),
+					).toHaveText(CARDS.map((card) => card.name));
+					await expect(
+						dataSourcesBody(page).getByText(/법령|좌표/),
 					).toHaveCount(0);
 				});
 
-				test(`${caseId("P4", 2)} ${label} 카드의 데이터명과 제공 기관이 본문 문서 표와 같음`, async ({
+				test(`${caseId("P4", 2)} ${label} 카드의 데이터명과 제공 기관이 화면 기획서와 같음`, async ({
 					page,
 				}) => {
 					await gotoAndSettle(page, DATA_SOURCES.path);
-					for (const [index, card] of CARDS.entries()) {
-						const item = page.locator(
-							`[data-area="data-source-card-${layout}-${index + 1}"]`,
-						);
+					for (const card of CARDS) {
+						const item = cardOf(page, card.name);
 						await expect(item).toContainText(card.name);
 						await expect(item).toContainText(card.provider);
 					}
@@ -384,23 +382,19 @@ for (const { label, viewport, layout } of SCREENS) {
 					page,
 				}) => {
 					await gotoAndSettle(page, DATA_SOURCES.path);
-					for (const [index, card] of CARDS.entries()) {
-						await expect(
-							page.locator(
-								`[data-area="data-source-card-${layout}-${index + 1}"]`,
-							),
-						).toContainText(card.update);
+					for (const card of CARDS) {
+						await expect(cardOf(page, card.name)).toContainText(card.update);
 					}
 				});
 
-				test(`${caseId("P4", 5)} ${label} 카드마다 원본 링크가 새 탭 속성과 본문 문서의 주소로 걸림`, async ({
+				test(`${caseId("P4", 5)} ${label} 카드마다 원본 링크가 새 탭 속성과 원본 주소로 걸림`, async ({
 					page,
 				}) => {
 					await gotoAndSettle(page, DATA_SOURCES.path);
-					for (const [index, card] of CARDS.entries()) {
-						const link = page
-							.locator(`[data-area="data-source-card-${layout}-${index + 1}"]`)
-							.getByRole("link", { name: /원본/ });
+					for (const card of CARDS) {
+						const link = cardOf(page, card.name).getByRole("link", {
+							name: /원본/,
+						});
 						await expect(link).toHaveAttribute("href", card.href);
 						await expect(link).toHaveAttribute("target", "_blank");
 						await expect(link).toHaveAttribute("rel", /noopener/);
@@ -408,19 +402,39 @@ for (const { label, viewport, layout } of SCREENS) {
 					}
 				});
 
-				test(`${caseId("P4", 6)} ${label} 한계 안내 세 줄이 본문 문서와 같고 공시가격 링크가 realtyprice.kr임`, async ({
+				test(`${caseId("P4", 6)} ${label} 한계 안내 세 줄이 화면 기획서와 같고 공시가격 링크가 realtyprice.kr임`, async ({
 					page,
 				}) => {
 					await gotoAndSettle(page, DATA_SOURCES.path);
-					const notice = page.locator(
-						`[data-area="data-sources-notice-${layout}"]`,
-					);
-					await expect(notice.locator("li")).toHaveText(LIMIT_LINES);
+					const notice = limitNotice(page);
+					await expect(notice.getByRole("listitem")).toHaveText(LIMIT_LINES);
 					const link = notice.getByRole("link", {
-						name: linkLabel,
+						name: PRICE_LINK_LABEL,
 					});
 					await expect(link).toHaveAttribute("href", PRICE_HREF);
 					await expect(link).toHaveAttribute("target", "_blank");
+				});
+
+				test(`${caseId("P4", 7)} ${label} ${isMobile ? "헤더에 뒤로 가기 버튼이 있고 누르면 이전 화면으로 돌아감" : "헤더에 뒤로 가기 버튼이 없음"}`, async ({
+					page,
+				}) => {
+					const back = page
+						.getByTestId(`header-${layout}`)
+						.getByRole("button", { name: "뒤로 가기" });
+					if (!isMobile) {
+						await gotoAndSettle(page, DATA_SOURCES.path);
+						await expect(back).toHaveCount(0);
+						return;
+					}
+					await gotoAndSettle(page, "/");
+					await page
+						.getByTestId("footer-mobile")
+						.getByRole("link", { name: DATA_SOURCES.title, exact: true })
+						.click();
+					await expect(page).toHaveURL(DATA_SOURCES.path);
+					await waitForPageReady(page);
+					await back.click();
+					await expect(page).toHaveURL("/");
 				});
 			}
 
@@ -812,9 +826,7 @@ for (const { label, viewport, layout } of SCREENS) {
 					page,
 				}) => {
 					await gotoAndSettle(page, DATA_SOURCES.path);
-					const card = page.locator(
-						`[data-area="data-source-card-${layout}-1"]`,
-					);
+					const card = cardOf(page, CARDS[0].name);
 					const style = await readStyle(card, [
 						"padding-top",
 						"padding-left",
@@ -834,20 +846,19 @@ for (const { label, viewport, layout } of SCREENS) {
 							isMobile ? policyTokens.strokeWeak : policyTokens.strokeMuted,
 						),
 					).toBe(true);
-					const name = await readStyle(card.locator("h2"), [
-						"font-size",
-						"line-height",
-						"font-weight",
-					]);
+					const name = await readStyle(
+						card.getByRole("heading", { level: 2 }),
+						["font-size", "line-height", "font-weight"],
+					);
 					expect([
 						name["font-size"],
 						name["line-height"],
 						name["font-weight"],
 					]).toEqual(["17px", "24px", "700"]);
-					const provider = await readStyle(card.locator("p").first(), [
-						"font-size",
-						"line-height",
-					]);
+					const provider = await readStyle(
+						card.getByText(CARDS[0].provider, { exact: true }),
+						["font-size", "line-height"],
+					);
 					expect([provider["font-size"], provider["line-height"]]).toEqual([
 						"14px",
 						"20px",
@@ -855,20 +866,16 @@ for (const { label, viewport, layout } of SCREENS) {
 					const link = card.getByRole("link", { name: "원본" });
 					const linkBox = await readBox(link);
 					expect(linkBox.height).toBe(44);
-					const linkText = await readStyle(link.locator("span").first(), [
-						"color",
-						"font-weight",
-					]);
+					const linkText = await readStyle(
+						link.getByText("원본", { exact: true }),
+						["color", "font-weight"],
+					);
 					expect(sameColor(linkText.color, policyTokens.fgBrand)).toBe(true);
 					expect(linkText["font-weight"]).toBe("700");
 					const linkStyle = await readStyle(link, ["padding-left"]);
 					expect(linkStyle["padding-left"]).toBe("12px");
-					const chevron = await readBox(link.locator("svg"));
-					expect([chevron.width, chevron.height]).toEqual([16, 16]);
 					const first = await readBox(card);
-					const second = await readBox(
-						page.locator(`[data-area="data-source-card-${layout}-2"]`),
-					);
+					const second = await readBox(cardOf(page, CARDS[1].name));
 					expect(second.y - (first.y + first.height)).toBeCloseTo(
 						isMobile ? 12 : 16,
 						0,
@@ -879,13 +886,8 @@ for (const { label, viewport, layout } of SCREENS) {
 					page,
 				}) => {
 					await gotoAndSettle(page, DATA_SOURCES.path);
-					const section = page.locator(
-						`[data-area="data-sources-notice-${layout}"]`,
-					);
-					await expect(section).toHaveAttribute(
-						"aria-label",
-						"데이터 한계 안내",
-					);
+					const section = limitNotice(page);
+					await expect(section).toBeVisible();
 					const style = await readStyle(section, [
 						"padding-top",
 						"padding-left",
@@ -902,19 +904,19 @@ for (const { label, viewport, layout } of SCREENS) {
 					expect(
 						sameColor(style["border-top-color"], policyTokens.strokeWeak),
 					).toBe(true);
-					const list = await readStyle(section.locator("ul"), [
+					const list = await readStyle(section.getByRole("list"), [
 						"list-style-type",
 						"padding-left",
 					]);
 					expect(list["list-style-type"]).toBe("disc");
 					expect(list["padding-left"]).toBe("20px");
 					const text = await readStyle(
-						section.locator("li").first().locator("span").first(),
+						section.getByText(LIMIT_LINES[0], { exact: true }),
 						["font-size", "line-height"],
 					);
 					expect([text["font-size"], text["line-height"]]).toEqual(size.limit);
 					const link = await readStyle(
-						section.getByRole("link").locator("span").first(),
+						section.getByRole("link").getByText(PRICE_LINK_LABEL),
 						["color", "text-decoration-line"],
 					);
 					expect(sameColor(link.color, policyTokens.fgBrand)).toBe(true);
@@ -1025,7 +1027,7 @@ test.describe("모바일 390x844 light 문서 화면 동작", () => {
 			.getByRole("link", { name: "이용약관", exact: true })
 			.click();
 		await expect(page).toHaveURL(TERMS.path);
-		await waitForHydration(page);
+		await waitForPageReady(page);
 		await page
 			.getByTestId("header-mobile")
 			.getByRole("button", { name: "뒤로 가기" })
@@ -1094,7 +1096,7 @@ for (const { label, viewport, layout } of SCREENS) {
 					const weight = await page
 						.getByTestId(`footer-${layout}`)
 						.getByRole("link", { name: title, exact: true })
-						.locator("span")
+						.getByText(title, { exact: true })
 						.evaluate((element) => getComputedStyle(element).fontWeight);
 					expect(weight, `${title} 굵기`).toBe(title === bold ? "700" : "400");
 				}

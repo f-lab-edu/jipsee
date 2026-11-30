@@ -14,7 +14,6 @@ interface LoginProvidersProps {
  * 로그인 > 제공자 버튼 묶음
  *
  * - 로그인 실패 시 버튼 위에 실패 안내 출력
- * - 구글, 카카오, 네이버 순서로 출력
  */
 export default function LoginProviders({
 	next,

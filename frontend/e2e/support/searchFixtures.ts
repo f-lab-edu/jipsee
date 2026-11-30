@@ -16,6 +16,17 @@ export const HOME_TITLE = "연립, 다세대 주택의 전월세 실거래가";
 export const PAGE_SIZE = 20;
 export const TOTAL = 47;
 // 건물명이 없어 지번이 제목임
-export const NO_NAME = { id: 4, lot: "마포구 망원동 16-2" };
+export const NO_NAME = "마포구 망원동 16-2";
 // 건물명이 없어 지번이 제목임. 둘째 페이지에 있음
-export const BARE = { id: 35, lot: "마포구 망원동 59-1" };
+export const BARE = "마포구 망원동 59-1";
+// 첫 페이지의 건물. 최근 12개월 신규 전세가 없음
+export const NO_NEW_JEONSE = "망원마을 8호";
+// 둘째 페이지의 첫 건물과 마지막 건물
+export const SECOND_PAGE_FIRST = "망원마을 22호";
+export const SECOND_PAGE_LAST = "망원마을 41호";
+// 상세 목업의 첫 건물. 첫 페이지의 첫 행임
+export const FIRST_BUILDING = "망원빌라";
+
+// 목업 실거래 기준 월(2026년 9월)의 안내 문구
+export const BASE_MONTH_NOTICE = "2026년 9월 실거래 정보까지 수집되어 있어요";
+export const MISSING_NOTICE = "최근 1~2개월 거래는 일부 빠져 있을 수 있어요";

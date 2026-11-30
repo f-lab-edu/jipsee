@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { BuildingDeal } from "@/entities/building/model/buildingDeal";
 import type { BuildingDetail } from "@/entities/building/model/buildingDetail";
@@ -57,28 +57,30 @@ describe("DealHistorySection", () => {
 		expect(screen.getAllByRole("listitem")).toHaveLength(2);
 	});
 
-	it("기준 월이 없으면 그래프 가로축이 거래 중 가장 늦은 연도에서 끝남", () => {
+	it("전세와 매매 거래가 있으면 그래프와 범례를 출력하고 월세는 목록에만 출력함", () => {
 		const jeonse: BuildingDeal = {
 			...wolse,
 			id: "jeonse-1",
 			type: "jeonse",
-			month: { year: 2024, month: 3 },
 			monthlyRent: null,
+			amount: 25000,
 		};
 
-		renderSection(
-			{
-				...baseDetail,
-				deals: [
-					jeonse,
-					{ ...jeonse, id: "jeonse-2", month: { year: 2022, month: 8 } },
-				],
-			},
-			null,
-		);
+		renderSection({
+			...baseDetail,
+			deals: [jeonse, { ...jeonse, id: "sale-2", type: "sale" }, wolse],
+		});
 
-		expect(screen.getByText("2024")).toBeTruthy();
-		expect(screen.queryByText("2025")).toBeNull();
-		expect(screen.queryByText("2026")).toBeNull();
+		expect(screen.getByRole("img").getAttribute("aria-label")).toBe(
+			"거래 금액 점 그래프, 전세 1건, 매매 1건",
+		);
+		const legend = document.querySelector<HTMLElement>(
+			'[data-area="deal-chart-legend-mobile"]',
+		);
+		for (const label of ["전세", "매매", "갱신", "해제"]) {
+			expect(within(legend as HTMLElement).getByText(label)).toBeTruthy();
+		}
+		expect(screen.getByText("월세는 목록에서 확인해요")).toBeTruthy();
+		expect(screen.getAllByRole("listitem")).toHaveLength(3);
 	});
 });
