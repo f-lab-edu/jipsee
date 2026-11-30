@@ -1,3 +1,5 @@
+import type { Locator } from "@playwright/test";
+
 export type Rect = {
 	x: number;
 	y: number;
@@ -241,4 +243,17 @@ export function measure(): BuildingMeasure {
 		}
 	}
 	return out;
+}
+
+export async function rectOf(locator: Locator): Promise<Rect> {
+	const box = await locator.first().boundingBox();
+	if (!box) throw new Error("요소가 화면에 없음");
+	return {
+		x: box.x,
+		y: box.y,
+		w: box.width,
+		h: box.height,
+		r: box.x + box.width,
+		b: box.y + box.height,
+	};
 }

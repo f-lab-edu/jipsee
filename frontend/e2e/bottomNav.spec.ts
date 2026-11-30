@@ -5,8 +5,8 @@
 
 import { expect } from "@playwright/test";
 import { readColumn } from "./support/bottomNav/readColumn";
-import { readDesktopHeaderEdge } from "./support/bottomNav/readHeaderEdge";
 import { scrollToEnd } from "./support/bottomNav/scrollToEnd";
+import { sameColor } from "./support/buildingDetail/sameColor";
 import { buildingPath } from "./support/buildingId";
 import { caseId } from "./support/caseId";
 import { gotoAndSettle } from "./support/gotoAndSettle";
@@ -18,6 +18,8 @@ import {
 	PHASE2_SKIP_REASON,
 } from "./support/phase2Routes";
 import { readBox } from "./support/policy/readBox";
+import { readStyle } from "./support/policy/readStyle";
+import { readPixel } from "./support/readPixel";
 import { SEARCH_PATH } from "./support/searchFixtures";
 import { test } from "./support/test";
 import { DESKTOP, MOBILE } from "./support/viewports";
@@ -63,16 +65,8 @@ const COLUMN_PATHS = [
 	{ name: "데이터 출처", path: "/policies/data-sources" },
 ];
 
-// 화면마다 하단 바는 설계 문서 10.3절. 로그인과 정책은 하단 바가 없음
-const STACK_PATHS = [
-	{ name: "홈", path: "/", bar: null },
-	{ name: "검색 결과", path: SEARCH_PATH, bar: null },
-	{ name: "건물 상세", path: buildingPath(1), bar: null },
-	{ name: "로그인", path: "/login", bar: null },
-	{ name: "이용약관", path: "/policies/terms", bar: null },
-	{ name: "개인정보처리방침", path: "/policies/privacy", bar: null },
-	{ name: "데이터 출처", path: "/policies/data-sources", bar: null },
-] as const;
+// 모든 화면에 하단 바가 없음(설계 문서 10.3절)
+const STACK_PATHS = COLUMN_PATHS;
 
 for (const { label, viewport, columnWidth, columnX } of SMALL_SCREENS) {
 	for (const colorScheme of ["light", "dark"] as const) {
@@ -168,9 +162,9 @@ for (const { label, viewport, columnWidth, columnX } of SMALL_SCREENS) {
 				});
 			}
 
-			for (const { name, path, bar } of STACK_PATHS) {
+			for (const { name, path } of STACK_PATHS) {
 				if (colorScheme === "light" && label === "모바일") {
-					test(`${caseId("NAV", 5)} ${label} ${name}에서 푸터가 내비게이션 바로 위에 붙고 하단 바가 있으면 푸터 위에 붙으며 푸터 높이가 44이며 위 테두리가 없음`, async ({
+					test(`${caseId("NAV", 5)} ${label} ${name}에서 푸터가 내비게이션 바로 위에 붙고 푸터 높이가 44임`, async ({
 						page,
 					}) => {
 						test.skip(PHASE2_OFF && path === "/login", PHASE2_SKIP_REASON);
@@ -180,9 +174,7 @@ for (const { label, viewport, columnWidth, columnX } of SMALL_SCREENS) {
 							"로그인한 상태에서는 /login이 홈으로 이동함",
 						);
 						await gotoAndSettle(page, path);
-						const footer = await readBox(
-							page.locator('[data-area="footer-mobile"]'),
-						);
+						const footer = await readBox(page.getByTestId("footer-mobile"));
 						// 1단계에서는 내비게이션이 없어 푸터 아래 끝이 화면 아래임(안전 영역은 브라우저에서 0)
 						let lowerEdge = viewport.height;
 						if (!PHASE2_OFF) {
@@ -198,24 +190,11 @@ for (const { label, viewport, columnWidth, columnX } of SMALL_SCREENS) {
 						expect
 							.soft(footer.height, "푸터 높이")
 							.toBeCloseTo(FOOTER_HEIGHT, 0);
-						const footerBorderTop = await page
-							.locator('[data-area="footer-mobile"] > *')
-							.first()
-							.evaluate((element) => getComputedStyle(element).borderTopWidth);
-						expect.soft(footerBorderTop, "푸터 위 테두리").toBe("0px");
-						if (bar) {
-							const barBox = await readBox(
-								page.locator(`[data-area="${bar}"]`),
-							);
-							expect
-								.soft(barBox.y + barBox.height, "하단 바 아래 끝이 푸터 위 끝")
-								.toBeCloseTo(footer.y, 0);
-						}
 					});
 				}
 
 				if (colorScheme === "light" && label === "모바일") {
-					test(`${caseId("NAV", 6)} ${label} ${name}에서 끝까지 스크롤하면 본문이 하단 바나 푸터 위에서 끝나고 푸터가 내비게이션 바로 위에 있음`, async ({
+					test(`${caseId("NAV", 6)} ${label} ${name}에서 끝까지 스크롤하면 본문이 푸터 위에서 끝나고 푸터가 내비게이션 바로 위에 있음`, async ({
 						page,
 					}) => {
 						test.skip(PHASE2_OFF && path === "/login", PHASE2_SKIP_REASON);
@@ -226,22 +205,14 @@ for (const { label, viewport, columnWidth, columnX } of SMALL_SCREENS) {
 						);
 						await gotoAndSettle(page, path);
 						await scrollToEnd(page);
-						const main = await readBox(page.locator('[data-area="main"]'));
-						const footer = await readBox(
-							page.locator('[data-area="footer-mobile"]'),
-						);
+						const main = await readBox(page.getByRole("main"));
+						const footer = await readBox(page.getByTestId("footer-mobile"));
 						const lowerEdge = PHASE2_OFF
 							? viewport.height
 							: (await readBox(page.locator(NAV))).y;
-						const upperEdge = bar
-							? (await readBox(page.locator(`[data-area="${bar}"]`))).y
-							: footer.y;
 						expect
-							.soft(
-								main.y + main.height,
-								"본문 아래 끝이 하단 바나 푸터 위 끝 이하",
-							)
-							.toBeLessThanOrEqual(upperEdge + 1);
+							.soft(main.y + main.height, "본문 아래 끝이 푸터 위 끝 이하")
+							.toBeLessThanOrEqual(footer.y + 1);
 						expect
 							.soft(footer.y + footer.height, "푸터 아래 끝이 내비게이션 위 끝")
 							.toBeCloseTo(lowerEdge, 0);
@@ -406,7 +377,7 @@ for (const { label, viewport } of [
 		});
 
 		for (const { name, path } of COLUMN_PATHS) {
-			test(`${caseId("NAV", 17)} ${label}에서 ${name}의 page-column 배경이 투명이고 main에 카드 모양이 없고 푸터가 고정되지 않음`, async ({
+			test(`${caseId("NAV", 17)} ${label}에서 ${name}의 열 배경이 투명이고 main에 카드 모양이 없고 푸터가 본문 아래에서 스크롤과 함께 움직임`, async ({
 				page,
 			}) => {
 				test.skip(PHASE2_OFF && path === "/login", PHASE2_SKIP_REASON);
@@ -416,27 +387,44 @@ for (const { label, viewport } of [
 					"로그인한 상태에서는 /login이 홈으로 이동함",
 				);
 				await gotoAndSettle(page, path);
-				const column = await page
-					.locator('[data-area="page-column"]')
-					.evaluate((element) => getComputedStyle(element).backgroundColor);
-				expect.soft(column, "열 배경").toBe("rgba(0, 0, 0, 0)");
-				const main = await page
-					.locator('[data-area="main"]')
-					.first()
-					.evaluate((element) => {
-						const style = getComputedStyle(element);
-						return {
-							border: style.borderTopWidth,
-							radius: style.borderTopLeftRadius,
-						};
-					});
-				expect.soft(main.border, "테두리").toBe("0px");
-				expect.soft(main.radius, "모서리").toBe("0px");
-				const footerPosition = await page
-					.locator("footer")
-					.first()
-					.evaluate((element) => getComputedStyle(element).position);
-				expect.soft(footerPosition, "푸터 position").toBe("static");
+				// 열 배경이 투명이면 본문 왼쪽 바깥에 하늘빛 페이지 배경이 그대로 보임
+				const mainTop = await readBox(page.getByRole("main"));
+				const body = await readStyle(page.locator("body"), [
+					"background-color",
+				]);
+				expect
+					.soft(
+						sameColor(
+							await readPixel(page, 5, mainTop.y + 60),
+							body["background-color"],
+						),
+						"열 배경이 투명",
+					)
+					.toBe(true);
+				const main = await readStyle(page.getByRole("main"), [
+					"border-top-width",
+					"border-top-left-radius",
+				]);
+				expect.soft(main["border-top-width"], "테두리").toBe("0px");
+				expect.soft(main["border-top-left-radius"], "모서리").toBe("0px");
+				const footer = page.getByTestId("footer-desktop");
+				const mainBox = await readBox(page.getByRole("main"));
+				const before = await readBox(footer);
+				expect
+					.soft(before.y, "푸터가 본문 아래에 놓임")
+					.toBeGreaterThanOrEqual(mainBox.y + mainBox.height - 1);
+				const scrollable = await page.evaluate(
+					(height) => document.documentElement.scrollHeight - height,
+					viewport.height,
+				);
+				if (scrollable >= 100) {
+					await page.evaluate(() => window.scrollTo(0, 100));
+					await waitForFrames(page);
+					const after = await readBox(footer);
+					expect
+						.soft(before.y - after.y, "스크롤한 만큼 푸터가 올라감")
+						.toBeCloseTo(100, 0);
+				}
 			});
 		}
 
@@ -444,8 +432,22 @@ for (const { label, viewport } of [
 			page,
 		}) => {
 			await gotoAndSettle(page, "/");
-			const edge = await readDesktopHeaderEdge(page);
-			expect.soft(edge.boxShadow, "그림자").toBe("none");
+			// 그림자가 있으면 헤더 바로 아래 점의 색이 하늘빛 페이지 배경과 달라짐
+			const header = await readBox(page.getByRole("banner"));
+			const body = await readStyle(page.locator("body"), ["background-color"]);
+			expect
+				.soft(
+					sameColor(
+						await readPixel(
+							page,
+							header.x + header.width / 2,
+							header.y + header.height + 3,
+						),
+						body["background-color"],
+					),
+					"그림자 없음",
+				)
+				.toBe(true);
 		});
 	});
 }
