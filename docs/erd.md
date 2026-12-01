@@ -179,7 +179,7 @@ erDiagram
 erDiagram
     user {
         bigint id PK "사용자 ID, 자동으로 증가함"
-        varchar provider "로그인 수단, 값은 GOOGLE, KAKAO, NAVER 중 하나"
+        varchar provider "로그인 수단, 값은 GOOGLE"
         varchar provider_user_id "로그인 수단이 발급한 사용자 고유 ID"
         datetime created_at "가입 시각, MySQL 기본값 CURRENT_TIMESTAMP로 채움"
         datetime restricted_at "이용 제한 시각, 제한하지 않은 사용자는 NULL"
@@ -198,7 +198,7 @@ erDiagram
 ```mermaid
 erDiagram
     restricted_account {
-        varchar provider PK "로그인 수단, 값은 GOOGLE, KAKAO, NAVER 중 하나"
+        varchar provider PK "로그인 수단, 값은 GOOGLE"
         varchar provider_user_id PK "로그인 수단이 발급한 사용자 고유 ID"
         datetime restricted_at "이용 제한 시각, 탈퇴 시점의 user.restricted_at을 옮김"
         datetime created_at "탈퇴 시각, MySQL 기본값 CURRENT_TIMESTAMP로 채움"
