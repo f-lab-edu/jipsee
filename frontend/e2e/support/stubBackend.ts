@@ -13,11 +13,7 @@ export const STUB_COOKIE = "jipsee-stub-backend";
 export type StubMode = "ok" | "unauthorized" | "serverError";
 
 /** 건물 조회 BFF가 부르는 GET 경로의 응답 방식. 서버가 쿠키 없이 부르므로 건물 id마다 setStubBuildingMode로 정하고 정하지 않은 id는 ok이며 API_URL이 이 서버를 가리키는 개발 서버에서만 쓰임 */
-export type StubBuildingMode =
-	| "ok"
-	| "nearbyFailed"
-	| "nearbyRateLimited"
-	| "detailRateLimited";
+export type StubBuildingMode = "ok" | "nearbyFailed";
 
 const buildingModes = new Map<string, StubBuildingMode>();
 
@@ -111,17 +107,12 @@ export async function startStubBackend(): Promise<Server | null> {
 			if (nearby) {
 				const mode = buildingModes.get(idOf(nearby));
 				if (mode === "nearbyFailed") json(500, { code: "INTERNAL_ERROR" });
-				else if (mode === "nearbyRateLimited") {
-					json(429, { code: "RATE_LIMITED" });
-				} else json(200, { data: STUB_NEARBY });
+				else json(200, { data: STUB_NEARBY });
 				return;
 			}
 			const detail = path.match(/^\/buildings\/([^/]+)$/);
 			if (detail) {
-				const id = idOf(detail);
-				if (buildingModes.get(id) === "detailRateLimited") {
-					json(429, { code: "RATE_LIMITED" });
-				} else json(200, { data: { ...STUB_BUILDING, id } });
+				json(200, { data: { ...STUB_BUILDING, id: idOf(detail) } });
 				return;
 			}
 		}

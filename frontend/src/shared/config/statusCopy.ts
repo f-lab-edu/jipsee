@@ -8,9 +8,6 @@ export const statusCopy: Record<StatusKind, StatusCopy> = {
 		description: "주소가 바르지 않거나 삭제된 페이지예요",
 	},
 	error: { titleLines: [commonCopy.temporaryError] },
-	rateLimited: {
-		titleLines: ["요청이 많아요.", "잠시 후 다시 시도해 주세요"],
-	},
 };
 
 export const statusActionCopy = {

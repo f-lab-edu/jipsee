@@ -84,30 +84,6 @@ describe("BuildingPage", () => {
 		vi.unstubAllEnvs();
 	});
 
-	it("건물 상세가 429이면 본문만 요청 제한 안내로 바꾸고 헤더와 푸터는 유지함", async () => {
-		stubBackend({
-			detail: () => new Response(null, { status: 429 }),
-			nearby: () => Response.json({ data: nearby }),
-		});
-
-		await renderPage();
-
-		const panel = within(screen.getByTestId("partial-status-mobile"));
-
-		expect(panel.getByRole("alert").textContent).toBe(
-			"요청이 많아요. 잠시 후 다시 시도해 주세요",
-		);
-		expect(panel.getByRole("button", { name: "다시 시도" })).toBeTruthy();
-		expect(screen.queryByRole("link", { name: "홈으로 가기" })).toBeNull();
-		expect(screen.queryByRole("button", { name: "홈으로 가기" })).toBeNull();
-		expect(
-			screen.getAllByRole("link", { name: "집씨 홈" }).length,
-		).toBeGreaterThan(0);
-		expect(
-			screen.getAllByRole("link", { name: "데이터 출처" }).length,
-		).toBeGreaterThan(0);
-	});
-
 	it.each([429, 500])(
 		"주변 거래 조회가 %s이면 건물 상세는 그대로 두고 주변 거래 영역만 오류와 다시 시도로 바꿈",
 		async (status) => {

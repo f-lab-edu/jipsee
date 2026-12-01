@@ -16,12 +16,6 @@ describe("searchBuildings", () => {
 		expect(await searchBuildings("망")).toEqual({ kind: "queryTooShort" });
 	});
 
-	it("요청 제한 목업이면 rateLimited를 반환함", async () => {
-		failure.value = "searchRateLimited";
-
-		expect(await searchBuildings("망원동")).toEqual({ kind: "rateLimited" });
-	});
-
 	it("호출 실패 목업이면 failed를 반환함", async () => {
 		failure.value = "searchFailed";
 
@@ -88,14 +82,6 @@ describe("searchBuildings", () => {
 			expect(await searchBuildings("망원동")).toEqual({
 				kind: "queryTooShort",
 			});
-		});
-
-		it("429이면 본문과 상관없이 rateLimited를 반환함", async () => {
-			fetchMock.mockResolvedValue(
-				new Response("Too Many Requests", { status: 429 }),
-			);
-
-			expect(await searchBuildings("망원동")).toEqual({ kind: "rateLimited" });
 		});
 
 		it.each([

@@ -24,14 +24,6 @@ describe("getBuildingDetail", () => {
 		});
 	});
 
-	it("요청 제한 목업이면 rateLimited를 반환함", async () => {
-		failure.value = "buildingRateLimited";
-
-		expect(await getBuildingDetail("11440-망원동-12-3")).toEqual({
-			kind: "rateLimited",
-		});
-	});
-
 	it("호출 실패 목업이면 오류를 던짐", async () => {
 		failure.value = "buildingFailed";
 
@@ -87,26 +79,6 @@ describe("getBuildingDetail", () => {
 			);
 
 			expect(await getBuildingDetail("abc")).toEqual({ kind: "notFound" });
-		});
-
-		it("429이면 본문과 상관없이 rateLimited를 반환함", async () => {
-			fetchMock.mockResolvedValue(
-				new Response("Too Many Requests", { status: 429 }),
-			);
-
-			expect(await getBuildingDetail("11440-망원동-519")).toEqual({
-				kind: "rateLimited",
-			});
-		});
-
-		it("429 ProblemDetail 본문이어도 rateLimited를 반환함", async () => {
-			fetchMock.mockResolvedValue(
-				Response.json({ code: "RATE_LIMITED" }, { status: 429 }),
-			);
-
-			expect(await getBuildingDetail("11440-망원동-519")).toEqual({
-				kind: "rateLimited",
-			});
 		});
 
 		it("500이면 오류를 던짐", async () => {
