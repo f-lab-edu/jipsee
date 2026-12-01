@@ -133,3 +133,169 @@ erDiagram
 ```
 
 - 데이터명, 제공 기관, 갱신 주기, 원본 링크는 변하지 않는 값이므로 저장하지 않음
+
+## 개요 (2단계)
+
+V19 기준 스키마에는 없는 테이블. V16에서 삭제했으며 2단계에서 다시 생성
+
+```mermaid
+erDiagram
+    user["user (사용자 정보)"] {
+        bigint id PK
+    }
+    restricted_account["restricted_account (탈퇴한 이용 제한 사용자)"] {
+        varchar provider PK
+        varchar provider_user_id PK
+    }
+    user ||--o{ chat : "사용자 1명에 대화 N개"
+    chat["chat (챗봇 대화)"] {
+        bigint id PK
+        bigint user_id FK
+    }
+    chat ||--o{ chat_message : "대화 1개에 메시지 N개"
+    chat_message["chat_message (챗봇 대화 메시지)"] {
+        bigint id PK
+        bigint chat_id FK
+    }
+    law ||--o{ law_article : "법령 1개에 조문 N개"
+    law["law (법령)"] {
+        char id PK
+    }
+    law_article["law_article (법령 조문)"] {
+        char law_id PK, FK
+        int article_number PK
+        int branch_number PK
+    }
+```
+
+- 2단계 테이블에는 created_at, updated_at을 둠. 두 컬럼은 MySQL 기본값으로 채우며, JPA 엔티티는 BaseEntity가 같은 값을 넣음
+- `collect_status.source`에 `LAW` 값을 추가함. LAW 행은 데이터 출처 카드에만 사용하며, 챗봇 답변의 기준일에는 law.effective_date를 사용함
+
+## user (2단계)
+
+> 사용자 정보
+
+```mermaid
+erDiagram
+    user {
+        bigint id PK "사용자 ID, 자동으로 증가함"
+        varchar provider "로그인 수단, 값은 GOOGLE, KAKAO, NAVER 중 하나"
+        varchar provider_user_id "로그인 수단이 발급한 사용자 고유 ID"
+        datetime created_at "가입 시각, MySQL 기본값 CURRENT_TIMESTAMP로 채움"
+        datetime restricted_at "이용 제한 시각, 제한하지 않은 사용자는 NULL"
+        datetime updated_at "행 수정 시각, MySQL 기본값 CURRENT_TIMESTAMP와 ON UPDATE CURRENT_TIMESTAMP로 채움"
+    }
+```
+
+- UNIQUE(provider, provider_user_id)이며 provider_user_id는 대소문자를 구분함
+- 탈퇴하면 행을 하드 삭제함
+- 운영자가 이용을 제한하면 restricted_at에 시각을 기록하고, 제한을 풀면 NULL로 되돌림. 제한 사유는 로그에 남김
+
+## restricted_account (2단계)
+
+> 탈퇴한 이용 제한 사용자. 재가입으로 제한을 피하지 못하게 60일 동안 보관함
+
+```mermaid
+erDiagram
+    restricted_account {
+        varchar provider PK "로그인 수단, 값은 GOOGLE, KAKAO, NAVER 중 하나"
+        varchar provider_user_id PK "로그인 수단이 발급한 사용자 고유 ID"
+        datetime restricted_at "이용 제한 시각, 탈퇴 시점의 user.restricted_at을 옮김"
+        datetime created_at "탈퇴 시각, MySQL 기본값 CURRENT_TIMESTAMP로 채움"
+        datetime updated_at "행 수정 시각, MySQL 기본값 CURRENT_TIMESTAMP와 ON UPDATE CURRENT_TIMESTAMP로 채움"
+    }
+```
+
+- 이용 제한된 사용자가 탈퇴하면 user 행을 삭제하기 전에 이 테이블에 행을 넣음
+- 가입할 때 (provider, provider_user_id)가 이 테이블에 있으면 가입을 거부함
+- 매일 한 번 created_at이 60일을 넘은 행을 삭제함
+
+## chat (2단계)
+
+> 챗봇 대화
+
+```mermaid
+erDiagram
+    user ||--o{ chat : "사용자 1명에 대화 N개"
+    chat {
+        bigint id PK "대화 ID, 자동으로 증가함"
+        bigint user_id FK "사용자 ID"
+        varchar building_id "건물 id, {sigungu_code}-{legal_dong_name}-{lot_number} 형식 (거래 묶음 id), S2에서 들어온 대화만 값이 있고 나머지는 NULL"
+        varchar title "대화 제목, 첫 질문의 앞부분, 길이는 목록 화면을 정한 뒤 확정함"
+        datetime created_at "대화 시작 시각, MySQL 기본값 CURRENT_TIMESTAMP로 채움"
+        datetime updated_at "행 수정 시각, MySQL 기본값 CURRENT_TIMESTAMP와 ON UPDATE CURRENT_TIMESTAMP로 채움"
+    }
+```
+
+- 사용자가 삭제하거나 탈퇴할 때까지 보관함
+- building_id에 외래 키를 두지 않음. 건물은 매일 전체 재생성하는 파생 테이블 `deal_group`의 행이라 참조 대상이 될 수 없음
+- user_id FK에 ON DELETE CASCADE를 걸어, 탈퇴하면 대화도 함께 삭제함
+- 대화 목록은 chat_message.id 최댓값의 역순으로 정렬함. id는 작성 순서대로 증가하고 chat_id 인덱스에 함께 저장되어 있어, 테이블 행을 읽지 않고 인덱스만으로 구할 수 있음
+
+## chat_message (2단계)
+
+> 챗봇 대화 메시지
+
+```mermaid
+erDiagram
+    chat ||--o{ chat_message : "대화 1개에 메시지 N개"
+    chat_message {
+        bigint id PK "메시지 ID, 자동으로 증가하며 대화 안의 순서로 사용함"
+        bigint chat_id FK "대화 ID"
+        varchar role "작성자, 값은 USER, ASSISTANT 중 하나"
+        text content "메시지 본문, 길이는 max_tokens를 정한 뒤 실측해 확정함"
+        int input_token_count "LLM 입력 토큰 수, 답변 1개에서 호출한 만큼 합산함, ASSISTANT만 값이 있음"
+        int output_token_count "LLM 출력 토큰 수, 답변 1개에서 호출한 만큼 합산함, ASSISTANT만 값이 있음"
+        datetime created_at "작성 시각, MySQL 기본값 CURRENT_TIMESTAMP로 채움"
+        datetime updated_at "행 수정 시각, MySQL 기본값 CURRENT_TIMESTAMP와 ON UPDATE CURRENT_TIMESTAMP로 채움"
+    }
+```
+
+- chat_id FK에 ON DELETE CASCADE를 걸어, 대화를 삭제하면 메시지도 함께 삭제함
+- 인덱스는 PK와 FK 인덱스만 둠. 대화의 메시지는 chat_id 인덱스로 찾고 id 순서로 정렬함
+
+## law (2단계)
+
+> 법령
+
+```mermaid
+erDiagram
+    law {
+        char id PK "법령ID 6자리, 001248은 주택임대차보호법, 004950은 주택임대차보호법 시행령, 014450은 전세사기피해자 지원 및 주거안정에 관한 특별법, 001706은 민법"
+        varchar name "법령명 한글, 25자 이내 (법령명_한글)"
+        char law_key "법령키, 법령ID(6), 공포일자(8), 공포번호(5)를 이어 붙인 19자리 (법령키)"
+        char effective_date "시행일자, YYYYMMDD 형식 (시행일자), 변경 감지와 답변 기준일 표시에 사용함"
+        datetime loaded_at "적재 시각"
+        datetime created_at "행 생성 시각, MySQL 기본값 CURRENT_TIMESTAMP로 채움"
+        datetime updated_at "행 수정 시각, MySQL 기본값 CURRENT_TIMESTAMP와 ON UPDATE CURRENT_TIMESTAMP로 채움"
+    }
+```
+
+- 법령 4건을 고정으로 저장함
+- 본문 응답에 법령일련번호가 없으므로 law_key를 변경 감지에 사용함
+
+## law_article (2단계)
+
+> 법령 조문
+
+```mermaid
+erDiagram
+    law ||--o{ law_article : "법령 1개에 조문 N개"
+    law_article {
+        char law_id PK, FK "법령ID 6자리"
+        int article_number PK "조문번호, 제N조의M에서 N (조문번호)"
+        int branch_number PK "조문가지번호, 제N조의M에서 M (조문가지번호), 가지가 없으면 0"
+        varchar title "조문제목, 36자 이내 (조문제목), 삭제 조문은 빈 값"
+        text content "조문내용과 항, 호, 목의 본문을 줄바꿈으로 이어 붙인 원문, 최대 2,539자와 5,883바이트"
+        datetime created_at "행 생성 시각, MySQL 기본값 CURRENT_TIMESTAMP로 채움"
+        datetime updated_at "행 수정 시각, MySQL 기본값 CURRENT_TIMESTAMP와 ON UPDATE CURRENT_TIMESTAMP로 채움"
+    }
+```
+
+- FULLTEXT 인덱스를 두지 않음. 챗봇이 목차에서 조문을 골라 PK로 조회하기 때문임
+- 조문여부가 조문인 행만 저장하며, 장과 절 같은 전문 행은 제외함
+- 민법은 제618조부터 제654조까지만 저장함
+- 삭제 조문은 민법 제651조처럼 원본 그대로 저장함
+- API 응답의 law_key 또는 effective_date가 저장된 값과 다르면 해당 law_id의 law_article 행 전체를 삭제하고 다시 적재하며, law 갱신까지 한 트랜잭션으로 처리함
+- 파싱한 조문이 0건이면 교체하지 않고 로그만 남김
+- varchar 길이와 content 최대 길이는 2026-10-27 실측 최댓값 기준이며, varchar 길이를 초과하면 적재에 실패하고 로그를 남김
