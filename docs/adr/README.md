@@ -15,3 +15,4 @@
 | [0009](./0009-monitoring-stack.md)         | Prometheus, Loki, Grafana 기반 모니터링 구성    | 채택 |
 | [0010](./0010-deal-group-summary-table.md) | 건물 검색용 deal_group 요약 테이블              | 채택 |
 | [0011](./0011-mysql-memory.md)             | 운영 MySQL 메모리 상향                          | 채택 |
+| [0012](./0012-start-phase2-docs.md)        | 2단계 착수와 문서 2단계 내용 복원               | 채택 |
