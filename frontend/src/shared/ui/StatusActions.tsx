@@ -14,7 +14,7 @@ interface StatusActionsProps {
  * 공통 > 상태 화면 버튼 묶음
  *
  * - 404는 홈으로 가기만 주 버튼으로 출력
- * - 오류와 요청 제한은 다시 시도를 주 버튼, 홈으로 가기를 보조 버튼으로 출력
+ * - 오류는 다시 시도를 주 버튼, 홈으로 가기를 보조 버튼으로 출력
  */
 export default function StatusActions({
 	kind,

@@ -18,13 +18,10 @@ describe("StatusActions", () => {
 		expect(screen.queryByRole("button")).toBeNull();
 	});
 
-	it.each(["error", "rateLimited"] as const)(
-		"%s는 다시 시도 버튼과 홈으로 가기 링크를 출력함",
-		(kind) => {
-			render(<StatusActions kind={kind} style={statusStyles.mobile} />);
+	it("error는 다시 시도 버튼과 홈으로 가기 링크를 출력함", () => {
+		render(<StatusActions kind="error" style={statusStyles.mobile} />);
 
-			expect(screen.getByRole("button", { name: "다시 시도" })).toBeTruthy();
-			expect(screen.getByRole("link", { name: "홈으로 가기" })).toBeTruthy();
-		},
-	);
+		expect(screen.getByRole("button", { name: "다시 시도" })).toBeTruthy();
+		expect(screen.getByRole("link", { name: "홈으로 가기" })).toBeTruthy();
+	});
 });
