@@ -2,7 +2,7 @@
 // 앱의 소스와 .env.local의 MOCK_SESSION, MOCK_CHAT은 고치지 않아도 됨. 쿠키가 환경 변수보다 앞섬
 // TC_SESSION=in이면 GOOGLE로 로그인하고 없으면 none으로 로그아웃함
 // TC_CHAT은 normal, dailyLimit, serverError, rateLimit, noHistory 중 하나이고 기본은 normal임
-// TC_BUILDING_FAILURE는 none, searchFailed, searchRateLimited, buildingFailed, buildingRateLimited 중 하나이고 기본은 none임
+// TC_BUILDING_FAILURE는 none, searchFailed, buildingFailed 중 하나이고 기본은 none임
 const session = process.env.TC_SESSION === "in" ? "GOOGLE" : "none";
 const chat = process.env.TC_CHAT ?? "normal";
 const buildingFailure = process.env.TC_BUILDING_FAILURE ?? "none";
