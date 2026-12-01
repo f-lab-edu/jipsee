@@ -1,5 +1,1 @@
-export type BuildingMockFailure =
-	| "none"
-	| "searchFailed"
-	| "buildingFailed"
-	| "buildingRateLimited";
+export type BuildingMockFailure = "none" | "searchFailed" | "buildingFailed";

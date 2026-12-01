@@ -10,7 +10,7 @@ import { paths } from "@/shared/routes/paths";
 /**
  * 건물 상세 > 메타데이터
  *
- * - id 파라미터를 디코딩해 조회하고 건물이 없거나 요청 제한이면 빈 메타데이터 반환
+ * - id 파라미터를 디코딩해 조회하고 건물이 없으면 빈 메타데이터 반환
  * - 있으면 건물 이름 또는 주소로 제목 생성
  */
 export async function generateMetadata(

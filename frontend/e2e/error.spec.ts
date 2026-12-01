@@ -1,6 +1,6 @@
-// 오류 화면, 404, 요청 제한(429), 폼 전송 실패 안내 UI TC
+// 오류 화면, 404, 폼 전송 실패 안내 UI TC
 // 기대값: 설계 문서(2026-11-14-error-and-paging-design.md) 3, 4절과 캔버스 "오류와 404" 페이지의 Err* 보드. 미정 항목(7절)은 추천안을 따름
-// 검색과 건물 상세의 실패와 429는 서버가 백엔드를 부르므로 page.route로 가로챌 수 없어 목업 쿠키 jipsee-mock-building을 TC가 직접 정함(support/setBuildingFailure.ts). 로그아웃과 탈퇴의 백엔드 응답은 가짜 백엔드(support/stubBackend.ts)가 정함
+// 검색과 건물 상세의 실패는 서버가 백엔드를 부르므로 page.route로 가로챌 수 없어 목업 쿠키 jipsee-mock-building을 TC가 직접 정함(support/setBuildingFailure.ts). 로그아웃과 탈퇴의 백엔드 응답은 가짜 백엔드(support/stubBackend.ts)가 정함
 // 폼 실패 안내 TC는 로그인한 상태(TC_SESSION=in, 쿠키 jipsee-mock-session)에서만 돌림. 그 밖의 TC는 로그인 여부와 상관없이 돎
 
 import { expect } from "@playwright/test";
@@ -36,7 +36,6 @@ const COPY = {
 	notFoundTitle: "페이지를 찾을 수 없어요",
 	notFoundDescription: "주소가 바르지 않거나 삭제된 페이지예요",
 	errorTitle: "일시적인 오류가 발생했어요",
-	rateTitle: "요청이 많아요. 잠시 후 다시 시도해 주세요",
 	home: "홈으로 가기",
 	retry: "다시 시도",
 	logoutFailed: "로그아웃하지 못했어요. 다시 시도해 주세요",
@@ -200,8 +199,8 @@ for (const { label, viewport, layout } of SCREENS) {
 	}
 }
 
-// E2: 일반 오류와 요청 제한 화면. error.tsx는 예상하지 못한 실패, 429는 데이터 계층이 상태 값으로 돌려준 요청 제한
-// buildingFailed는 건물 상세 조회가 실패해 화면 전체가 일반 오류로 바뀌고, buildingRateLimited는 본문만 요청 제한 안내로 바뀜
+// E2: 일반 오류 화면. error.tsx는 예상하지 못한 실패
+// buildingFailed는 건물 상세 조회가 실패해 화면 전체가 일반 오류로 바뀜
 for (const { label, viewport, layout } of SCREENS) {
 	test.describe(`${label} ${viewport.width}x${viewport.height} 건물 상세 조회 실패`, () => {
 		test.use({ viewport, colorScheme: "light" });
@@ -273,32 +272,6 @@ for (const { label, viewport, layout } of SCREENS) {
 			await expect(page.getByRole("heading", { level: 1 })).toHaveText(
 				HOME_TITLE,
 			);
-		});
-	});
-
-	test.describe(`${label} ${viewport.width}x${viewport.height} 건물 상세 요청 제한`, () => {
-		test.use({ viewport, colorScheme: "light" });
-		test.skip(FAILURE !== "none", "TC_BUILDING_FAILURE가 none일 때만 돌림");
-
-		test(`${caseId("E2", 3)} ${label} 요청 제한이면 본문만 요청 제한 안내로 바뀌고 헤더와 푸터는 남음`, async ({
-			page,
-			context,
-		}) => {
-			await setBuildingFailure(context, "buildingRateLimited");
-			expect(await gotoAndSettle(page, buildingPath(1))).toBe(200);
-			const partial = page.getByTestId(`partial-status-${layout}`);
-			await expect(partial.getByRole("alert")).toHaveText(COPY.rateTitle);
-			await expect(
-				partial.getByRole("button", { name: COPY.retry }),
-			).toBeVisible();
-			// 요청 제한 안내에는 홈으로 가기가 없음
-			await expect(partial.getByRole("link", { name: COPY.home })).toHaveCount(
-				0,
-			);
-			await expect(page.getByTestId(`header-${layout}`)).toBeVisible();
-			await expect(page.getByTestId(`footer-${layout}`)).toBeVisible();
-			// 건물 정보는 그리지 않음
-			await expect(page.getByRole("heading", { level: 1 })).toHaveCount(0);
 		});
 	});
 }
