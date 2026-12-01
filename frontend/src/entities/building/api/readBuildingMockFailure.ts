@@ -13,13 +13,7 @@ export async function readBuildingMockFailure(): Promise<BuildingMockFailure> {
 	const failure = await readMockSetting<BuildingMockFailure>({
 		cookieName: "jipsee-mock-building",
 		envValue: process.env.MOCK_BUILDING,
-		values: [
-			"none",
-			"searchFailed",
-			"searchRateLimited",
-			"buildingFailed",
-			"buildingRateLimited",
-		],
+		values: ["none", "searchFailed", "buildingFailed", "buildingRateLimited"],
 	});
 
 	return failure ?? "none";

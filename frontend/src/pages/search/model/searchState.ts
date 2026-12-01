@@ -1,6 +1,1 @@
-export type SearchState =
-	| "queryTooShort"
-	| "found"
-	| "noResult"
-	| "error"
-	| "rateLimited";
+export type SearchState = "queryTooShort" | "found" | "noResult" | "error";

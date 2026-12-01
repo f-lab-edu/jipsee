@@ -3,7 +3,6 @@ import type { BrowserContext } from "@playwright/test";
 export type BuildingFailure =
 	| "none"
 	| "searchFailed"
-	| "searchRateLimited"
 	| "buildingFailed"
 	| "buildingRateLimited";
 

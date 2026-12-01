@@ -61,15 +61,6 @@ describe("GET /api/buildings/search", () => {
 		);
 	});
 
-	it("백엔드가 429이면 429와 RATE_LIMITED를 반환함", async () => {
-		fetchMock.mockResolvedValue(new Response(null, { status: 429 }));
-
-		const response = await GET(createRequest("keyword=망원동&page=0"));
-
-		expect(response.status).toBe(429);
-		expect(await response.json()).toEqual({ code: "RATE_LIMITED" });
-	});
-
 	it("백엔드 호출이 실패하면 502와 SEARCH_FAILED를 반환함", async () => {
 		fetchMock.mockRejectedValue(new Error("network"));
 

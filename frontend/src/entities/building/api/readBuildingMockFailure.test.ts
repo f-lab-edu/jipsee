@@ -12,9 +12,9 @@ describe("readBuildingMockFailure", () => {
 	});
 
 	it("쿠키에 실패 값이 있으면 그 값을 반환함", async () => {
-		cookieStore.get.mockReturnValue({ value: "searchRateLimited" });
+		cookieStore.get.mockReturnValue({ value: "searchFailed" });
 
-		expect(await readBuildingMockFailure()).toBe("searchRateLimited");
+		expect(await readBuildingMockFailure()).toBe("searchFailed");
 	});
 
 	it("쿠키가 없으면 환경 변수의 값을 반환함", async () => {

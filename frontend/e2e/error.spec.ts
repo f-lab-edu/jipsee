@@ -306,7 +306,6 @@ for (const { label, viewport, layout } of SCREENS) {
 // E3: 검색 결과 영역만 실패. 검색창과 기준 월 안내는 그대로임
 const SEARCH_FAILURES = [
 	{ failure: "searchFailed", title: COPY.errorTitle },
-	{ failure: "searchRateLimited", title: COPY.rateTitle },
 ] as const;
 
 for (const { label, viewport, layout } of SCREENS) {
