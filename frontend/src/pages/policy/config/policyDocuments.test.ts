@@ -68,13 +68,14 @@ describe("정책 문서 데이터", () => {
 		expect(rows.rows).toHaveLength(4);
 	});
 
-	it("처리 위탁 표는 수탁자 네 곳과 위탁 업무, 위탁 항목, 보유 기간 줄로 이루어짐", () => {
+	it("처리 위탁 표는 수탁자 다섯 곳과 위탁 업무, 위탁 항목, 보유 기간 줄로 이루어짐", () => {
 		const [table] = findBlocks(privacyDocument.clauses[3].blocks, "table");
 
 		expect(table.headingLabel).toBe("수탁자");
 		expect(table.groups.map((group) => group.heading)).toEqual([
 			"Oracle",
 			"Anthropic, PBC",
+			"OpenRouter, Inc.",
 			"Cloudflare, Inc. [2단계 확정 전]",
 			"Functional Software, Inc.(Sentry) [2단계 확정 전]",
 		]);
@@ -87,7 +88,7 @@ describe("정책 문서 데이터", () => {
 		}
 	});
 
-	it("국외 이전은 이전받는 자 네 곳이 순서대로 나옴", () => {
+	it("국외 이전은 이전받는 자 다섯 곳이 순서대로 나옴", () => {
 		const headings = findBlocks(privacyDocument.clauses[4].blocks, "rows").map(
 			(block) => block.heading,
 		);
@@ -95,6 +96,7 @@ describe("정책 문서 데이터", () => {
 		expect(headings).toEqual([
 			"Oracle",
 			"Anthropic, PBC",
+			"OpenRouter, Inc.",
 			"Cloudflare, Inc. [2단계 확정 전]",
 			"Functional Software, Inc.(Sentry) [2단계 확정 전]",
 		]);

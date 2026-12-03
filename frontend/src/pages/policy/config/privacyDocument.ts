@@ -156,6 +156,18 @@ export const privacyDocument: PolicyDocument = {
 							],
 						},
 						{
+							heading: "OpenRouter, Inc.",
+							rows: [
+								{ label: "위탁 업무", value: "챗봇 질문을 LLM 제공사로 중계" },
+								{ label: "위탁 항목", value: "대화 내용" },
+								{
+									label: "보유 기간",
+									value:
+										"질문과 답변을 저장하지 않음(토큰 수 같은 이용 기록만 보관)",
+								},
+							],
+						},
+						{
 							heading: "Cloudflare, Inc. [2단계 확정 전]",
 							rows: [
 								{ label: "위탁 업무", value: "CDN, 봇 차단" },
@@ -239,6 +251,34 @@ export const privacyDocument: PolicyDocument = {
 							label: "목적, 기간",
 							value:
 								"챗봇 답변 생성. 제공사는 입력과 출력을 받은 뒤 30일 안에 삭제하며, 이용 정책 위반이 의심되면 최대 2년 보관함",
+						},
+						{
+							label: "거부 방법",
+							value: "챗봇을 이용하지 않거나 탈퇴. 거부 시 챗봇 이용 불가",
+						},
+					],
+				},
+				{
+					kind: "rows",
+					heading: "OpenRouter, Inc.",
+					rows: [
+						{
+							label: "법적 근거",
+							value: "「개인정보 보호법」 제28조의8 제1항 제3호 가목(처리위탁)",
+						},
+						{
+							label: "이전받는 자",
+							value: "OpenRouter, Inc. (support@openrouter.ai)",
+						},
+						{ label: "항목", value: "챗봇에 입력한 질문과 대화 내용" },
+						{
+							label: "시기, 방법",
+							value: "챗봇 질문을 보낼 때마다 네트워크 전송",
+						},
+						{
+							label: "목적, 기간",
+							value:
+								"챗봇 질문을 LLM 제공사로 중계. 질문과 답변을 저장하지 않으며 토큰 수 같은 이용 기록만 보관함",
 						},
 						{
 							label: "거부 방법",
