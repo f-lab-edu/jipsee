@@ -153,6 +153,7 @@ Oct 18, 2026 / @윤상준
 | CDN                 | Cloudflare                          |
 | 에러 추적           | Sentry                              |
 | 요청 제한 (화면 API) | nginx limit_req (IP 단위)           |
+| OpenRouter 계정 설정 | Input & Output Logging과 데이터 사용(학습, 데이터 공유) 설정을 모두 끈 상태로 유지함 |
 
 ## 5. 챗봇 (2단계)
 
