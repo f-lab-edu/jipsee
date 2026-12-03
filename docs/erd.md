@@ -220,8 +220,8 @@ erDiagram
     chat {
         bigint id PK "대화 ID, 자동으로 증가함"
         bigint user_id FK "사용자 ID"
-        varchar building_id "건물 id, {sigungu_code}-{legal_dong_name}-{lot_number} 형식 (거래 묶음 id), S2에서 들어온 대화만 값이 있고 나머지는 NULL"
-        varchar title "대화 제목, 첫 질문의 앞부분, 길이는 목록 화면을 정한 뒤 확정함"
+        varchar building_id "건물 id, {sigungu_code}-{legal_dong_name}-{lot_number} 형식 (거래 묶음 id), S2에서 들어온 대화만 값이 있고 나머지는 NULL, 최대 64자"
+        varchar title "대화 제목, 첫 질문의 앞 40자"
         datetime created_at "대화 시작 시각, MySQL 기본값 CURRENT_TIMESTAMP로 채움"
         datetime updated_at "행 수정 시각, MySQL 기본값 CURRENT_TIMESTAMP와 ON UPDATE CURRENT_TIMESTAMP로 채움"
     }
@@ -243,9 +243,15 @@ erDiagram
         bigint id PK "메시지 ID, 자동으로 증가하며 대화 안의 순서로 사용함"
         bigint chat_id FK "대화 ID"
         varchar role "작성자, 값은 USER, ASSISTANT 중 하나"
-        text content "메시지 본문, 길이는 max_tokens를 정한 뒤 실측해 확정함"
-        int input_token_count "LLM 입력 토큰 수, 답변 1개에서 호출한 만큼 합산함, ASSISTANT만 값이 있음"
-        int output_token_count "LLM 출력 토큰 수, 답변 1개에서 호출한 만큼 합산함, ASSISTANT만 값이 있음"
+        text content "메시지 본문, 질문은 최대 1,000자이고 답변은 max_tokens 1024 이내"
+        json sources "답변 출처 ChatSource 배열, ASSISTANT만 값이 있음"
+        json buildings "답변에 나온 건물 링크 ChatBuildingLink 배열, ASSISTANT만 값이 있음"
+        varchar model "답변한 모델 id, 최대 40자, ASSISTANT만 값이 있음"
+        int input_token_count "LLM 입력 토큰 수, 분류 호출과 본 호출을 합산함, ASSISTANT만 값이 있음"
+        int output_token_count "LLM 출력 토큰 수, 분류 호출과 본 호출을 합산함, ASSISTANT만 값이 있음"
+        int cache_read_token_count "캐시 읽기 토큰 수 (cached_tokens), 분류 호출과 본 호출을 합산함, ASSISTANT만 값이 있음"
+        int cache_write_token_count "캐시 쓰기 토큰 수 (cache_write_tokens), 회차별 사용량을 읽지 못하면 NULL, ASSISTANT만 값이 있음"
+        decimal cost "OpenRouter 사용량의 cost, decimal(12,8), 분류 호출과 본 호출을 합산함, 회차별 사용량을 읽지 못하면 NULL, ASSISTANT만 값이 있음"
         datetime created_at "작성 시각, MySQL 기본값 CURRENT_TIMESTAMP로 채움"
         datetime updated_at "행 수정 시각, MySQL 기본값 CURRENT_TIMESTAMP와 ON UPDATE CURRENT_TIMESTAMP로 채움"
     }
@@ -253,6 +259,8 @@ erDiagram
 
 - chat_id FK에 ON DELETE CASCADE를 걸어, 대화를 삭제하면 메시지도 함께 삭제함
 - 인덱스는 PK와 FK 인덱스만 둠. 대화의 메시지는 chat_id 인덱스로 찾고 id 순서로 정렬함
+- sources와 buildings는 표시 전용 문자열이고 조회 조건이 되지 않아 JSON으로 저장함. 개정으로 조문이 지워져도 기록은 그대로 표시함
+- cost는 기록만 하고 비용 상한은 두지 않음. cache_write_token_count와 cost는 호출 회차마다 원본 사용량을 읽는 어드바이저가 호출되지 않으면 NULL
 
 ## law (2단계)
 
