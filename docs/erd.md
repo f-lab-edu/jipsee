@@ -270,7 +270,7 @@ erDiagram
 erDiagram
     law {
         char id PK "법령ID 6자리, 001248은 주택임대차보호법, 004950은 주택임대차보호법 시행령, 014450은 전세사기피해자 지원 및 주거안정에 관한 특별법, 001706은 민법"
-        varchar name "법령명 한글, 25자 이내 (법령명_한글)"
+        varchar name "법령명 한글, 최대 100자 (법령명_한글)"
         char law_key "법령키, 법령ID(6), 공포일자(8), 공포번호(5)를 이어 붙인 19자리 (법령키)"
         char effective_date "시행일자, YYYYMMDD 형식 (시행일자), 변경 감지와 답변 기준일 표시에 사용함"
         datetime loaded_at "적재 시각"
@@ -293,7 +293,7 @@ erDiagram
         char law_id PK, FK "법령ID 6자리"
         int article_number PK "조문번호, 제N조의M에서 N (조문번호)"
         int branch_number PK "조문가지번호, 제N조의M에서 M (조문가지번호), 가지가 없으면 0"
-        varchar title "조문제목, 36자 이내 (조문제목), 삭제 조문은 빈 값"
+        varchar title "조문제목, 최대 100자 (조문제목), 삭제 조문은 빈 값"
         text content "조문내용과 항, 호, 목의 본문을 줄바꿈으로 이어 붙인 원문, 최대 2,539자와 5,883바이트"
         datetime created_at "행 생성 시각, MySQL 기본값 CURRENT_TIMESTAMP로 채움"
         datetime updated_at "행 수정 시각, MySQL 기본값 CURRENT_TIMESTAMP와 ON UPDATE CURRENT_TIMESTAMP로 채움"
@@ -305,5 +305,5 @@ erDiagram
 - 민법은 제618조부터 제654조까지만 저장함
 - 삭제 조문은 민법 제651조처럼 원본 그대로 저장함
 - API 응답의 law_key 또는 effective_date가 저장된 값과 다르면 해당 law_id의 law_article 행 전체를 삭제하고 다시 적재하며, law 갱신까지 한 트랜잭션으로 처리함
-- 파싱한 조문이 0건이면 교체하지 않고 로그만 남김
-- varchar 길이와 content 최대 길이는 2026-10-27 실측 최댓값 기준이며, varchar 길이를 초과하면 적재에 실패하고 로그를 남김
+- 파싱한 조문이 0건이면 교체하지 않고 Step을 실패시켜 웹훅으로 알림. 로그만 남기면 최신화 실패를 알 수 없기 때문임
+- name과 title은 2026-10-27 실측 최댓값(법령명 25자, 조문제목 36자)보다 길게 varchar(100)으로 정함. content 최대 길이는 같은 실측 기준이며, 길이를 초과하면 적재에 실패하고 로그를 남김
