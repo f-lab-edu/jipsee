@@ -86,7 +86,7 @@ Oct 18, 2026 / @윤상준
 | 항목      | 규칙 |
 | --------- | ---- |
 | 법령 수집  | 매일 1회 법령 4종의 현행 본문을 법령ID로 조회하고(lawService.do target=eflaw), 응답의 법령키와 시행일자를 저장된 값과 비교해 다르면 해당 법령의 조문 전체를 한 트랜잭션으로 교체함. 파싱한 조문이 0건이면 교체하지 않고 Step을 실패시켜 웹훅으로 알림 |
-| 건축물대장 수집 | 월 1회 `getBrTitleInfo`를 법정동 단위로 호출함(`numOfRows` 100, 동시 호출 없이 한 번에 한 법정동). 대상은 `deal_group`에 건물이 있는 (시군구, 법정동)이며 개발계정 한도(10,000회)로 시작함. 법정동마다 한 트랜잭션으로 그 법정동의 기존 행을 모두 삭제한 뒤 새 행을 삽입하고, 건물 id가 `deal_group`에 있는 행만 저장함. 마지막 수집 시각은 `collect_status`의 `BUILDING_REGISTER`에 기록함. 호출량은 월 약 32,300회(재시도 포함 약 42,000회)이고, 한도에 걸리면 다음 날 같은 파라미터로 이어서 수집함 |
+| 건축물대장 수집 | 월 1회 `getBrTitleInfo`를 법정동 단위로 호출함(`numOfRows` 100, 동시 호출 없이 한 번에 한 법정동). 대상은 `deal_group`에 건물이 있는 (시군구, 법정동)이며 개발계정 한도(10,000회)로 시작함. 법정동마다 한 트랜잭션으로 그 법정동의 기존 행을 모두 삭제한 뒤 새 행을 삽입하고, 건물 id가 `deal_group`에 있는 행만 저장함. 마지막 수집 시각은 `collect_status`의 `BUILDING_REGISTER`에 기록하며, `GET /data-sources`에 나오도록 `CollectSource`에 `BUILDING_REGISTER` 상수를 추가하고 `CollectStatusRepository.findAll`의 조회 대상 출처에 포함함. 호출량은 월 약 32,300회(재시도 포함 약 42,000회)이고, 한도에 걸리면 다음 날 같은 파라미터로 이어서 수집함 |
 | 건축물대장 오류 | HTTP 503(`SERVICETIMEOUT_ERROR`)과 본문 없는 HTTP 200은 재시도하고, 본문 없는 응답을 성공으로 처리하지 않음. 재시도도 호출 한도에 포함됨. 서비스 키는 URL 인코딩된 값을 다시 인코딩하지 않고 질의 문자열에 그대로 넣음 |
 | 건물 id 변환 | 표제부의 `sigunguCd`, `bjdongCd`, `platGbCd`, `bun`, `ji`를 `{sigungu_code}-{legal_dong_name}-{lot_number}`로 변환함(규칙은 `docs/public-data-schema.md`의 건물 id 변환). 사전에 없는 법정동과 블록 지번(`platGbCd` 2)은 연결하지 않음. 거래 테이블과 `deal_group` 키는 바꾸지 않고 건물 id 문자열로만 연결함(ADR 0013) |
 | 표시 이름 | `deal_group` 재생성 때 거래 이름(`name`)이 없고 한 건물 id의 동들에서 비어 있지 않은 `bldNm`이 한 가지뿐이면 그 값을 표시 이름 컬럼에 저장함. 그 밖에는 현재 규칙(거래 이름, 없으면 지번 주소)을 유지함. 검색(FULLTEXT)은 거래 이름 `name`만 사용함 |
@@ -117,7 +117,7 @@ Oct 18, 2026 / @윤상준
 | --------- | ------------------------------------------------------------------------------------- |
 | 거래 이력 | 묶음 키가 같은 `rent_deal`, `sale_deal` 거래 전체를 계약일 최신순으로 반환          |
 | 오류      | id 형식이 맞지 않거나 묶음 키가 같은 거래가 없으면 404 `BUILDING_NOT_FOUND` 반환  |
-| 건물 정보 (2단계) | `GET /buildings/{id}` 응답의 `register` 필드(nullable)로 반환하고 새 경로는 만들지 않음. 기준 월(`collect_status`의 `BUILDING_REGISTER`)을 `register`에 함께 포함함. 연결된 표제부가 없으면 null |
+| 건물 정보 (2단계) | `GET /buildings/{id}` 응답의 `register` 필드(nullable)로 반환하고 새 경로는 만들지 않음. 기준 월은 `register`에 포함하지 않고 전월세와 매매 기준 월처럼 `GET /data-sources`의 `BUILDING_REGISTER` 항목으로 조회함. 연결된 표제부가 없으면 null |
 
 ### 주변 거래
 
