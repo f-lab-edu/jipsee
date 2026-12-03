@@ -16,3 +16,4 @@
 | [0010](./0010-deal-group-summary-table.md) | 건물 검색용 deal_group 요약 테이블              | 채택 |
 | [0011](./0011-mysql-memory.md)             | 운영 MySQL 메모리 상향                          | 채택 |
 | [0012](./0012-start-phase2-docs.md)        | 2단계 착수와 문서 2단계 내용 복원               | 채택 |
+| [0013](./0013-building-register-by-building-id.md) | 2단계 건축물대장 도입과 건물 id 연결 | 채택 |
