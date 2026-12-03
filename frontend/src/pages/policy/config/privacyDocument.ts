@@ -242,6 +242,7 @@ export const privacyDocument: PolicyDocument = {
 							value:
 								"Anthropic, PBC (privacy@anthropic.com, dpo@anthropic.com)",
 						},
+						{ label: "이전 국가", value: "미국" },
 						{ label: "항목", value: "챗봇에 입력한 질문과 대화 내용" },
 						{
 							label: "시기, 방법",
@@ -270,6 +271,7 @@ export const privacyDocument: PolicyDocument = {
 							label: "이전받는 자",
 							value: "OpenRouter, Inc. (support@openrouter.ai)",
 						},
+						{ label: "이전 국가", value: "미국" },
 						{ label: "항목", value: "챗봇에 입력한 질문과 대화 내용" },
 						{
 							label: "시기, 방법",
