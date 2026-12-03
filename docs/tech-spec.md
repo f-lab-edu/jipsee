@@ -117,7 +117,7 @@ Oct 18, 2026 / @윤상준
 | --------- | ------------------------------------------------------------------------------------- |
 | 거래 이력 | 묶음 키가 같은 `rent_deal`, `sale_deal` 거래 전체를 계약일 최신순으로 반환          |
 | 오류      | id 형식이 맞지 않거나 묶음 키가 같은 거래가 없으면 404 `BUILDING_NOT_FOUND` 반환  |
-| 건물 정보 (2단계) | `GET /buildings/{id}` 응답의 `register` 필드(nullable)로 반환하고 새 경로는 만들지 않음. 연결된 표제부가 없으면 null |
+| 건물 정보 (2단계) | `GET /buildings/{id}` 응답의 `register` 필드(nullable)로 반환하고 새 경로는 만들지 않음. 기준 월(`collect_status`의 `BUILDING_REGISTER`)을 `register`에 함께 포함함. 연결된 표제부가 없으면 null |
 
 ### 주변 거래
 

@@ -321,7 +321,7 @@ erDiagram
 erDiagram
     building_register {
         varchar management_register_key PK "관리 건축물대장 PK (mgmBldrgstPk), 최대 22자, 중복 없음"
-        varchar building_id "건물 id, {sigungu_code}-{legal_dong_name}-{lot_number} 형식 (거래 묶음 id), 최대 64자, 변환할 수 없으면 NULL"
+        varchar building_id "건물 id, {sigungu_code}-{legal_dong_name}-{lot_number} 형식 (거래 묶음 id), 최대 64자, NOT NULL, 변환할 수 없는 행과 deal_group에 없는 건물 id의 행은 저장하지 않음"
         char sigungu_code "시군구코드 5자리 (sigunguCd), 법정동 단위 교체 조건"
         char legal_dong_code "법정동코드 중 뒤 5자리 (bjdongCd), 법정동 단위 교체 조건"
         char plat_gb_cd "대지구분, 0은 대지, 1은 산, 2는 블록 (platGbCd), 원본 필지 키"
@@ -345,9 +345,9 @@ erDiagram
 ```
 
 - 필지 테이블과 거래의 필지 참조를 두지 않음. `building_id`가 `deal_group`의 묶음 id 문자열과 같으면 같은 건물이며 외래 키는 없음(ADR 0013)
-- `building_id`에 인덱스를 둠. 컬럼은 NULL을 허용하나, 저장 범위가 건물 id가 `deal_group`에 있는 행뿐이라 실제로는 `deal_group`에 있는 값만 저장함
+- `building_id`에 인덱스를 둠. 컬럼은 NOT NULL이며, 변환할 수 없는 행과 `deal_group`에 없는 건물 id의 행은 저장하지 않음
 - 월 1회 법정동 단위로 그 법정동의 행을 모두 삭제한 뒤 새로 삽입함. 한 건물 id에 동이 여러 행으로 저장되며 S2는 동마다 한 줄씩 최대 5동을 표시함
-- 건물 id는 `sigunguCd`, `bjdongCd`, `platGbCd`, `bun`, `ji`를 변환해 구함(`docs/public-data-schema.md`의 건물 id 변환). 블록 지번(`platGbCd` 2)과 법정동 사전에 없는 행은 연결하지 않음
+- 건물 id는 `sigunguCd`, `bjdongCd`, `platGbCd`, `bun`, `ji`를 변환해 구함(`docs/public-data-schema.md`의 건물 id 변환). 블록 지번(`platGbCd` 2)과 법정동 사전에 없는 행은 저장하지 않음
 - 사용승인 연도는 `use_approval_date`의 앞 4자
 - 정수 컬럼은 0과 값 없음을 구별하지 못함
 - 수집은 실거래와 같은 JdbcTemplate을 사용함
