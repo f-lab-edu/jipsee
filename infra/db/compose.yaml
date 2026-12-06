@@ -40,6 +40,33 @@ services:
       timeout: 3s
       retries: 20
 
+  redis:
+    image: redis:8.2.11
+    restart: unless-stopped
+    logging: *logging
+    mem_limit: 384m # 임시 상한
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --save
+      - ""
+      - --maxmemory
+      - 256mb # 임시 상한
+      - --maxmemory-policy
+      - noeviction
+      - --requirepass
+      - ${REDIS_PASSWORD:?REDIS_PASSWORD is required}
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD}
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
   flyway:
     image: flyway/flyway:12.11.0
     profiles: [schema]
@@ -66,3 +93,4 @@ volumes:
   mysql-data:
     external: true
     name: jipsee_mysql-data
+  redis-data:

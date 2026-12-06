@@ -7,7 +7,9 @@ if [[ $app != api && ! ($app == batch && -n ${2:-}) ]]; then
   echo "사용법: $0 api | $0 batch <Job 이름>" >&2
   exit 1
 fi
-docker compose -f backend/compose.yaml up -d --wait mysql
+services=(mysql)
+[[ $app == api ]] && services+=(redis)
+docker compose -f backend/compose.yaml up -d --wait "${services[@]}"
 docker compose -f backend/compose.yaml -f backend/compose.schema.yaml run --rm flyway
 conf=backend/core/src/main/resources/jipsee-core-local.yml
 [[ -f "$conf" ]] || cp "$conf.example" "$conf"
