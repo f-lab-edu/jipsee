@@ -22,5 +22,10 @@ if [[ "$app" = batch ]]; then
   fi
   JIPSEE_BATCH_RUN_JOB=$2 ./gradlew :batch:bootRun
 else
+  # ~/.config/jipsee/env에서 구글 값을 읽음
+  if [[ -f ~/.config/jipsee/env ]]; then
+    # shellcheck source=/dev/null
+    set -a && . ~/.config/jipsee/env && set +a
+  fi
   ./gradlew :api:bootRun
 fi

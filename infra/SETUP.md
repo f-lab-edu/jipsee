@@ -38,7 +38,7 @@ sudo install -d -o 1000 -g 1000 -m 755 /var/lib/jipsee-jenkins
 
 | 파일              | 변수                                                                                                                                       |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `.env`            | `MYSQL_ROOT_PASSWORD`, `DB_USERNAME`, `DB_PASSWORD`, `REDIS_PASSWORD`                                                                      |
+| `.env`            | `MYSQL_ROOT_PASSWORD`, `DB_USERNAME`, `DB_PASSWORD`, `REDIS_PASSWORD`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`                          |
 | `job.env`         | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `DATA_GO_KR_KEY`                                                                                   |
 | `frontend/.env`   | `SITE_URL` (`https://jipsee.link`), `API_URL` (`https://api.jipsee.link`)                                                                  |
 | `jenkins/.env`    | `DOCKER_GID` (필수), `ALERT_WEBHOOK_URL` (선택)                                                                                            |
