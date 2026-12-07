@@ -7,7 +7,9 @@ if [[ $app != api && ! ($app == batch && -n ${2:-}) ]]; then
   echo "사용법: $0 api | $0 batch <Job 이름>" >&2
   exit 1
 fi
-docker compose -f backend/compose.yaml up -d --wait mysql
+services=(mysql)
+[[ $app == api ]] && services+=(redis)
+docker compose -f backend/compose.yaml up -d --wait "${services[@]}"
 docker compose -f backend/compose.yaml -f backend/compose.schema.yaml run --rm flyway
 conf=backend/core/src/main/resources/jipsee-core-local.yml
 [[ -f "$conf" ]] || cp "$conf.example" "$conf"
@@ -20,5 +22,10 @@ if [[ "$app" = batch ]]; then
   fi
   JIPSEE_BATCH_RUN_JOB=$2 ./gradlew :batch:bootRun
 else
+  # ~/.config/jipsee/env에서 구글 값을 읽음
+  if [[ -f ~/.config/jipsee/env ]]; then
+    # shellcheck source=/dev/null
+    set -a && . ~/.config/jipsee/env && set +a
+  fi
   ./gradlew :api:bootRun
 fi

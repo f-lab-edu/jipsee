@@ -11,6 +11,7 @@
 | web             | 프론트 (Next.js, `/opt/jipsee/frontend`)            | `127.0.0.1:8100`                                  |
 | batch job       | Jenkins가 실행하는 배치 컨테이너 `jipsee-job-<job>` | 없음                                              |
 | mysql           | DB                                                  | `127.0.0.1:3307` (DB 툴은 SSH 터널)               |
+| redis           | 로그인 세션, 챗봇 일일 한도 (내부 접속, 비밀번호)   | 없음 (`docker exec`로 `redis-cli`)                |
 | flyway          | 스키마 마이그레이션 (수동 실행)                     | 없음                                              |
 | fluent-bit      | 앱 로그를 Loki로 전송                               | 내부 2020                                         |
 | jenkins         | 배치 스케줄 실행 (매일 04:00 KST)                   | `127.0.0.1:8095`                                  |
@@ -72,7 +73,7 @@
 | -------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | `compose.yaml`                               | `docker compose --env-file .env --env-file .env.deploy up -d --no-deps app`                    |
 | `fluent-bit/*`                               | `docker compose --env-file .env --env-file .env.deploy restart fluent-bit`                     |
-| `db/compose.yaml`                            | `docker compose -f db/compose.yaml --env-file .env up -d mysql`                                |
+| `db/compose.yaml`                            | `docker compose -f db/compose.yaml --env-file .env up -d mysql redis`                          |
 | `db/schema/*.sql`                            | `docker compose -f db/compose.yaml --env-file .env --profile schema run --rm flyway`           |
 | `jenkins/compose.yaml`, `jenkins/Dockerfile` | `docker compose -f jenkins/compose.yaml build && docker compose -f jenkins/compose.yaml up -d` |
 | `frontend/compose.yaml`                      | `docker compose --env-file .env --env-file .env.deploy up -d --no-deps web` (`/opt/jipsee/frontend`에서 실행)                  |
