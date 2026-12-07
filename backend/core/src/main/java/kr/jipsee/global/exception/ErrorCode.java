@@ -16,6 +16,8 @@ public enum ErrorCode {
     INTERNAL_ERROR(ErrorKind.INTERNAL, "예기치 못한 오류가 발생했습니다."),
     VALIDATION_FAILED(ErrorKind.INVALID, "입력값이 올바르지 않습니다."),
     INVALID_REQUEST(ErrorKind.INVALID, "요청 형식이 올바르지 않습니다."),
+    UNAUTHENTICATED(ErrorKind.UNAUTHENTICATED, "로그인이 필요해요."),
+    ACCOUNT_REJECTED(ErrorKind.UNAUTHENTICATED, "이용이 제한된 계정이에요."),
     PATH_NOT_FOUND(ErrorKind.NOT_FOUND, "요청한 주소를 찾을 수 없습니다."),
     BUILDING_NOT_FOUND(ErrorKind.NOT_FOUND, "요청한 건물을 찾을 수 없습니다."),
     KEYWORD_TOO_SHORT(ErrorKind.INVALID, "검색어는 두 글자 이상 입력해야 합니다."),

@@ -123,7 +123,7 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
 }
 ```
 
-Spatial, FULLTEXT, and bulk SQL go through `JdbcTemplate`, not `@Query(nativeQuery = true)`.
+New code runs bulk DML through QueryDSL (`JPAQueryFactory` in a `*RepositoryCustomImpl`), not `@Query(nativeQuery = true)`. `JdbcTemplate` is used only in `batch` and in the existing core `deal` repositories (spatial, FULLTEXT, bulk insert).
 
 ## Pagination
 
@@ -178,7 +178,7 @@ The `(createdAt, id)` tuple breaks ties so the cursor is stable when timestamps 
 ## Bulk Inserts
 
 `GenerationType.IDENTITY` prevents Hibernate insert batching on MySQL (Hibernate needs the generated key
-per row), so `saveAll` on a big list is N round-trips. Use `JdbcTemplate.batchUpdate` for bulk inserts and
+per row), so `saveAll` on a big list is N round-trips. In `batch` and in the existing core `deal` repositories, use `JdbcTemplate.batchUpdate` for bulk inserts and
 enable `rewriteBatchedStatements=true` on the JDBC URL so the driver rewrites them into multi-row inserts:
 
 ```
@@ -209,6 +209,6 @@ jdbcTemplate.batchUpdate(
 - Agent adds setters to entities — use behavior methods instead
 - Agent forgets `orphanRemoval = true` on `@OneToMany` — child records become orphans
 - Agent writes N+1 without realizing — check for `items` access in loops
-- Agent expects Hibernate to batch IDENTITY inserts — use `JdbcTemplate.batchUpdate`
+- Agent expects Hibernate to batch IDENTITY inserts — use `JdbcTemplate.batchUpdate` (only in `batch` and the existing core `deal` repositories)
 - Agent uses `@Setter` / `@Data` / `@Builder` / `@AllArgsConstructor` — only `@Getter`, `@NoArgsConstructor(access = AccessLevel.PROTECTED)`, `@RequiredArgsConstructor`, `@Slf4j` are allowed
 - Agent declares `createdAt` / `updatedAt` on an entity — extend `BaseEntity` instead

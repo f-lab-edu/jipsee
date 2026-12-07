@@ -5,6 +5,8 @@ plugins {
 
 dependencies {
     api("org.springframework.boot:spring-boot-starter-data-jpa")
+    implementation("io.github.openfeign.querydsl:querydsl-jpa:7.8")
+    annotationProcessor("io.github.openfeign.querydsl:querydsl-apt:7.8:jpa")
     runtimeOnly("com.mysql:mysql-connector-j")
 
     testFixturesApi("org.springframework.boot:spring-boot-starter-test")
