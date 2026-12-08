@@ -19,6 +19,12 @@ spring:
     data:
       redis:
         flush-mode: immediate
+  security:
+    oauth2:
+      client:
+        registration:
+          google:
+            scope: openid
 
 management:
   server:
@@ -52,3 +58,22 @@ spring:
     redis:
       host: ${REDIS_HOST}
       password: ${REDIS_PASSWORD}
+  security:
+    oauth2:
+      client:
+        registration:
+          google:
+            client-id: ${GOOGLE_CLIENT_ID}
+            client-secret: ${GOOGLE_CLIENT_SECRET}
+
+---
+spring:
+  config:
+    activate:
+      on-profile: dev
+  security:
+    oauth2:
+      client:
+        registration:
+          google:
+            redirect-uri: ${GOOGLE_REDIRECT_URI}

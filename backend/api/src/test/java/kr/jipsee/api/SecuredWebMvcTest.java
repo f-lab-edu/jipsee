@@ -6,7 +6,11 @@ import java.lang.annotation.Inherited;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
+import kr.jipsee.api.security.JipseeOidcUserService;
 import kr.jipsee.api.security.JsonAuthenticationEntryPoint;
+import kr.jipsee.api.security.LoginFailureHandler;
+import kr.jipsee.api.security.LoginNextResolver;
+import kr.jipsee.api.security.LoginSuccessHandler;
 import kr.jipsee.api.security.SecurityConfig;
 import kr.jipsee.api.security.SessionTerminator;
 import kr.jipsee.user.service.UserService;
@@ -34,6 +38,10 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 @Import({
     SecurityConfig.class,
     JsonAuthenticationEntryPoint.class,
+    LoginNextResolver.class,
+    JipseeOidcUserService.class,
+    LoginSuccessHandler.class,
+    LoginFailureHandler.class,
     SessionTerminator.class,
     SecuredWebMvcTest.SessionCookieConfiguration.class
 })
