@@ -17,7 +17,7 @@ import org.springframework.test.web.servlet.client.RestTestClient;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureRestTestClient
 @ActiveProfiles("test")
-@Import(TestcontainersConfiguration.class)
+@Import({TestcontainersConfiguration.class, RedisTestcontainersConfiguration.class})
 class PrometheusEndpointIntegrationTest {
 
     @Autowired
@@ -64,8 +64,8 @@ class PrometheusEndpointIntegrationTest {
     }
 
     @Test
-    @DisplayName("API 포트의 /actuator 경로는 404를 반환함")
-    void API_포트의_actuator_경로는_404를_반환함() {
+    @DisplayName("API 포트의 /actuator 경로는 익명 요청이면 401을 반환함")
+    void API_포트의_actuator_경로는_익명_요청이면_401을_반환함() {
         // when
         var prometheus = restTestClient
                 .get()
@@ -77,7 +77,12 @@ class PrometheusEndpointIntegrationTest {
                 .exchange();
 
         // then
-        prometheus.expectStatus().isNotFound();
-        health.expectStatus().isNotFound();
+        prometheus
+                .expectStatus()
+                .isUnauthorized()
+                .expectBody()
+                .jsonPath("$.code")
+                .isEqualTo("UNAUTHENTICATED");
+        health.expectStatus().isUnauthorized();
     }
 }

@@ -1,12 +1,24 @@
 server:
   port: 8080
   shutdown: graceful
+  forward-headers-strategy: native
+  tomcat:
+    use-relative-redirects: true
+  servlet:
+    session:
+      cookie:
+        max-age: 14d
 
 spring:
   config:
     import: classpath:jipsee-core.yml
   profiles:
     default: local
+  session:
+    timeout: 14d
+    data:
+      redis:
+        flush-mode: immediate
 
 management:
   server:
@@ -30,3 +42,13 @@ jipsee:
     allowed-origins:
       - https://jipsee.link
       - https://www.jipsee.link
+
+---
+spring:
+  config:
+    activate:
+      on-profile: dev | prod
+  data:
+    redis:
+      host: ${REDIS_HOST}
+      password: ${REDIS_PASSWORD}

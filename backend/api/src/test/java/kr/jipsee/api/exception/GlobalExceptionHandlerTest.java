@@ -2,6 +2,7 @@ package kr.jipsee.api.exception;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -11,17 +12,22 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Positive;
+import java.util.List;
+import kr.jipsee.api.SecuredWebMvcTest;
 import kr.jipsee.global.exception.BusinessException;
 import kr.jipsee.global.exception.ErrorCode;
+import kr.jipsee.user.dto.AuthUser;
+import kr.jipsee.user.entity.Provider;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -29,7 +35,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-@WebMvcTest(controllers = GlobalExceptionHandlerTest.TestController.class)
+@SecuredWebMvcTest(GlobalExceptionHandlerTest.TestController.class)
 @Import(GlobalExceptionHandlerTest.TestController.class)
 class GlobalExceptionHandlerTest {
 
@@ -72,6 +78,11 @@ class GlobalExceptionHandlerTest {
             @Positive Integer withoutPayload,
             Integer number) {}
 
+    private ResultActions perform(MockHttpServletRequestBuilder request) throws Exception {
+        return mockMvc.perform(request.with(authentication(UsernamePasswordAuthenticationToken.authenticated(
+                new AuthUser(1L, Provider.GOOGLE), null, List.of()))));
+    }
+
     private static void assertErrorResponse(ResultActions result, int status, String code) throws Exception {
         result.andExpect(status().is(status))
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
@@ -87,7 +98,7 @@ class GlobalExceptionHandlerTest {
         @DisplayName("검증에 실패하면 VALIDATION_FAILED를 반환함")
         void 검증에_실패하면_VALIDATION_FAILED를_반환함() throws Exception {
             // when
-            var result = mockMvc.perform(get("/test/param").param("value", "-1"));
+            var result = perform(get("/test/param").param("value", "-1"));
 
             // then
             assertErrorResponse(result, 400, "VALIDATION_FAILED");
@@ -97,7 +108,7 @@ class GlobalExceptionHandlerTest {
         @DisplayName("제약에 payload가 있으면 payload에 매핑된 ErrorCode를 반환함")
         void 제약에_payload가_있으면_payload에_매핑된_ErrorCode를_반환함() throws Exception {
             // when
-            var result = mockMvc.perform(get("/test/model").param("withPayload", "0"));
+            var result = perform(get("/test/model").param("withPayload", "0"));
 
             // then
             assertErrorResponse(result, 400, "KEYWORD_TOO_SHORT");
@@ -107,7 +118,7 @@ class GlobalExceptionHandlerTest {
         @DisplayName("제약에 payload가 없으면 VALIDATION_FAILED를 반환함")
         void 제약에_payload가_없으면_VALIDATION_FAILED를_반환함() throws Exception {
             // when
-            var result = mockMvc.perform(get("/test/model").param("withoutPayload", "-1"));
+            var result = perform(get("/test/model").param("withoutPayload", "-1"));
 
             // then
             assertErrorResponse(result, 400, "VALIDATION_FAILED");
@@ -117,7 +128,7 @@ class GlobalExceptionHandlerTest {
         @DisplayName("모델 속성의 타입이 맞지 않으면 INVALID_REQUEST를 반환함")
         void 모델_속성의_타입이_맞지_않으면_INVALID_REQUEST를_반환함() throws Exception {
             // when
-            var result = mockMvc.perform(get("/test/model").param("number", "a"));
+            var result = perform(get("/test/model").param("number", "a"));
 
             // then
             assertErrorResponse(result, 400, "INVALID_REQUEST");
@@ -127,7 +138,7 @@ class GlobalExceptionHandlerTest {
         @DisplayName("필수 파라미터가 없으면 INVALID_REQUEST를 반환함")
         void 필수_파라미터가_없으면_INVALID_REQUEST를_반환함() throws Exception {
             // when
-            var result = mockMvc.perform(get("/test/param"));
+            var result = perform(get("/test/param"));
 
             // then
             assertErrorResponse(result, 400, "INVALID_REQUEST");
@@ -137,7 +148,7 @@ class GlobalExceptionHandlerTest {
         @DisplayName("없는 경로를 요청하면 PATH_NOT_FOUND를 반환함")
         void 없는_경로를_요청하면_PATH_NOT_FOUND를_반환함() throws Exception {
             // when
-            var result = mockMvc.perform(get("/test/missing"));
+            var result = perform(get("/test/missing"));
 
             // then
             assertErrorResponse(result, 404, "PATH_NOT_FOUND");
@@ -147,7 +158,7 @@ class GlobalExceptionHandlerTest {
         @DisplayName("지원하지 않는 요청 방식이면 METHOD_NOT_ALLOWED를 반환함")
         void 지원하지_않는_요청_방식이면_METHOD_NOT_ALLOWED를_반환함() throws Exception {
             // when
-            var result = mockMvc.perform(post("/test/param"));
+            var result = perform(post("/test/param"));
 
             // then
             assertErrorResponse(result, 405, "METHOD_NOT_ALLOWED");
@@ -157,8 +168,8 @@ class GlobalExceptionHandlerTest {
         @DisplayName("지원하지 않는 본문 형식이면 UNSUPPORTED_MEDIA_TYPE을 반환함")
         void 지원하지_않는_본문_형식이면_UNSUPPORTED_MEDIA_TYPE을_반환함() throws Exception {
             // when
-            var result = mockMvc.perform(
-                    post("/test/body").contentType(MediaType.TEXT_PLAIN).content("body"));
+            var result =
+                    perform(post("/test/body").contentType(MediaType.TEXT_PLAIN).content("body"));
 
             // then
             assertErrorResponse(result, 415, "UNSUPPORTED_MEDIA_TYPE");
@@ -169,7 +180,7 @@ class GlobalExceptionHandlerTest {
     @DisplayName("건물을 찾지 못한 BusinessException이면 404 BUILDING_NOT_FOUND를 반환함")
     void 건물을_찾지_못한_BusinessException이면_404_BUILDING_NOT_FOUND를_반환함() throws Exception {
         // when
-        var result = mockMvc.perform(get("/test/business"));
+        var result = perform(get("/test/business"));
 
         // then
         assertErrorResponse(result, 404, "BUILDING_NOT_FOUND");
@@ -179,7 +190,7 @@ class GlobalExceptionHandlerTest {
     @DisplayName("처리하지 못한 예외면 예외 메시지를 노출하지 않고 INTERNAL_ERROR를 반환함")
     void 처리하지_못한_예외면_예외_메시지를_노출하지_않고_INTERNAL_ERROR를_반환함() throws Exception {
         // when
-        var result = mockMvc.perform(get("/test/unhandled"));
+        var result = perform(get("/test/unhandled"));
 
         // then
         assertErrorResponse(result, 500, "INTERNAL_ERROR");

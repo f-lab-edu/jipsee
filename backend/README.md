@@ -9,7 +9,7 @@ Spring Boot 4, Java 25, MySQL 8.4
 - API: `./backend/local.sh api`
 - 배치: `DATA_GO_KR_KEY=<공공데이터포털 인코딩 키> ./backend/local.sh batch <Job 이름>`
 - 스크립트 순서: DB 실행, 스키마 적용, `core/src/main/resources/jipsee-core-local.yml` 생성(없을 때만 example 복사), 앱 실행
-- 기본 프로필은 `local`. `dev`, `prod`는 `SPRING_PROFILES_ACTIVE`, `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` 필요
+- 기본 프로필은 `local`. `dev`, `prod`는 `SPRING_PROFILES_ACTIVE`, `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`가 필요. API는 `REDIS_HOST`, `REDIS_PASSWORD`가 추가로 필요
 
 ## 스키마
 
