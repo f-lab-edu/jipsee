@@ -1,6 +1,6 @@
 import type { Metadata, ResolvingMetadata } from "next";
 import { getDataSourceCards } from "@/entities/dataSource/api/getDataSourceCards";
-import { getSession } from "@/entities/session/api/getSession";
+import { getSessionOrNull } from "@/entities/session/api/getSessionOrNull";
 import { dataSourcesCopy } from "@/pages/policy/config/dataSourcesCopy";
 import DataSourcesPage from "@/pages/policy/ui/DataSourcesPage";
 import { toPageMetadata } from "@/shared/lib/metadata/toPageMetadata";
@@ -27,7 +27,7 @@ export async function generateMetadata(
  */
 export default async function Page() {
 	const [session, items] = await Promise.all([
-		getSession(),
+		getSessionOrNull(),
 		getDataSourceCards(),
 	]);
 

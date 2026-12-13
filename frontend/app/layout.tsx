@@ -2,7 +2,7 @@ import "@seed-design/css/all.css";
 import "./theme.css";
 import { generateThemingScript } from "@seed-design/css/theming";
 import type { Metadata, Viewport } from "next";
-import { getSession } from "@/entities/session/api/getSession";
+import { getSessionOrNull } from "@/entities/session/api/getSessionOrNull";
 import SessionProvider from "@/entities/session/ui/SessionProvider";
 import { phase2RoutesEnabled } from "@/shared/config/phase2Routes";
 import { siteMetadata } from "@/shared/config/siteMetadata";
@@ -35,7 +35,7 @@ export const viewport: Viewport = {
  * - phase2RoutesEnabled가 false이면 하단 내비게이션이 없으므로 data-bottom-nav="off"로 CSS가 간격을 다시 계산
  */
 export default async function RootLayout({ children }: LayoutProps<"/">) {
-	const session = await getSession();
+	const session = await getSessionOrNull();
 
 	return (
 		<html

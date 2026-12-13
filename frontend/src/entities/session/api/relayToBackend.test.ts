@@ -62,7 +62,7 @@ describe("relayToBackend", () => {
 		);
 
 		const [url, init] = fetchMock.mock.calls[0];
-		expect(url).toBe("http://backend:8080/api/users/me");
+		expect(url).toBe("http://backend:8080/users/me");
 		expect(init.method).toBe("DELETE");
 		expect(new Headers(init.headers).get("cookie")).toBe("SESSION=abc");
 		expect(init.redirect).toBe("manual");
@@ -92,6 +92,18 @@ describe("relayToBackend", () => {
 
 	it("로그아웃은 백엔드가 302를 주면 성공으로 봄", async () => {
 		fetchMock.mockResolvedValue(createUpstream(302, []));
+
+		const response = await relayToBackend(
+			createRequest({ origin: SITE_ORIGIN }),
+			backendPaths.logout,
+		);
+
+		expect(response.status).toBe(303);
+		expect(response.headers.get("location")).toBe("/");
+	});
+
+	it("로그아웃은 백엔드가 204를 주면 성공으로 봄", async () => {
+		fetchMock.mockResolvedValue(createUpstream(204, []));
 
 		const response = await relayToBackend(
 			createRequest({ origin: SITE_ORIGIN }),
