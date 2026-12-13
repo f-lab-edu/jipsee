@@ -1,13 +1,17 @@
 package kr.jipsee.api.exception;
 
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Payload;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import kr.jipsee.api.security.SessionTerminator;
 import kr.jipsee.global.exception.BusinessException;
 import kr.jipsee.global.exception.ErrorCode;
 import kr.jipsee.global.exception.ErrorKind;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.MessageSourceResolvable;
 import org.springframework.http.HttpHeaders;
@@ -32,21 +36,42 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
  * - 요청 DTO 검사 실패(MethodArgumentNotValidException)는 첫 오류의 제약 payload(ValidationPayload)로 ErrorCode를 정함
  * - ErrorCode의 ErrorKind를 HTTP 상태로 바꾸는 곳은 이 클래스 한 곳임
  * - 매핑되지 않은 예외는 INTERNAL_ERROR로 반환하고 로깅
+ * - 삭제된 세션을 저장하려다 실패한 요청은 세션을 정리하고 UNAUTHENTICATED로 반환
  */
 @RestControllerAdvice
 @Slf4j
+@RequiredArgsConstructor
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     private static final String INTERNAL_ERROR_MESSAGE = "처리하지 못한 예외";
+    // Spring Session의 RedisSessionRepository가 삭제된 세션을 저장할 때 던지는 예외 메시지
+    private static final String SESSION_INVALIDATED_MESSAGE = "Session was invalidated";
 
     private static final Map<Class<? extends Payload>, ErrorCode> PAYLOAD_ERROR_CODES = Map.of(
             ValidationPayload.InvalidRequest.class, ErrorCode.INVALID_REQUEST,
             ValidationPayload.KeywordTooShort.class, ErrorCode.KEYWORD_TOO_SHORT);
 
+    private final SessionTerminator sessionTerminator;
+
     @ExceptionHandler(Exception.class)
     public ProblemDetail handleGenericException(Exception exception) {
         log.error(INTERNAL_ERROR_MESSAGE, exception);
         return toErrorResponse(ErrorCode.INTERNAL_ERROR);
+    }
+
+    /**
+     * 탈퇴와 겹친 같은 세션의 요청은 세션 저장에 실패함
+     * - 컨트롤러 밖에서 발생하면 /error 처리 중에 다시 발생해 여기서 처리
+     * - /error 처리에서는 삭제 쿠키가 발급되지 않음. 삭제 쿠키는 탈퇴 응답이 반환
+     */
+    @ExceptionHandler(IllegalStateException.class)
+    public ProblemDetail handleIllegalStateException(
+            IllegalStateException exception, HttpServletRequest request, HttpServletResponse response) {
+        if (!SESSION_INVALIDATED_MESSAGE.equals(exception.getMessage())) {
+            return handleGenericException(exception);
+        }
+        sessionTerminator.terminate(request, response);
+        return toErrorResponse(ErrorCode.UNAUTHENTICATED);
     }
 
     @ExceptionHandler(BusinessException.class)
