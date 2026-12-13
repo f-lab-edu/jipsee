@@ -14,8 +14,11 @@ abstract class LoginTestSupport {
     @Autowired
     UserRepository userRepository;
 
+    @Autowired
+    RestrictedAccountRepository restrictedAccounts;
+
     @AfterEach
-    void deleteUsers(@Autowired RestrictedAccountRepository restrictedAccounts) {
+    void deleteUsers() {
         restrictedAccounts.deleteAllInBatch();
         userRepository.deleteAllInBatch();
     }

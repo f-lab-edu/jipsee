@@ -1,9 +1,11 @@
 package kr.jipsee.user.service;
 
+import static kr.jipsee.user.entity.QRestrictedAccount.restrictedAccount;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.Assertions.tuple;
 
+import com.querydsl.jpa.impl.JPAQueryFactory;
 import java.time.LocalDateTime;
 import kr.jipsee.TestcontainersConfiguration;
 import kr.jipsee.global.exception.BusinessException;
@@ -22,6 +24,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @SpringBootTest
 @ActiveProfiles("test")
@@ -38,6 +41,12 @@ class UserServiceTest {
 
     @Autowired
     RestrictedAccountRepository restrictedAccountRepository;
+
+    @Autowired
+    JPAQueryFactory queryFactory;
+
+    @Autowired
+    TransactionTemplate transactionTemplate;
 
     @BeforeEach
     void setUp() {
@@ -162,16 +171,13 @@ class UserServiceTest {
 
     @Test
     @DisplayName("제한 계정 정리는 기준 시각 이전에 생성된 행만 삭제하고 삭제한 행 수를 반환함")
-    void 제한_계정_정리는_기준_시각_이전에_생성된_행만_삭제하고_삭제한_행_수를_반환함() throws InterruptedException {
+    void 제한_계정_정리는_기준_시각_이전에_생성된_행만_삭제하고_삭제한_행_수를_반환함() {
         // given
+        LocalDateTime threshold = LocalDateTime.of(2026, 10, 1, 0, 0);
         insertRestrictedAccount("old");
-        // created_at은 저장할 때 자동으로 기록되고 초 단위라서 1초 넘게 간격을 둠
-        Thread.sleep(1100);
+        changeCreatedAt("old", threshold.minusDays(1));
         insertRestrictedAccount("recent");
-        LocalDateTime threshold = restrictedAccountRepository
-                .findById(new RestrictedAccount.Key(Provider.GOOGLE, "recent"))
-                .orElseThrow()
-                .getCreatedAt();
+        changeCreatedAt("recent", threshold);
 
         // when
         long deleted = userService.deleteRestrictedAccountsCreatedBefore(threshold);
@@ -185,6 +191,15 @@ class UserServiceTest {
 
     private void insertRestrictedAccount(String providerUserId) {
         restrictedAccountRepository.save(RestrictedAccount.create(Provider.GOOGLE, providerUserId, RESTRICTED_AT));
+    }
+
+    /** createdAt은 저장할 때 자동 기록되어 QueryDSL 일괄 update로 변경 */
+    private void changeCreatedAt(String providerUserId, LocalDateTime createdAt) {
+        transactionTemplate.executeWithoutResult(status -> queryFactory
+                .update(restrictedAccount)
+                .set(restrictedAccount.createdAt, createdAt)
+                .where(restrictedAccount.providerUserId.eq(providerUserId))
+                .execute());
     }
 
     /** 이용 제한 시각을 바꾸는 엔티티 메서드가 없어 필드에 직접 설정 */
