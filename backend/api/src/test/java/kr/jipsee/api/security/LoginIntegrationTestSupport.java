@@ -10,13 +10,11 @@ import java.util.List;
 import kr.jipsee.RedisTestcontainersConfiguration;
 import kr.jipsee.TestcontainersConfiguration;
 import kr.jipsee.user.repository.RestrictedAccountRepository;
-import org.junit.jupiter.api.AfterEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.session.data.redis.RedisSessionRepository;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
@@ -31,16 +29,10 @@ import org.springframework.web.util.UriComponentsBuilder;
 @ActiveProfiles("test")
 @Import({TestcontainersConfiguration.class, RedisTestcontainersConfiguration.class, GoogleOAuth2TestConfiguration.class
 })
-abstract class LoginIntegrationTestSupport {
-
-    static final String SESSION_COOKIE = "SESSION";
-    static final String SESSION_KEY_PREFIX = "spring:session:sessions:";
+abstract class LoginIntegrationTestSupport extends LoginTestSupport {
 
     @Autowired
     MockMvc mockMvc;
-
-    @Autowired
-    JdbcTemplate jdbcTemplate;
 
     @Autowired
     StringRedisTemplate stringRedisTemplate;
@@ -50,12 +42,6 @@ abstract class LoginIntegrationTestSupport {
 
     @MockitoSpyBean
     RedisSessionRepository sessionRepository;
-
-    @AfterEach
-    void deleteUsers() {
-        jdbcTemplate.update("delete from restricted_account");
-        jdbcTemplate.update("delete from user");
-    }
 
     MvcResult startLogin(String next) throws Exception {
         return mockMvc.perform(get("/oauth2/authorization/google").param("next", next))

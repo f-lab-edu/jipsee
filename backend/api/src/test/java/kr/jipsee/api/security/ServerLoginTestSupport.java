@@ -10,7 +10,6 @@ import java.util.Base64;
 import java.util.List;
 import kr.jipsee.RedisTestcontainersConfiguration;
 import kr.jipsee.TestcontainersConfiguration;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -18,7 +17,6 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.client.ExchangeResult;
 import org.springframework.test.web.servlet.client.RestTestClient;
@@ -32,18 +30,12 @@ import org.springframework.test.web.servlet.client.RestTestClient;
 @ActiveProfiles("test")
 @Import({TestcontainersConfiguration.class, RedisTestcontainersConfiguration.class, GoogleOAuth2TestConfiguration.class
 })
-abstract class ServerLoginTestSupport {
-
-    static final String SESSION_COOKIE = "SESSION";
-    static final String SESSION_KEY_PREFIX = "spring:session:sessions:";
+abstract class ServerLoginTestSupport extends LoginTestSupport {
 
     private RestTestClient restTestClient;
 
     @LocalServerPort
     int port;
-
-    @Autowired
-    JdbcTemplate jdbcTemplate;
 
     @Autowired
     StringRedisTemplate stringRedisTemplate;
@@ -56,12 +48,6 @@ abstract class ServerLoginTestSupport {
                 .build();
         restTestClient = RestTestClient.bindToServer(new JdkClientHttpRequestFactory(httpClient))
                 .build();
-    }
-
-    @AfterEach
-    void deleteUsers() {
-        jdbcTemplate.update("delete from restricted_account");
-        jdbcTemplate.update("delete from user");
     }
 
     ExchangeResult startLogin(String next) {
