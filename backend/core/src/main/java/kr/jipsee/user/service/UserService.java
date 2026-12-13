@@ -50,7 +50,7 @@ public class UserService {
     /** 탈퇴. 이용 제한 시각이 있으면 제한 계정 기록을 남기고 사용자 행 삭제. 사용자 행이 없으면 false */
     @Transactional
     public boolean withdraw(long userId) {
-        User user = userRepository.findById(userId).orElse(null);
+        User user = userRepository.findWithLockById(userId).orElse(null);
 
         if (user == null) {
             return false;
