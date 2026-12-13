@@ -42,8 +42,8 @@ class ProdProfileLoginTest extends ServerLoginTestSupport {
     class Success {
 
         @Test
-        @DisplayName("운영 프로필에서 로그인하면 세션 쿠키가 HttpOnly, Secure, SameSite Lax, 경로 /, 도메인 없음, Max-Age 14일이고 저장소 만료가 14일임")
-        void 운영_프로필에서_로그인하면_세션_쿠키가_HttpOnly_Secure_SameSite_Lax_경로_도메인_없음_Max_Age_14일이고_저장소_만료가_14일임() {
+        @DisplayName("운영 프로필에서 로그인하면 세션 쿠키가 HttpOnly, Secure, SameSite Lax, 경로 /, 도메인 없음, Max-Age 90일이고 저장소 만료가 14일임")
+        void 운영_프로필에서_로그인하면_세션_쿠키가_HttpOnly_Secure_SameSite_Lax_경로_도메인_없음_Max_Age_90일이고_저장소_만료가_14일임() {
             // when
             ExchangeResult result = login("/me", "google-sub-prod-cookie");
 
@@ -55,7 +55,7 @@ class ProdProfileLoginTest extends ServerLoginTestSupport {
                     .contains("Secure")
                     .contains("SameSite=Lax")
                     .contains("Path=/;")
-                    .contains("Max-Age=" + Duration.ofDays(14).toSeconds())
+                    .contains("Max-Age=" + Duration.ofDays(90).toSeconds())
                     .doesNotContain("Domain=");
             Long expireSeconds = stringRedisTemplate.getExpire(
                     SESSION_KEY_PREFIX + sessionId(sessionCookie(result)), TimeUnit.SECONDS);

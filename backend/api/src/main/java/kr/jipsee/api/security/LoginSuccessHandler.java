@@ -26,7 +26,7 @@ import org.springframework.stereotype.Component;
  * 로그인 성공 처리. 세션에 AuthUser 하나만 가진 인증을 저장하고 loginNext로 이동
  *
  * - ID 토큰 클레임과 구글 토큰을 세션에 남기지 않음
- * - 세션 수명을 전체 수명으로 다시 설정. 로그인 전 세션의 줄어든 수명을 이어 쓰지 않음
+ * - 로그인 전에 SessionAbsoluteExpiryFilter로 인해 줄어들었을 수 있는 세션 유효 시간을 유휴 만료 시간으로 복원
  * - 저장 중 예외는 세션을 무효화한 뒤 LoginFailureHandler로 넘김
  */
 @Component
@@ -39,12 +39,12 @@ public class LoginSuccessHandler implements AuthenticationSuccessHandler {
             SecurityContextHolder.getContextHolderStrategy();
     private final SecurityContextRepository securityContextRepository = new HttpSessionSecurityContextRepository();
     private final LoginFailureHandler loginFailureHandler;
-    private final Duration sessionLifetime;
+    private final Duration sessionTimeout;
 
     LoginSuccessHandler(
-            LoginFailureHandler loginFailureHandler, @Value("${spring.session.timeout}") Duration sessionLifetime) {
+            LoginFailureHandler loginFailureHandler, @Value("${spring.session.timeout}") Duration sessionTimeout) {
         this.loginFailureHandler = loginFailureHandler;
-        this.sessionLifetime = sessionLifetime;
+        this.sessionTimeout = sessionTimeout;
     }
 
     @Override
@@ -73,7 +73,7 @@ public class LoginSuccessHandler implements AuthenticationSuccessHandler {
         securityContextHolderStrategy.setContext(context);
 
         HttpSession session = request.getSession();
-        session.setMaxInactiveInterval((int) sessionLifetime.toSeconds());
+        session.setMaxInactiveInterval((int) sessionTimeout.toSeconds());
         Object next = session.getAttribute(LoginNextResolver.LOGIN_NEXT);
         session.removeAttribute(LoginNextResolver.LOGIN_NEXT);
         // 인증 저장은 마지막에 수행. 앞 단계가 실패하면 인증이 저장되지 않음

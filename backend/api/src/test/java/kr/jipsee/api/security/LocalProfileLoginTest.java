@@ -56,7 +56,7 @@ class LocalProfileLoginTest extends ServerLoginTestSupport {
                     .contains("HttpOnly")
                     .contains("SameSite=Lax")
                     .contains("Path=/;")
-                    .contains("Max-Age=" + Duration.ofDays(14).toSeconds())
+                    .contains("Max-Age=" + Duration.ofDays(90).toSeconds())
                     .doesNotContain("Secure")
                     .doesNotContain("Domain=");
             Long expireSeconds = stringRedisTemplate.getExpire(

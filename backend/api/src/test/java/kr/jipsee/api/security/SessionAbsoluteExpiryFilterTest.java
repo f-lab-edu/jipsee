@@ -23,11 +23,11 @@ class SessionAbsoluteExpiryFilterTest extends LoginIntegrationTestSupport {
     class LoggedInSession {
 
         @Test
-        @DisplayName("생성 14일이 지난 세션으로 요청하면 401을 반환함")
-        void 생성_14일이_지난_세션으로_요청하면_401을_반환함() throws Exception {
+        @DisplayName("생성 90일이 지난 세션으로 요청하면 401을 반환함")
+        void 생성_90일이_지난_세션으로_요청하면_401을_반환함() throws Exception {
             // given
             Cookie cookie = sessionCookie(login("/me", "google-sub-expired"));
-            setCreationTime(cookie, Instant.now().minus(Duration.ofDays(14)));
+            setCreationTime(cookie, Instant.now().minus(Duration.ofDays(90)));
 
             // when
             int status = meStatus(cookie);
@@ -37,11 +37,27 @@ class SessionAbsoluteExpiryFilterTest extends LoginIntegrationTestSupport {
         }
 
         @Test
-        @DisplayName("생성 1일이 지난 세션으로 요청하면 저장소의 남은 만료가 13일 이하임")
-        void 생성_1일이_지난_세션으로_요청하면_저장소의_남은_만료가_13일_이하임() throws Exception {
+        @DisplayName("생성 1일이 지난 세션으로 요청하면 저장소의 남은 만료가 14일로 갱신됨")
+        void 생성_1일이_지난_세션으로_요청하면_저장소의_남은_만료가_14일로_갱신됨() throws Exception {
             // given
             Cookie cookie = sessionCookie(login("/me", "google-sub-one-day"));
             setCreationTime(cookie, Instant.now().minus(Duration.ofDays(1)));
+            stringRedisTemplate.expire(SESSION_KEY_PREFIX + sessionId(cookie), Duration.ofDays(1));
+
+            // when
+            meStatus(cookie);
+
+            // then
+            long idleTimeout = Duration.ofDays(14).toSeconds();
+            assertThat(expireSeconds(cookie)).isBetween(idleTimeout - 60, idleTimeout);
+        }
+
+        @Test
+        @DisplayName("생성 89일이 지난 세션으로 요청하면 저장소의 남은 만료가 1일 이하임")
+        void 생성_89일이_지난_세션으로_요청하면_저장소의_남은_만료가_1일_이하임() throws Exception {
+            // given
+            Cookie cookie = sessionCookie(login("/me", "google-sub-near-limit"));
+            setCreationTime(cookie, Instant.now().minus(Duration.ofDays(89)));
 
             // when
             meStatus(cookie);
@@ -49,7 +65,7 @@ class SessionAbsoluteExpiryFilterTest extends LoginIntegrationTestSupport {
             // then
             assertThat(expireSeconds(cookie))
                     .isPositive()
-                    .isLessThanOrEqualTo(Duration.ofDays(13).toSeconds());
+                    .isLessThanOrEqualTo(Duration.ofDays(1).toSeconds());
         }
     }
 
@@ -58,11 +74,11 @@ class SessionAbsoluteExpiryFilterTest extends LoginIntegrationTestSupport {
     class PreLoginSession {
 
         @Test
-        @DisplayName("생성 1일이 지난 로그인 전 세션에서 로그인하면 세션 ID가 바뀌고 저장소 만료가 로그인 시각부터 14일임")
-        void 생성_1일이_지난_로그인_전_세션에서_로그인하면_세션_ID가_바뀌고_저장소_만료가_로그인_시각부터_14일임() throws Exception {
+        @DisplayName("생성 89일이 지난 로그인 전 세션에서 로그인하면 세션 ID가 바뀌고 저장소 만료가 로그인 시각부터 14일임")
+        void 생성_89일이_지난_로그인_전_세션에서_로그인하면_세션_ID가_바뀌고_저장소_만료가_로그인_시각부터_14일임() throws Exception {
             // given
             Cookie preLogin = sessionCookie(startLogin("/me"));
-            setCreationTime(preLogin, Instant.now().minus(Duration.ofDays(1)));
+            setCreationTime(preLogin, Instant.now().minus(Duration.ofDays(89)));
 
             // when
             MvcResult result = callback(restartLogin(preLogin, "/me"), preLogin, "google-sub-pre-login");
