@@ -55,7 +55,7 @@ docker compose -f db/compose.yaml --env-file .env up -d mysql redis
 docker compose -f db/compose.yaml --env-file .env --profile schema run --rm flyway
 ```
 
-Redis는 앱보다 먼저 기동. 실패 시 앱 기동 실패
+Redis는 앱보다 먼저 기동
 
 ## 6. 앱
 
