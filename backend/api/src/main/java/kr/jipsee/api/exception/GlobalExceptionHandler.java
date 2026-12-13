@@ -19,6 +19,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.session.Session;
+import org.springframework.session.SessionRepository;
 import org.springframework.validation.FieldError;
 import org.springframework.validation.ObjectError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -36,7 +38,7 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
  * - 요청 DTO 검사 실패(MethodArgumentNotValidException)는 첫 오류의 제약 payload(ValidationPayload)로 ErrorCode를 정함
  * - ErrorCode의 ErrorKind를 HTTP 상태로 바꾸는 곳은 이 클래스 한 곳임
  * - 매핑되지 않은 예외는 INTERNAL_ERROR로 반환하고 로깅
- * - 삭제된 세션을 저장하려다 실패한 요청은 세션을 정리하고 UNAUTHENTICATED로 반환
+ * - IllegalStateException이 발생한 요청의 세션이 저장소에 없으면 세션을 정리하고 UNAUTHENTICATED로 반환
  */
 @RestControllerAdvice
 @Slf4j
@@ -44,14 +46,13 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     private static final String INTERNAL_ERROR_MESSAGE = "처리하지 못한 예외";
-    // Spring Session의 RedisSessionRepository가 삭제된 세션을 저장할 때 던지는 예외 메시지
-    private static final String SESSION_INVALIDATED_MESSAGE = "Session was invalidated";
 
     private static final Map<Class<? extends Payload>, ErrorCode> PAYLOAD_ERROR_CODES = Map.of(
             ValidationPayload.InvalidRequest.class, ErrorCode.INVALID_REQUEST,
             ValidationPayload.KeywordTooShort.class, ErrorCode.KEYWORD_TOO_SHORT);
 
     private final SessionTerminator sessionTerminator;
+    private final SessionRepository<? extends Session> sessionRepository;
 
     @ExceptionHandler(Exception.class)
     public ProblemDetail handleGenericException(Exception exception) {
@@ -67,11 +68,18 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(IllegalStateException.class)
     public ProblemDetail handleIllegalStateException(
             IllegalStateException exception, HttpServletRequest request, HttpServletResponse response) {
-        if (!SESSION_INVALIDATED_MESSAGE.equals(exception.getMessage())) {
+        if (!isSessionDeleted(request)) {
             return handleGenericException(exception);
         }
+        log.warn("삭제된 세션의 요청에서 발생한 예외", exception);
         sessionTerminator.terminate(request, response);
         return toErrorResponse(ErrorCode.UNAUTHENTICATED);
+    }
+
+    /** 요청이 보낸 세션 id의 세션이 저장소에 없으면 true */
+    private boolean isSessionDeleted(HttpServletRequest request) {
+        String sessionId = request.getRequestedSessionId();
+        return sessionId != null && sessionRepository.findById(sessionId) == null;
     }
 
     @ExceptionHandler(BusinessException.class)

@@ -249,7 +249,7 @@ class OAuth2LoginIntegrationTest extends LoginIntegrationTestSupport {
             MockMvc failingMockMvc = MockMvcBuilders.webAppContextSetup(context)
                     .addFilters(
                             context.getBean("springSessionRepositoryFilter", Filter.class),
-                            failingSessionFilter(invalidateFails),
+                            failingSessionFilter("removeAttribute", LoginNextResolver.LOGIN_NEXT, invalidateFails),
                             context.getBean("springSecurityFilterChain", Filter.class))
                     .build();
 
@@ -261,6 +261,33 @@ class OAuth2LoginIntegrationTest extends LoginIntegrationTestSupport {
             // then
             assertThat(result.getResponse().getStatus()).isEqualTo(302);
             assertThat(result.getResponse().getRedirectedUrl()).startsWith("/login?error");
+            assertThat(mockMvc.perform(get("/users/me").cookie(sessionCookie(result)))
+                            .andReturn()
+                            .getResponse()
+                            .getStatus())
+                    .isEqualTo(401);
+        }
+
+        @Test
+        @DisplayName("인증 저장이 실패하면 next를 붙여 /login?error로 이동하고 받은 쿠키는 인증되지 않음")
+        void 인증_저장이_실패하면_next를_붙여_login_error로_이동하고_받은_쿠키는_인증되지_않음() throws Exception {
+            // given
+            MvcResult start = startLogin("/me");
+            MockMvc failingMockMvc = MockMvcBuilders.webAppContextSetup(context)
+                    .addFilters(
+                            context.getBean("springSessionRepositoryFilter", Filter.class),
+                            failingSessionFilter("setAttribute", SECURITY_CONTEXT_ATTRIBUTE, false),
+                            context.getBean("springSecurityFilterChain", Filter.class))
+                    .build();
+
+            // when
+            MvcResult result = failingMockMvc
+                    .perform(callbackRequest(start, sessionCookie(start)).param("code", "google-sub-context-error"))
+                    .andReturn();
+
+            // then
+            assertThat(result.getResponse().getStatus()).isEqualTo(302);
+            assertThat(result.getResponse().getRedirectedUrl()).isEqualTo(FAILURE_LOCATION_WITH_NEXT);
             assertThat(mockMvc.perform(get("/users/me").cookie(sessionCookie(result)))
                             .andReturn()
                             .getResponse()
@@ -320,8 +347,8 @@ class OAuth2LoginIntegrationTest extends LoginIntegrationTestSupport {
         }
     }
 
-    /** loginNext 삭제 시점부터 세션 저장소 오류가 나는 요청으로 교체. invalidateFails면 이후 무효화도 실패 */
-    private static Filter failingSessionFilter(boolean invalidateFails) {
+    /** 지정한 세션 메서드와 속성 호출에서 세션 저장소 오류가 나는 요청으로 교체. invalidateFails면 이후 무효화도 실패 */
+    private static Filter failingSessionFilter(String method, String attribute, boolean invalidateFails) {
         AtomicBoolean failed = new AtomicBoolean();
         return (request, response, chain) -> chain.doFilter(
                 new HttpServletRequestWrapper((HttpServletRequest) request) {
@@ -333,19 +360,25 @@ class OAuth2LoginIntegrationTest extends LoginIntegrationTestSupport {
                     @Override
                     public HttpSession getSession(boolean create) {
                         HttpSession session = super.getSession(create);
-                        return session == null ? null : failingSession(session, failed, invalidateFails);
+                        return session == null
+                                ? null
+                                : failingSession(session, failed, method, attribute, invalidateFails);
                     }
                 },
                 response);
     }
 
-    private static HttpSession failingSession(HttpSession session, AtomicBoolean failed, boolean invalidateFails) {
+    private static HttpSession failingSession(
+            HttpSession session,
+            AtomicBoolean failed,
+            String failingMethod,
+            String attribute,
+            boolean invalidateFails) {
         return (HttpSession) Proxy.newProxyInstance(
                 HttpSession.class.getClassLoader(), new Class<?>[] {HttpSession.class}, (proxy, method, args) -> {
-                    boolean removesLoginNext =
-                            method.getName().equals("removeAttribute") && LoginNextResolver.LOGIN_NEXT.equals(args[0]);
+                    boolean fails = method.getName().equals(failingMethod) && attribute.equals(args[0]);
                     boolean invalidates = method.getName().equals("invalidate") && invalidateFails && failed.get();
-                    if (removesLoginNext || invalidates) {
+                    if (fails || invalidates) {
                         failed.set(true);
                         throw new RedisConnectionFailureException("세션 저장소 오류");
                     }

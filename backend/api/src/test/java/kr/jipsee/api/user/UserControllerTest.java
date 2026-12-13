@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.BDDMockito.willAnswer;
+import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.mockingDetails;
 
 import java.net.URI;
@@ -32,6 +33,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.invocation.InvocationOnMock;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -189,6 +192,26 @@ class UserControllerTest {
 
             // then
             assertSessionDeleted(expectUnauthenticated(result), cookie);
+        }
+    }
+
+    @Nested
+    @DisplayName("예외 응답")
+    class ErrorResponses {
+
+        @ParameterizedTest
+        @ValueSource(strings = {"내부 상태 오류", "Session was invalidated"})
+        @DisplayName("세션이 남아 있는 요청에서 IllegalStateException이 발생하면 500 INTERNAL_ERROR를 반환함")
+        void 세션이_남아_있는_요청에서_IllegalStateException이_발생하면_500_INTERNAL_ERROR를_반환함(String message) {
+            // given
+            String cookie = login();
+            willThrow(new IllegalStateException(message)).given(userRepository).findById(any());
+
+            // when
+            RestTestClient.ResponseSpec result = send(HttpMethod.GET, "/users/me", cookie);
+
+            // then
+            result.expectStatus().isEqualTo(500).expectBody().jsonPath("$.code").isEqualTo("INTERNAL_ERROR");
         }
     }
 
