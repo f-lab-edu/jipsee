@@ -3,6 +3,7 @@ package kr.jipsee.api.user;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.BDDMockito.willAnswer;
 import static org.mockito.Mockito.mockingDetails;
 
@@ -18,7 +19,6 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicInteger;
 import kr.jipsee.RedisTestcontainersConfiguration;
 import kr.jipsee.TestcontainersConfiguration;
 import kr.jipsee.api.security.GoogleOAuth2TestConfiguration;
@@ -201,7 +201,7 @@ class UserControllerTest {
         void 탈퇴_요청_2개가_동시에_처리되면_204와_401을_반환함() throws Exception {
             // given
             String cookie = login();
-            meetBeforeDelete();
+            meetBeforeLockedRead();
 
             // when
             List<Integer> statuses = withdrawTwice(cookie);
@@ -217,7 +217,7 @@ class UserControllerTest {
             // given
             String cookie = login();
             restrict(LocalDateTime.of(2026, 12, 1, 0, 0));
-            meetBeforeDelete();
+            meetBeforeLockedRead();
 
             // when
             List<Integer> statuses = withdrawTwice(cookie);
@@ -264,17 +264,14 @@ class UserControllerTest {
         void 사용자_확인_뒤_삭제_전에_다른_탈퇴가_커밋되면_401을_반환함() {
             // given
             String cookie = login();
-            AtomicInteger reads = new AtomicInteger();
             willAnswer(invocation -> {
-                        // 두 번째 조회(탈퇴 처리) 직전에 다른 트랜잭션에서 삭제
-                        if (reads.incrementAndGet() == 2) {
-                            CompletableFuture.runAsync(userRepository::deleteAllInBatch)
-                                    .get(10, TimeUnit.SECONDS);
-                        }
+                        // 탈퇴 처리의 잠금 조회 직전에 다른 트랜잭션에서 삭제
+                        CompletableFuture.runAsync(userRepository::deleteAllInBatch)
+                                .get(10, TimeUnit.SECONDS);
                         return delegate(invocation);
                     })
                     .given(userRepository)
-                    .findById(any());
+                    .findWithLockById(anyLong());
 
             // when
             RestTestClient.ResponseSpec result = send(HttpMethod.DELETE, "/users/me", cookie);
@@ -283,15 +280,15 @@ class UserControllerTest {
             assertSessionDeleted(expectUnauthenticated(result), cookie);
         }
 
-        /** 두 탈퇴 요청이 모두 사용자 행을 읽은 뒤에 삭제하도록 대기 */
-        private void meetBeforeDelete() {
+        /** 두 탈퇴 요청이 모두 사용자 확인을 마친 뒤에 잠금 조회를 시작하도록 대기 */
+        private void meetBeforeLockedRead() {
             CyclicBarrier barrier = new CyclicBarrier(2);
             willAnswer(invocation -> {
                         barrier.await(10, TimeUnit.SECONDS);
                         return delegate(invocation);
                     })
                     .given(userRepository)
-                    .delete(any(User.class));
+                    .findWithLockById(anyLong());
         }
 
         private List<Integer> withdrawTwice(String cookie) throws Exception {
