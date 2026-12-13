@@ -17,6 +17,8 @@ import java.time.LocalDateTime;
 import java.util.concurrent.atomic.AtomicBoolean;
 import kr.jipsee.user.dto.AuthUser;
 import kr.jipsee.user.entity.Provider;
+import kr.jipsee.user.entity.RestrictedAccount;
+import kr.jipsee.user.entity.User;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -33,6 +35,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.session.Session;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -117,10 +120,9 @@ class OAuth2LoginIntegrationTest extends LoginIntegrationTestSupport {
         @DisplayName("이용 제한 시각이 있는 기존 사용자가 로그인하면 next로 이동하고 세션 쿠키를 받음")
         void 이용_제한_시각이_있는_기존_사용자가_로그인하면_next로_이동하고_세션_쿠키를_받음() throws Exception {
             // given
-            jdbcTemplate.update(
-                    "insert into user (provider, provider_user_id, restricted_at) values ('GOOGLE', ?, ?)",
-                    "google-sub-restricted-user",
-                    LocalDateTime.of(2026, 12, 1, 0, 0));
+            User user = User.create(Provider.GOOGLE, "google-sub-restricted-user");
+            ReflectionTestUtils.setField(user, "restrictedAt", LocalDateTime.of(2026, 12, 1, 0, 0));
+            userRepository.save(user);
 
             // when
             MvcResult result = login("/me", "google-sub-restricted-user");
@@ -139,15 +141,14 @@ class OAuth2LoginIntegrationTest extends LoginIntegrationTestSupport {
             TransactionTemplate requiresNew = new TransactionTemplate(transactionManager);
             requiresNew.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
             AtomicBoolean inserted = new AtomicBoolean();
-            // Spring Data 리포지토리 스파이는 callRealMethod를 지원하지 않아 제한 계정 확인을 SQL로 수행
+            // 리포지토리 스파이는 callRealMethod를 지원하지 않아 stub하지 않은 existsById로 제한 계정 확인을 수행
+            // 삽입 전에 조회해야 바깥 트랜잭션이 삽입된 행을 읽지 못해 유니크 위반이 발생
             willAnswer(invocation -> {
-                        boolean exists = jdbcTemplate.queryForObject(
-                                "select count(*) > 0 from restricted_account where provider = 'GOOGLE' and provider_user_id = ?",
-                                Boolean.class,
-                                sub);
+                        boolean exists =
+                                restrictedAccountRepository.existsById(new RestrictedAccount.Key(Provider.GOOGLE, sub));
                         if (inserted.compareAndSet(false, true)) {
-                            requiresNew.executeWithoutResult(status -> jdbcTemplate.update(
-                                    "insert into user (provider, provider_user_id) values ('GOOGLE', ?)", sub));
+                            requiresNew.executeWithoutResult(
+                                    status -> userRepository.save(User.create(Provider.GOOGLE, sub)));
                         }
                         return exists;
                     })
@@ -353,14 +354,14 @@ class OAuth2LoginIntegrationTest extends LoginIntegrationTestSupport {
     }
 
     private void insertRestrictedAccount(String providerUserId) {
-        jdbcTemplate.update(
-                "insert into restricted_account (provider, provider_user_id, restricted_at) values ('GOOGLE', ?, ?)",
-                providerUserId,
-                LocalDateTime.of(2026, 12, 1, 0, 0));
+        restrictedAccountRepository.save(
+                RestrictedAccount.create(Provider.GOOGLE, providerUserId, LocalDateTime.of(2026, 12, 1, 0, 0)));
     }
 
     private long userId(String providerUserId) {
-        return jdbcTemplate.queryForObject(
-                "select id from user where provider_user_id = ?", Long.class, providerUserId);
+        return userRepository
+                .findByProviderAndProviderUserId(Provider.GOOGLE, providerUserId)
+                .orElseThrow()
+                .getId();
     }
 }

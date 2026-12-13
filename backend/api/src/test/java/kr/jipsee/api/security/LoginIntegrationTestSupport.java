@@ -107,6 +107,6 @@ abstract class LoginIntegrationTestSupport extends LoginTestSupport {
     }
 
     long userCount() {
-        return jdbcTemplate.queryForObject("select count(*) from user", Long.class);
+        return userRepository.count();
     }
 }
