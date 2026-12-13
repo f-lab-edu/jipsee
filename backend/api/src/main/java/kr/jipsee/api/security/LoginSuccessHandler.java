@@ -75,6 +75,8 @@ public class LoginSuccessHandler implements AuthenticationSuccessHandler {
         HttpSession session = request.getSession();
         session.setMaxInactiveInterval((int) sessionTimeout.toSeconds());
         Object next = session.getAttribute(LoginNextResolver.LOGIN_NEXT);
+        // 저장 실패 시 세션을 무효화하므로 실패 처리에서 쓸 next를 요청에 보존
+        request.setAttribute(LoginNextResolver.LOGIN_NEXT, next);
         session.removeAttribute(LoginNextResolver.LOGIN_NEXT);
         // 인증 저장은 마지막에 수행. 앞 단계가 실패하면 인증이 저장되지 않음
         securityContextRepository.saveContext(context, request, response);

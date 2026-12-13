@@ -79,8 +79,11 @@ public class LoginFailureHandler implements AuthenticationFailureHandler {
         return OAuth2ErrorCodes.SERVER_ERROR;
     }
 
-    /** 세션 저장소 오류로 읽지 못하면 null */
+    /** 요청에 보존한 값을 먼저 읽고, 없으면 세션에서 조회. 세션 저장소 오류로 읽지 못하면 null */
     private String readLoginNext(HttpServletRequest request) {
+        if (request.getAttribute(LoginNextResolver.LOGIN_NEXT) instanceof String next) {
+            return next;
+        }
         try {
             HttpSession session = request.getSession(false);
             if (session == null) {

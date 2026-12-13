@@ -9,15 +9,15 @@ import java.io.IOException;
 import java.time.Duration;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-/** 세션 만료. 생성 뒤 90일이 지났으면 무효화하고, 아니면 유휴 만료 시간과 90일까지 남은 시간 중 작은 값으로 세션 수명 설정 */
+/** 세션 만료. 생성 뒤 절대 수명이 지났으면 무효화하고, 아니면 유휴 만료 시간과 절대 수명까지 남은 시간 중 작은 값으로 세션 수명 설정 */
 public class SessionAbsoluteExpiryFilter extends OncePerRequestFilter {
 
-    private static final Duration ABSOLUTE_LIFETIME = Duration.ofDays(90);
-
     private final Duration idleTimeout;
+    private final Duration absoluteLifetime;
 
-    public SessionAbsoluteExpiryFilter(Duration idleTimeout) {
+    public SessionAbsoluteExpiryFilter(Duration idleTimeout, Duration absoluteLifetime) {
         this.idleTimeout = idleTimeout;
+        this.absoluteLifetime = absoluteLifetime;
     }
 
     @Override
@@ -26,7 +26,7 @@ public class SessionAbsoluteExpiryFilter extends OncePerRequestFilter {
         HttpSession session = request.getSession(false);
         if (session != null) {
             Duration age = Duration.ofMillis(System.currentTimeMillis() - session.getCreationTime());
-            Duration remaining = ABSOLUTE_LIFETIME.minus(age);
+            Duration remaining = absoluteLifetime.minus(age);
             if (remaining.toSeconds() <= 0) {
                 session.invalidate();
             } else {

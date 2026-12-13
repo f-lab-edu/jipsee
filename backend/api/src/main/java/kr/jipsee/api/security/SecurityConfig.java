@@ -63,7 +63,8 @@ public class SecurityConfig {
             LoginSuccessHandler loginSuccessHandler,
             LoginFailureHandler loginFailureHandler,
             SessionTerminator sessionTerminator,
-            @Value("${spring.session.timeout}") Duration sessionTimeout) {
+            @Value("${spring.session.timeout}") Duration sessionTimeout,
+            @Value("${server.servlet.session.cookie.max-age}") Duration sessionLifetime) {
         return http.csrf(AbstractHttpConfigurer::disable)
                 .cors(Customizer.withDefaults())
                 .requestCache(requestCache -> requestCache.requestCache(new NullRequestCache()))
@@ -90,7 +91,9 @@ public class SecurityConfig {
                         .logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler(HttpStatus.NO_CONTENT)))
                 .addFilterAfter(
                         new LoginCallbackErrorFilter(loginFailureHandler), WebAsyncManagerIntegrationFilter.class)
-                .addFilterBefore(new SessionAbsoluteExpiryFilter(sessionTimeout), SecurityContextHolderFilter.class)
+                .addFilterBefore(
+                        new SessionAbsoluteExpiryFilter(sessionTimeout, sessionLifetime),
+                        SecurityContextHolderFilter.class)
                 .build();
     }
 
