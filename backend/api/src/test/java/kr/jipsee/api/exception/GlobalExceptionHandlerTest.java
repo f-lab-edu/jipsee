@@ -195,10 +195,11 @@ class GlobalExceptionHandlerTest {
     @DisplayName("제한 계정의 BusinessException이면 403 ACCOUNT_REJECTED를 반환함")
     void 제한_계정의_BusinessException이면_403_ACCOUNT_REJECTED를_반환함() throws Exception {
         // when
-        var result = mockMvc.perform(get("/test/rejected"));
+        var result = perform(get("/test/rejected"));
 
         // then
         assertErrorResponse(result, 403, "ACCOUNT_REJECTED");
+        result.andExpect(jsonPath("$.detail").value("이용이 제한된 계정이에요."));
     }
 
     @Test
