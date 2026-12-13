@@ -1,12 +1,17 @@
 package kr.jipsee.user.service;
 
 import static kr.jipsee.user.entity.QRestrictedAccount.restrictedAccount;
+import static kr.jipsee.user.entity.QUser.user;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.Assertions.tuple;
 
 import com.querydsl.jpa.impl.JPAQueryFactory;
+import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import kr.jipsee.TestcontainersConfiguration;
 import kr.jipsee.global.exception.BusinessException;
 import kr.jipsee.global.exception.ErrorCode;
@@ -170,6 +175,29 @@ class UserServiceTest {
     }
 
     @Test
+    @DisplayName("탈퇴가 사용자 행을 조회한 뒤의 이용 제한 시각 변경은 탈퇴 커밋까지 대기하고 제한 계정 기록이 남음")
+    void 탈퇴가_사용자_행을_조회한_뒤의_이용_제한_시각_변경은_탈퇴_커밋까지_대기하고_제한_계정_기록이_남음() {
+        // given
+        AuthUser authUser = userService.loginOrSignUp(Provider.GOOGLE, "g-1");
+        restrict(authUser.userId());
+
+        // when
+        CompletableFuture<Long> update = transactionTemplate.execute(status -> {
+            userService.withdraw(authUser.userId());
+            CompletableFuture<Long> started = CompletableFuture.supplyAsync(
+                    () -> updateRestrictedAt(authUser.userId(), RESTRICTED_AT.plusDays(1)));
+
+            // then
+            assertThat(catchThrowable(() -> started.get(1, TimeUnit.SECONDS))).isInstanceOf(TimeoutException.class);
+            return started;
+        });
+        assertThat(update).succeedsWithin(Duration.ofSeconds(10)).isEqualTo(0L);
+        assertThat(restrictedAccountRepository.findAll())
+                .extracting(RestrictedAccount::getRestrictedAt)
+                .containsExactly(RESTRICTED_AT);
+    }
+
+    @Test
     @DisplayName("제한 계정 정리는 기준 시각 이전에 생성된 행만 삭제하고 삭제한 행 수를 반환함")
     void 제한_계정_정리는_기준_시각_이전에_생성된_행만_삭제하고_삭제한_행_수를_반환함() {
         // given
@@ -191,6 +219,14 @@ class UserServiceTest {
 
     private void insertRestrictedAccount(String providerUserId) {
         restrictedAccountRepository.save(RestrictedAccount.create(Provider.GOOGLE, providerUserId, RESTRICTED_AT));
+    }
+
+    private long updateRestrictedAt(long userId, LocalDateTime restrictedAt) {
+        return transactionTemplate.execute(status -> queryFactory
+                .update(user)
+                .set(user.restrictedAt, restrictedAt)
+                .where(user.id.eq(userId))
+                .execute());
     }
 
     /** createdAt은 저장할 때 자동 기록되어 QueryDSL 일괄 update로 변경 */
