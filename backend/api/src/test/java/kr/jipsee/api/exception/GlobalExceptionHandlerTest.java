@@ -59,6 +59,11 @@ class GlobalExceptionHandlerTest {
             throw new BusinessException(ErrorCode.BUILDING_NOT_FOUND);
         }
 
+        @GetMapping("/test/rejected")
+        String rejected() {
+            throw new BusinessException(ErrorCode.ACCOUNT_REJECTED);
+        }
+
         @GetMapping("/test/unhandled")
         String unhandled() {
             throw new IllegalStateException("내부 정보");
@@ -173,6 +178,16 @@ class GlobalExceptionHandlerTest {
 
         // then
         assertErrorResponse(result, 404, "BUILDING_NOT_FOUND");
+    }
+
+    @Test
+    @DisplayName("제한 계정의 BusinessException이면 403 ACCOUNT_REJECTED를 반환함")
+    void 제한_계정의_BusinessException이면_403_ACCOUNT_REJECTED를_반환함() throws Exception {
+        // when
+        var result = mockMvc.perform(get("/test/rejected"));
+
+        // then
+        assertErrorResponse(result, 403, "ACCOUNT_REJECTED");
     }
 
     @Test
