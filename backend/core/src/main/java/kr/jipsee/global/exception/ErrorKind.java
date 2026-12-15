@@ -7,6 +7,8 @@ package kr.jipsee.global.exception;
  */
 public enum ErrorKind {
     INVALID,
+    UNAUTHENTICATED,
+    FORBIDDEN,
     NOT_FOUND,
     METHOD_NOT_ALLOWED,
     NOT_ACCEPTABLE,

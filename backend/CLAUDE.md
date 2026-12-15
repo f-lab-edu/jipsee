@@ -8,9 +8,9 @@ Gradle 멀티 모듈(`core`, `api`, `batch`)로 구성함. 패키지 루트는 `
 
 | 모듈 | 두는 것 | 두지 않는 것 |
 |---|---|---|
-| `core` | 도메인 패키지(`kr.jipsee.<도메인>`)의 `entity`, `dto`(서비스와 리포지토리가 주고받는 데이터), `repository`, `service`, 법정동 사전(`kr.jipsee.region`, `bjd.csv`), `kr.jipsee.global`(업무 개념이 없고 둘 이상의 모듈이 공유하는 코드: `TimeZones`, `exception`의 `BusinessException`, `ErrorCode`, `ErrorKind`). 실행하지 않는 일반 jar. 테스트 공용 코드는 `testFixtures` | 컨트롤러, 응답 dto, `ErrorResponse`, `GlobalExceptionHandler`, Job, 외부 API 클라이언트, spring-web과 배치 의존 |
+| `core` | 도메인 패키지(`kr.jipsee.<도메인>`)의 `entity`, `dto`(서비스와 리포지토리가 주고받는 데이터), `repository`, `service`, 법정동 사전(`kr.jipsee.region`, `bjd.csv`), `kr.jipsee.global`(업무 개념이 없고 둘 이상의 모듈이 공유하는 코드: `TimeZones`, `BaseEntity`, `exception`의 `BusinessException`, `ErrorCode`, `ErrorKind`, `config`의 `QueryDslConfig`). 실행하지 않는 일반 jar. 테스트 공용 코드는 `testFixtures` | 컨트롤러, 응답 dto, `ErrorResponse`, `GlobalExceptionHandler`, Job, 외부 API 클라이언트, spring-web과 배치 의존 |
 | `api` | `kr.jipsee.api...`: 컨트롤러, 요청 `dto`(`*Request`)와 응답 `dto`(`*Response`), 요청 검사용 커스텀 제약과 `ConstraintValidator`(`kr.jipsee.api.deal.validation`), 예외 처리(`kr.jipsee.api.exception`의 `ErrorResponse`, `GlobalExceptionHandler`, `ValidationPayload`), 지표 설정. 진입점 `JipseeApiApplication`(`bootJar`) | Job, 외부 API 클라이언트, `DATA_GO_KR_KEY` |
-| `batch` | `kr.jipsee.batch...`: Job 단위 패키지(`batch.deal`)의 Job 설정, Reader, Processor, Writer, Tasklet, 공통(`batch.common`)의 `BatchJobRunner`, 외부 API `client`(`batch.deal.client`), 공공데이터 호출 기반(`batch.publicdata`). 진입점 `JipseeBatchApplication`(`bootJar`) | 컨트롤러, 웹 서버 |
+| `batch` | `kr.jipsee.batch...`: Job 단위 패키지(`batch.deal`, `batch.user`)의 Job 설정, Reader, Processor, Writer, Tasklet, 공통(`batch.common`)의 `BatchJobRunner`, 외부 API `client`(`batch.deal.client`), 공공데이터 호출 기반(`batch.publicdata`). 진입점 `JipseeBatchApplication`(`bootJar`) | 컨트롤러, 웹 서버 |
 
 - api와 batch는 서로 의존하지 않고 core에만 의존. core는 api와 batch를 import하지 않음
 - 어떤 패키지도 두 모듈이 함께 갖지 않음. 진입점 클래스(`JipseeApiApplication`, `JipseeBatchApplication`)와 테스트 루트는 `kr.jipsee`에 위치
@@ -23,10 +23,10 @@ Gradle 멀티 모듈(`core`, `api`, `batch`)로 구성함. 패키지 루트는 `
 
 ## 구조
 
-- core 최상위 패키지는 업무 도메인(`deal`, `region`)과 기반 코드 `global`. 코드가 생길 때만 생성. api와 batch 최상위 패키지는 각각 `api`, `batch`
-- `batch` 패키지는 Job 단위 하위 패키지(`batch.deal`)와 공통(`batch.common`)으로 구분. Job과 Step 설정, Reader, Processor, Writer, Tasklet, `BatchJobRunner`를 배치. 배치 코드는 core의 `service`와 batch의 `client`를 호출. Job 실행은 Jenkins가 담당하며 앱 내부 스케줄러는 없음
-- 도메인 하위 패키지는 클래스가 많을 때만 분리: `controller`(REST 컨트롤러, api), `validation`(커스텀 제약, api), `service`(트랜잭션 경계), `repository`(DB 접근, JdbcTemplate 클래스도 `*Repository`), `client`(외부 API 호출과 응답 변환, batch), `entity`(JPA 엔티티), `dto`, `config`, `exception`. 현재 `deal`은 `dto`, `repository`, `service`로 분리(api의 `deal`은 `controller`, `dto`, `validation`)하고 `region`은 단일 패키지
-- `kr.jipsee.global`에는 업무 개념이 없고 둘 이상의 모듈이 공유하는 코드만 배치(`TimeZones`, 예외 기반 `exception`). 한 모듈만 쓰는 기반 코드는 그 모듈의 접두사 패키지에 배치(공공데이터 호출 기반 `kr.jipsee.batch.publicdata`, 예외 처리 `kr.jipsee.api.exception`). 법정동 사전은 `region` 도메인
+- core 최상위 패키지는 업무 도메인(`deal`, `region`, `user`)과 기반 코드 `global`. 코드가 생길 때만 생성. api와 batch 최상위 패키지는 각각 `api`, `batch`
+- `batch` 패키지는 Job 단위 하위 패키지(`batch.deal`, `batch.user`)와 공통(`batch.common`)으로 구분. Job과 Step 설정, Reader, Processor, Writer, Tasklet, `BatchJobRunner`를 배치. 배치 코드는 core의 `service`와 batch의 `client`를 호출. Job 실행은 Jenkins가 담당하며 앱 내부 스케줄러는 없음
+- 도메인 하위 패키지는 클래스가 많을 때만 분리: `controller`(REST 컨트롤러, api), `validation`(커스텀 제약, api), `service`(트랜잭션 경계), `repository`(Spring Data 리포지토리. 파생 쿼리로 표현할 수 없는 쿼리는 하위 `custom`에 `*RepositoryCustom`과 QueryDSL 구현체 `*RepositoryCustomImpl`. JdbcTemplate은 batch에서만 쓰고 그 단독 클래스는 `*Repository`. 예외: core `deal`의 기존 JdbcTemplate 저장소(공간 쿼리, FULLTEXT, 대량 insert)), `client`(외부 API 호출과 응답 변환, batch), `entity`(JPA 엔티티), `dto`, `config`, `exception`. 현재 `deal`은 `dto`, `repository`, `service`로 분리(api의 `deal`은 `controller`, `dto`, `validation`)하고 `region`은 단일 패키지, `user`는 `entity`, `dto`, `repository`, `service`로 분리. api는 `api.user`(컨트롤러, 응답 dto)와 보안 설정 `api.security`를 둠
+- `kr.jipsee.global`에는 업무 개념이 없고 둘 이상의 모듈이 공유하는 코드만 배치(`TimeZones`, JPA 엔티티 공통 `BaseEntity`, 예외 기반 `exception`, 공통 설정 `config`의 `QueryDslConfig`). 한 모듈만 쓰는 기반 코드는 그 모듈의 접두사 패키지에 배치(공공데이터 호출 기반 `kr.jipsee.batch.publicdata`, 예외 처리 `kr.jipsee.api.exception`). 법정동 사전은 `region` 도메인
 
 ## 규칙
 
