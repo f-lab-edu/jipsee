@@ -6,6 +6,8 @@
 const session = process.env.TC_SESSION === "in" ? "GOOGLE" : "none";
 const chat = process.env.TC_CHAT ?? "normal";
 const buildingFailure = process.env.TC_BUILDING_FAILURE ?? "none";
+// 2단계를 켜고 API_URL이 있으면 SESSION 쿠키가 있어야 앱이 백엔드(가짜 백엔드)에 세션 조회
+const sessionCookieNames = session === "GOOGLE" ? ["SESSION"] : [];
 
 function createCookie(name: string, value: string) {
 	return {
@@ -25,6 +27,7 @@ export const mockStorageState = {
 		createCookie("jipsee-mock-session", session),
 		createCookie("jipsee-mock-chat", chat),
 		createCookie("jipsee-mock-building", buildingFailure),
+		...sessionCookieNames.map((name) => createCookie(name, "e2e-session")),
 	],
 	origins: [],
 };

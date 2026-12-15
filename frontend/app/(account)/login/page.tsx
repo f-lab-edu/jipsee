@@ -1,6 +1,6 @@
 import type { Metadata, ResolvingMetadata } from "next";
 import { redirect } from "next/navigation";
-import { getSession } from "@/entities/session/api/getSession";
+import { getSessionOrNull } from "@/entities/session/api/getSessionOrNull";
 import { toSafeNext } from "@/pages/login/lib/toSafeNext";
 import LoginPage from "@/pages/login/ui/LoginPage";
 import { pageTitleCopy } from "@/shared/config/pageTitleCopy";
@@ -27,7 +27,7 @@ export async function generateMetadata(
  * - error 쿼리는 값과 상관없이 키가 있는지만 전달
  */
 export default async function Page({ searchParams }: PageProps<"/login">) {
-	const session = await getSession();
+	const session = await getSessionOrNull();
 
 	if (session) {
 		redirect(paths.home);

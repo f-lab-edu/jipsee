@@ -225,7 +225,7 @@ erDiagram
     chat {
         bigint id PK "대화 ID, 자동으로 증가함"
         bigint user_id FK "사용자 ID"
-        varchar building_id "건물 id, {sigungu_code}-{legal_dong_name}-{lot_number} 형식 (거래 묶음 id), S2에서 들어온 대화만 값이 있고 나머지는 NULL, 최대 64자"
+        varchar building_id "건물 id, {sigungu_code}-{legal_dong_name}-{lot_number} 형식 (거래 묶음 id), S2에서 들어온 대화만 값이 있고 나머지는 NULL, 최대 80자"
         varchar title "대화 제목, 첫 질문의 앞 40자"
         datetime created_at "대화 시작 시각, MySQL 기본값 CURRENT_TIMESTAMP로 채움"
         datetime updated_at "행 수정 시각, MySQL 기본값 CURRENT_TIMESTAMP와 ON UPDATE CURRENT_TIMESTAMP로 채움"
@@ -321,7 +321,7 @@ erDiagram
 erDiagram
     building_register {
         varchar management_register_key PK "관리 건축물대장 PK (mgmBldrgstPk), 최대 22자, 중복 없음"
-        varchar building_id "건물 id, {sigungu_code}-{legal_dong_name}-{lot_number} 형식 (거래 묶음 id), 최대 64자, NOT NULL, 변환할 수 없는 행과 deal_group에 없는 건물 id의 행은 저장하지 않음"
+        varchar building_id "건물 id, {sigungu_code}-{legal_dong_name}-{lot_number} 형식 (거래 묶음 id), 최대 80자, NOT NULL, 변환할 수 없는 행과 deal_group에 없는 건물 id의 행은 저장하지 않음"
         char sigungu_code "시군구코드 5자리 (sigunguCd), 법정동 단위 교체 조건"
         char legal_dong_code "법정동코드 중 뒤 5자리 (bjdongCd), 법정동 단위 교체 조건"
         char plat_gb_cd "대지구분, 0은 대지, 1은 산, 2는 블록 (platGbCd), 원본 필지 키"

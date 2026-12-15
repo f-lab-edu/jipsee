@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { getSession } from "@/entities/session/api/getSession";
+import { getSessionOrNull } from "@/entities/session/api/getSessionOrNull";
 import { phase2RoutesEnabled } from "@/shared/config/phase2Routes";
 import PageColumn from "@/shared/ui/PageColumn";
 import BottomNav from "@/widgets/bottomNav/ui/BottomNav";
@@ -17,7 +17,7 @@ export default async function AccountLayout({ children }: LayoutProps<"/">) {
 		notFound();
 	}
 
-	const session = await getSession();
+	const session = await getSessionOrNull();
 
 	return (
 		<PageColumn>

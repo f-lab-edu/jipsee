@@ -1,4 +1,4 @@
-import { getSession } from "@/entities/session/api/getSession";
+import { getSessionOrNull } from "@/entities/session/api/getSessionOrNull";
 import PageColumn from "@/shared/ui/PageColumn";
 import BottomNav from "@/widgets/bottomNav/ui/BottomNav";
 import Footer from "@/widgets/footer/ui/Footer";
@@ -10,7 +10,7 @@ import Footer from "@/widgets/footer/ui/Footer";
  * - 1280 미만에서 열은 흰색이고, 열의 마지막 자식으로 하단 내비게이션 출력
  */
 export default async function PolicyLayout({ children }: LayoutProps<"/">) {
-	const session = await getSession();
+	const session = await getSessionOrNull();
 
 	return (
 		<PageColumn>
