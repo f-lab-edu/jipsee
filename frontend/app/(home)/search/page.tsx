@@ -1,6 +1,6 @@
 import type { Metadata, ResolvingMetadata } from "next";
 import { redirect } from "next/navigation";
-import { getSession } from "@/entities/session/api/getSession";
+import { getSessionOrNull } from "@/entities/session/api/getSessionOrNull";
 import { toKeyword } from "@/pages/search/lib/toKeyword";
 import { toSearchTitle } from "@/pages/search/lib/toSearchTitle";
 import SearchPage from "@/pages/search/ui/SearchPage";
@@ -47,7 +47,7 @@ export default async function Page({ searchParams }: PageProps<"/search">) {
 		redirect(paths.home);
 	}
 
-	const session = await getSession();
+	const session = await getSessionOrNull();
 
 	return <SearchPage keyword={searchKeyword} session={session} />;
 }

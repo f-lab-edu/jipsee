@@ -1,6 +1,6 @@
 import type { Metadata, ResolvingMetadata } from "next";
 import { getBuildingDetail } from "@/entities/building/api/getBuildingDetail";
-import { getSession } from "@/entities/session/api/getSession";
+import { getSessionOrNull } from "@/entities/session/api/getSessionOrNull";
 import { toBuildingTitle } from "@/pages/building/lib/toBuildingTitle";
 import { toNearbyCondition } from "@/pages/building/lib/toNearbyCondition";
 import BuildingPage from "@/pages/building/ui/BuildingPage";
@@ -44,7 +44,7 @@ export default async function Page({
 }: PageProps<"/buildings/[id]">) {
 	const id = decodeURIComponent((await params).id);
 	const condition = toNearbyCondition(await searchParams);
-	const session = await getSession();
+	const session = await getSessionOrNull();
 
 	return (
 		<BuildingPage buildingId={id} condition={condition} session={session} />

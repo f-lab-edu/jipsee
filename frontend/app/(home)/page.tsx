@@ -1,5 +1,5 @@
 import type { Metadata, ResolvingMetadata } from "next";
-import { getSession } from "@/entities/session/api/getSession";
+import { getSessionOrNull } from "@/entities/session/api/getSessionOrNull";
 import HomePage from "@/pages/home/ui/HomePage";
 import { toHomeMetadata } from "@/shared/lib/metadata/toHomeMetadata";
 
@@ -24,7 +24,7 @@ export async function generateMetadata(
  * - 세션 조회 후 홈 화면에 전달
  */
 export default async function Page() {
-	const session = await getSession();
+	const session = await getSessionOrNull();
 
 	return <HomePage session={session} />;
 }

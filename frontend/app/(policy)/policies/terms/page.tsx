@@ -1,6 +1,6 @@
 import type { Metadata, ResolvingMetadata } from "next";
 import { notFound } from "next/navigation";
-import { getSession } from "@/entities/session/api/getSession";
+import { getSessionOrNull } from "@/entities/session/api/getSessionOrNull";
 import { termsDocument } from "@/pages/policy/config/termsDocument";
 import PolicyDocumentPage from "@/pages/policy/ui/PolicyDocumentPage";
 import { phase2RoutesEnabled } from "@/shared/config/phase2Routes";
@@ -30,7 +30,7 @@ export default async function Page() {
 		notFound();
 	}
 
-	const session = await getSession();
+	const session = await getSessionOrNull();
 
 	return (
 		<PolicyDocumentPage
