@@ -98,6 +98,8 @@
 | 프론트 상태, 로그  | `/opt/jipsee/frontend`에서 `curl -I http://127.0.0.1:8100/robots.txt`, `docker compose --env-file .env --env-file .env.deploy logs --tail 100 web` |
 | 모니터링 상태      | `docker compose -f monitoring/compose.yaml --env-file monitoring/.env ps`                                          |
 
+`jipsee-deal-collect`를 Disable하면 제한 계정 정리(`restrictedAccountCleanupJob`)도 중지됨
+
 ## DB 백업
 
 - 매일 18:40 UTC (03:40 KST) cron 실행, 버킷 `jipsee-db-backup`의 `mysql/`에 최근 7개 보관

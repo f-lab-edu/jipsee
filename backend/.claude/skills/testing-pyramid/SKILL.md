@@ -302,7 +302,7 @@ dependencies {
 - Agent writes `when(..).thenReturn(..)`, `doThrow(..)`, `verify(..)` — use BDDMockito (`given`, `willThrow`, `then(..).should()`)
 - Agent wraps responses in `ApiResponse` and asserts `$.success`, `$.data`, `$.error.code` — success bodies are returned directly, errors are ProblemDetail (`$.status`, `$.detail`)
 - Agent stubs services to return entities or uses `UUID` ids — services return DTOs and ids are `Long`
-- Agent adds `@WithMockUser` or Spring Security test setup — the project has no Spring Security
+- Agent uses plain `@WebMvcTest` or `@WithMockUser` in api — use `@SecuredWebMvcTest(XController.class)` and send an authenticated request with `.with(authentication(UsernamePasswordAuthenticationToken.authenticated(new AuthUser(1L, Provider.GOOGLE), null, List.of())))`
 - Agent sets `ddl-auto: create` for tests, or expects the container to have a schema — the container is empty until the external schema is applied; keep `validate`
 - Agent uses `assertEquals` from JUnit — use AssertJ (`assertThat(...).isEqualTo(...)`)
 - Agent uses `assertThatThrownBy` by default or writes `// Given` — use `catchThrowable` under `// when`, and lowercase `// given`, `// when`, `// then`

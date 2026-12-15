@@ -89,7 +89,7 @@ pipeline {
   options {
     // Jenkinsfile이 작업 폴더 파일을 쓰지 않으므로 저장소 체크아웃 생략
     skipDefaultCheckout()
-    timeout(time: 180, unit: 'MINUTES')
+    timeout(time: 210, unit: 'MINUTES')
     timestamps()
     disableConcurrentBuilds()
     buildDiscarder(logRotator(numToKeepStr: '30'))
@@ -103,5 +103,6 @@ pipeline {
     stage('dailySaleCollectJob')  { steps { script { runJob('dailySaleCollectJob', 30) } } }
     stage('initialRentLoadJob')   { steps { script { runJob('initialRentLoadJob', 60) } } }
     stage('initialSaleLoadJob')   { steps { script { runJob('initialSaleLoadJob', 60) } } }
+    stage('restrictedAccountCleanupJob') { steps { script { runJob('restrictedAccountCleanupJob', 30) } } }
   }
 }

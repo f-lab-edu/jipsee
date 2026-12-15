@@ -1,12 +1,35 @@
 server:
   port: 8080
   shutdown: graceful
+  forward-headers-strategy: native
+  tomcat:
+    use-relative-redirects: true
+  servlet:
+    session:
+      cookie:
+        max-age: 90d
 
 spring:
   config:
     import: classpath:jipsee-core.yml
   profiles:
     default: local
+  session:
+    timeout: 14d
+    data:
+      redis:
+        flush-mode: immediate
+  security:
+    oauth2:
+      client:
+        registration:
+          google:
+            scope: openid
+
+logging:
+  level:
+    # 동시 최초 로그인의 유니크 위반 로그에 provider_user_id가 출력되므로 WARN 제외
+    org.hibernate.orm.jdbc.error: error
 
 management:
   server:
@@ -30,3 +53,32 @@ jipsee:
     allowed-origins:
       - https://jipsee.link
       - https://www.jipsee.link
+
+---
+spring:
+  config:
+    activate:
+      on-profile: dev | prod
+  data:
+    redis:
+      host: ${REDIS_HOST}
+      password: ${REDIS_PASSWORD}
+  security:
+    oauth2:
+      client:
+        registration:
+          google:
+            client-id: ${GOOGLE_CLIENT_ID}
+            client-secret: ${GOOGLE_CLIENT_SECRET}
+
+---
+spring:
+  config:
+    activate:
+      on-profile: dev
+  security:
+    oauth2:
+      client:
+        registration:
+          google:
+            redirect-uri: ${GOOGLE_REDIRECT_URI}

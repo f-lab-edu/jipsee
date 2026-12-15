@@ -1,14 +1,14 @@
 package kr.jipsee.user.service;
 
+import static kr.jipsee.user.entity.QRestrictedAccount.restrictedAccount;
 import static kr.jipsee.user.entity.QUser.user;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.assertj.core.api.Assertions.tuple;
 
 import com.querydsl.jpa.impl.JPAQueryFactory;
 import java.time.Duration;
 import java.time.LocalDateTime;
-import java.util.List;
-import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
@@ -18,15 +18,17 @@ import kr.jipsee.global.exception.ErrorCode;
 import kr.jipsee.user.dto.AuthUser;
 import kr.jipsee.user.entity.Provider;
 import kr.jipsee.user.entity.RestrictedAccount;
+import kr.jipsee.user.entity.User;
 import kr.jipsee.user.repository.RestrictedAccountRepository;
+import kr.jipsee.user.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.support.TransactionTemplate;
 
 @SpringBootTest
@@ -40,28 +42,28 @@ class UserServiceTest {
     UserService userService;
 
     @Autowired
-    JdbcTemplate jdbcTemplate;
-
-    @Autowired
-    JPAQueryFactory queryFactory;
+    UserRepository userRepository;
 
     @Autowired
     RestrictedAccountRepository restrictedAccountRepository;
+
+    @Autowired
+    JPAQueryFactory queryFactory;
 
     @Autowired
     TransactionTemplate transactionTemplate;
 
     @BeforeEach
     void setUp() {
-        jdbcTemplate.update("delete from restricted_account");
-        jdbcTemplate.update("delete from user");
+        restrictedAccountRepository.deleteAllInBatch();
+        userRepository.deleteAllInBatch();
     }
 
     @Test
     @DisplayName("제한 계정 기록이 있으면 로그인을 거부하고 사용자 행을 만들지 않음")
     void 제한_계정_기록이_있으면_로그인을_거부하고_사용자_행을_만들지_않음() {
         // given
-        insertRestrictedAccount("g-1", RESTRICTED_AT, LocalDateTime.now());
+        insertRestrictedAccount("g-1");
 
         // when
         Throwable thrown = catchThrowable(() -> userService.loginOrSignUp(Provider.GOOGLE, "g-1"));
@@ -71,7 +73,7 @@ class UserServiceTest {
                 .isInstanceOfSatisfying(
                         BusinessException.class,
                         e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.ACCOUNT_REJECTED));
-        assertThat(countUsers()).isZero();
+        assertThat(userRepository.count()).isZero();
     }
 
     @Test
@@ -84,9 +86,10 @@ class UserServiceTest {
         // then
         assertThat(loggedIn).isEqualTo(signedUp);
         assertThat(signedUp.provider()).isEqualTo(Provider.GOOGLE);
-        assertThat(countUsers()).isEqualTo(1);
-        assertThat(jdbcTemplate.queryForObject("select id from user where provider_user_id = 'g-1'", Long.class))
-                .isEqualTo(signedUp.userId());
+        assertThat(userRepository.count()).isEqualTo(1);
+        assertThat(userRepository.findByProviderAndProviderUserId(Provider.GOOGLE, "g-1"))
+                .map(User::getId)
+                .contains(signedUp.userId());
     }
 
     @Test
@@ -95,13 +98,13 @@ class UserServiceTest {
         // given
         AuthUser upper = userService.loginOrSignUp(Provider.GOOGLE, "Abc");
         AuthUser lower = userService.loginOrSignUp(Provider.GOOGLE, "abc");
-        insertRestrictedAccount("Abc", RESTRICTED_AT, LocalDateTime.now());
+        insertRestrictedAccount("Abc");
 
         // when
         AuthUser loggedIn = userService.loginOrSignUp(Provider.GOOGLE, "abc");
 
         // then
-        assertThat(countUsers()).isEqualTo(2);
+        assertThat(userRepository.count()).isEqualTo(2);
         assertThat(upper.userId()).isNotEqualTo(lower.userId());
         assertThat(loggedIn).isEqualTo(lower);
     }
@@ -114,7 +117,7 @@ class UserServiceTest {
 
         // when
         AuthUser found = userService.findAuthUser(signedUp.userId());
-        jdbcTemplate.update("delete from user where id = ?", signedUp.userId());
+        userRepository.deleteById(signedUp.userId());
         Throwable thrown = catchThrowable(() -> userService.findAuthUser(signedUp.userId()));
 
         // then
@@ -146,8 +149,8 @@ class UserServiceTest {
 
         // then
         assertThat(withdrawn).isTrue();
-        assertThat(countUsers()).isZero();
-        assertThat(countRestrictedAccounts()).isZero();
+        assertThat(userRepository.count()).isZero();
+        assertThat(restrictedAccountRepository.count()).isZero();
     }
 
     @Test
@@ -155,21 +158,20 @@ class UserServiceTest {
     void 이용_제한_시각이_있는_사용자의_탈퇴는_제한_계정_기록을_남기고_사용자_행을_삭제함() {
         // given
         AuthUser authUser = userService.loginOrSignUp(Provider.GOOGLE, "g-1");
-        jdbcTemplate.update("update user set restricted_at = ? where id = ?", RESTRICTED_AT, authUser.userId());
+        restrict(authUser.userId());
 
         // when
         boolean withdrawn = userService.withdraw(authUser.userId());
 
         // then
         assertThat(withdrawn).isTrue();
-        assertThat(countUsers()).isZero();
-        List<Map<String, Object>> rows =
-                jdbcTemplate.queryForList("select provider, provider_user_id, restricted_at from restricted_account");
-        assertThat(rows).hasSize(1);
-        assertThat(rows.getFirst())
-                .containsEntry("provider", "GOOGLE")
-                .containsEntry("provider_user_id", "g-1")
-                .containsEntry("restricted_at", RESTRICTED_AT);
+        assertThat(userRepository.count()).isZero();
+        assertThat(restrictedAccountRepository.findAll())
+                .extracting(
+                        RestrictedAccount::getProvider,
+                        RestrictedAccount::getProviderUserId,
+                        RestrictedAccount::getRestrictedAt)
+                .containsExactly(tuple(Provider.GOOGLE, "g-1", RESTRICTED_AT));
     }
 
     @Test
@@ -177,7 +179,7 @@ class UserServiceTest {
     void 탈퇴가_사용자_행을_조회한_뒤의_이용_제한_시각_변경은_탈퇴_커밋까지_대기하고_제한_계정_기록이_남음() {
         // given
         AuthUser authUser = userService.loginOrSignUp(Provider.GOOGLE, "g-1");
-        updateRestrictedAt(authUser.userId(), RESTRICTED_AT);
+        restrict(authUser.userId());
 
         // when
         CompletableFuture<Long> update = transactionTemplate.execute(status -> {
@@ -200,25 +202,23 @@ class UserServiceTest {
     void 제한_계정_정리는_기준_시각_이전에_생성된_행만_삭제하고_삭제한_행_수를_반환함() {
         // given
         LocalDateTime threshold = LocalDateTime.of(2026, 10, 1, 0, 0);
-        insertRestrictedAccount("old", RESTRICTED_AT, threshold.minusDays(1));
-        insertRestrictedAccount("recent", RESTRICTED_AT, threshold.plusDays(1));
+        insertRestrictedAccount("old");
+        changeCreatedAt("old", threshold.minusDays(1));
+        insertRestrictedAccount("recent");
+        changeCreatedAt("recent", threshold);
 
         // when
         long deleted = userService.deleteRestrictedAccountsCreatedBefore(threshold);
 
         // then
         assertThat(deleted).isEqualTo(1);
-        assertThat(jdbcTemplate.queryForList("select provider_user_id from restricted_account", String.class))
+        assertThat(restrictedAccountRepository.findAll())
+                .extracting(RestrictedAccount::getProviderUserId)
                 .containsExactly("recent");
     }
 
-    private void insertRestrictedAccount(String providerUserId, LocalDateTime restrictedAt, LocalDateTime createdAt) {
-        jdbcTemplate.update(
-                "insert into restricted_account (provider, provider_user_id, restricted_at, created_at)"
-                        + " values ('GOOGLE', ?, ?, ?)",
-                providerUserId,
-                restrictedAt,
-                createdAt);
+    private void insertRestrictedAccount(String providerUserId) {
+        restrictedAccountRepository.save(RestrictedAccount.create(Provider.GOOGLE, providerUserId, RESTRICTED_AT));
     }
 
     private long updateRestrictedAt(long userId, LocalDateTime restrictedAt) {
@@ -229,11 +229,19 @@ class UserServiceTest {
                 .execute());
     }
 
-    private Integer countUsers() {
-        return jdbcTemplate.queryForObject("select count(*) from user", Integer.class);
+    /** createdAt은 저장할 때 자동 기록되어 QueryDSL 일괄 update로 변경 */
+    private void changeCreatedAt(String providerUserId, LocalDateTime createdAt) {
+        transactionTemplate.executeWithoutResult(status -> queryFactory
+                .update(restrictedAccount)
+                .set(restrictedAccount.createdAt, createdAt)
+                .where(restrictedAccount.providerUserId.eq(providerUserId))
+                .execute());
     }
 
-    private Integer countRestrictedAccounts() {
-        return jdbcTemplate.queryForObject("select count(*) from restricted_account", Integer.class);
+    /** 이용 제한 시각을 바꾸는 엔티티 메서드가 없어 필드에 직접 설정 */
+    private void restrict(long userId) {
+        User user = userRepository.findById(userId).orElseThrow();
+        ReflectionTestUtils.setField(user, "restrictedAt", RESTRICTED_AT);
+        userRepository.save(user);
     }
 }
