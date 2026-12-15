@@ -14,6 +14,10 @@ services:
       DB_URL: jdbc:mysql://mysql:3306/jipsee
       DB_USERNAME: ${DB_USERNAME:?DB_USERNAME is required}
       DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
+      REDIS_HOST: redis
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD is required}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:?GOOGLE_CLIENT_ID is required}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:?GOOGLE_CLIENT_SECRET is required}
       LOGGING_FILE_NAME: /app/logs/jipsee.log
       LOGGING_LOGBACK_ROLLINGPOLICY_MAX_HISTORY: "7"
     volumes:

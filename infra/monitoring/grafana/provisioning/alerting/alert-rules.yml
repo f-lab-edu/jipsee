@@ -202,7 +202,8 @@ groups:
               datasource:
                 type: prometheus
                 uid: prometheus
-              expr: 'count by (name, id) (count_over_time(container_start_time_seconds{container_label_com_docker_compose_project="jipsee"}[15m])) - 1'
+              # 자동 재시작은 restartcount 라벨이 붙은 새 시계열, docker restart는 같은 시계열의 값 변경이므로 max by로 합친 뒤 값 변화 횟수 집계
+              expr: 'changes(max by (name, id) (container_start_time_seconds{container_label_com_docker_compose_project=~"jipsee|jipsee-db"})[15m:30s])'
               instant: true
               intervalMs: 1000
               maxDataPoints: 43200
@@ -290,7 +291,7 @@ groups:
               datasource:
                 type: prometheus
                 uid: prometheus
-              expr: 'min by (job) (up{job=~"loki|fluent-bit|mysql|node|cadvisor|jenkins"}) or label_replace(clamp_max(count(container_last_seen{container_label_com_docker_compose_project="jipsee"}), 1) or vector(0), "job", "cadvisor-containers", "", "")'
+              expr: 'min by (job) (up{job=~"loki|fluent-bit|mysql|node|cadvisor|jenkins"}) or label_replace(clamp_max(count(container_last_seen{container_label_com_docker_compose_project=~"jipsee|jipsee-db"}), 1) or vector(0), "job", "cadvisor-containers", "", "")'
               instant: true
               intervalMs: 1000
               maxDataPoints: 43200
