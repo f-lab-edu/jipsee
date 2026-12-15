@@ -130,8 +130,8 @@ class BatchJobRunnerIntegrationTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"dailyRentCollectJob", "dailySaleCollectJob", "initialRentLoadJob", "initialSaleLoadJob"})
-    @DisplayName("Jenkins가 실행하는 Job 4개는 모두 종료 코드 0으로 끝나고 실행 기록이 COMPLETED임")
-    void Jenkins가_실행하는_Job_4개는_모두_종료_코드_0으로_끝나고_실행_기록이_COMPLETED임(String jobName) {
+    @DisplayName("실거래 수집 Job 4개는 모두 종료 코드 0으로 끝나고 실행 기록이 COMPLETED임")
+    void 실거래_수집_Job_4개는_모두_종료_코드_0으로_끝나고_실행_기록이_COMPLETED임(String jobName) {
         // when
         int exitCode = run(jobName);
 

@@ -39,7 +39,7 @@ public class BatchJobRunner implements ApplicationRunner, ExitCodeGenerator {
 
     private final String jobName;
     private final Collection<Job> jobs;
-    /** DealJobParametersConfig.java 에서 등록한 provider 빈 */
+    /** 각 Job 설정이 등록한 provider 빈 */
     private final Collection<JobParametersProvider> providers;
 
     private final JobOperator jobOperator;

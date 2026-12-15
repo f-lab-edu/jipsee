@@ -24,11 +24,15 @@ class DealJobNamesTest {
     Map<String, Job> jobs;
 
     @Test
-    @DisplayName("Jenkins가 실행하는 Job 4개가 등록되어 있음")
-    void Jenkins가_실행하는_Job_4개가_등록되어_있음() {
+    @DisplayName("Jenkins가 실행하는 Job 5개가 등록되어 있음")
+    void Jenkins가_실행하는_Job_5개가_등록되어_있음() {
         assertThat(jobs.values().stream().map(Job::getName))
                 .containsExactlyInAnyOrder(
-                        "dailyRentCollectJob", "dailySaleCollectJob", "initialRentLoadJob", "initialSaleLoadJob");
+                        "dailyRentCollectJob",
+                        "dailySaleCollectJob",
+                        "initialRentLoadJob",
+                        "initialSaleLoadJob",
+                        "restrictedAccountCleanupJob");
     }
 
     @Test

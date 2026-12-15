@@ -19,6 +19,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.core.annotation.AliasFor;
+import org.springframework.session.SessionRepository;
 import org.springframework.session.web.http.CookieSerializer;
 import org.springframework.session.web.http.DefaultCookieSerializer;
 import org.springframework.test.context.ActiveProfiles;
@@ -45,7 +46,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
     SessionTerminator.class,
     SecuredWebMvcTest.SessionCookieConfiguration.class
 })
-@MockitoBean(types = UserService.class)
+@MockitoBean(types = {UserService.class, SessionRepository.class})
 public @interface SecuredWebMvcTest {
 
     @AliasFor(annotation = WebMvcTest.class, attribute = "controllers")
