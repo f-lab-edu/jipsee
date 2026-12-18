@@ -297,15 +297,14 @@ class BuildingServiceTest {
         }
 
         @Test
-        @DisplayName("건물명이 없거나 자리표시이면 지번 주소로 대체하고 지번도 없으면 시군구명과 법정동명만 씀")
-        void 건물명이_없거나_자리표시이면_지번_주소로_대체하고_지번도_없으면_시군구명과_법정동명만_씀() {
+        @DisplayName("건물명이 없거나 자리표시이면 지번 주소로 대체함")
+        void 건물명이_없거나_자리표시이면_지번_주소로_대체함() {
             // given
             loadedAt("RENT_DEAL", LOADED_AT);
             insertBase();
             insertNearby(1, SEP_15, "35.00", 0);
             insertRent(2, MAPO, MANGWON, "600", null, SEP_15, "35.00", 0);
             insertRent(3, MAPO, MANGWON, "600", "373-3", SEP_15, "35.00", 0);
-            insertRent(4, MAPO, MANGWON, null, null, SEP_15, "35.00", 0);
 
             // when
             NearbyDeals result = buildingService.findNearbyDeals(KEY, 12, true, 0);
@@ -313,11 +312,40 @@ class BuildingServiceTest {
             // then
             assertThat(result.deals())
                     .extracting(NearbyDealItem::id, NearbyDealItem::buildingName)
-                    .containsExactlyInAnyOrder(
-                            tuple(1L, "이웃빌라"),
-                            tuple(2L, "마포구 망원동 600"),
-                            tuple(3L, "마포구 망원동 600"),
-                            tuple(4L, "마포구 망원동"));
+                    .containsExactlyInAnyOrder(tuple(1L, "이웃빌라"), tuple(2L, "마포구 망원동 600"), tuple(3L, "마포구 망원동 600"));
+        }
+
+        @Test
+        @DisplayName("지번이 null이거나 빈 문자열인 거래는 목록과 건수에서 제외함")
+        void 지번이_null이거나_빈_문자열인_거래는_목록과_건수에서_제외함() {
+            // given
+            loadedAt("RENT_DEAL", LOADED_AT);
+            insertBase();
+            insertNearby(1, SEP_15, "35.00", 0);
+            insertRent(2, MAPO, MANGWON, null, "이웃빌라", SEP_15, "35.00", 0);
+            insertRent(3, MAPO, MANGWON, "", "이웃빌라", SEP_15, "35.00", 0);
+
+            // when
+            NearbyDeals result = buildingService.findNearbyDeals(KEY, 12, true, 0);
+
+            // then
+            assertThat(ids(result)).containsExactly(1L);
+            assertThat(result.totalCount()).isEqualTo(1);
+        }
+
+        @Test
+        @DisplayName("건물 식별자는 시군구 코드, 법정동명, 지번을 하이픈으로 이음")
+        void 건물_식별자는_시군구_코드_법정동명_지번을_하이픈으로_이음() {
+            // given
+            loadedAt("RENT_DEAL", LOADED_AT);
+            insertBase();
+            insertNearby(1, SEP_15, "35.00", 0);
+
+            // when
+            NearbyDeals result = buildingService.findNearbyDeals(KEY, 12, true, 0);
+
+            // then
+            assertThat(result.deals()).extracting(NearbyDealItem::buildingId).containsExactly("11440-망원동-600");
         }
 
         @Test

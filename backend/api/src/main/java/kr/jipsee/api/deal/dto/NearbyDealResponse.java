@@ -7,6 +7,7 @@ import kr.jipsee.deal.dto.NearbyDealItem;
 /** 주변 거래 한 건 응답 */
 public record NearbyDealResponse(
         long id,
+        String buildingId,
         String type,
         String buildingName,
         YearMonthResponse month,
@@ -19,6 +20,7 @@ public record NearbyDealResponse(
     public static NearbyDealResponse from(NearbyDealItem item) {
         return new NearbyDealResponse(
                 item.id(),
+                item.buildingId(),
                 item.type().code(),
                 item.buildingName(),
                 YearMonthResponse.from(item.month()),

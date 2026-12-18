@@ -51,6 +51,7 @@ public class BuildingRepository {
     private static final String NEARBY_CONDITION = """
         from rent_deal
         where sigungu_code = ? and legal_dong_name = ?
+          and lot_number is not null and lot_number <> ''
           and deal_date between ? and ?
           and exclusive_area between ? and ?
           and (monthly_rent = 0) = ?

@@ -160,6 +160,7 @@ class BuildingControllerTest {
         private NearbyDeals nearby(ContractType contract, Integer monthlyRent) {
             NearbyDealItem item = new NearbyDealItem(
                     5,
+                    "11440-망원동-600",
                     DealType.JEONSE,
                     "망원 OO빌라",
                     YearMonth.of(2026, 9),
@@ -244,6 +245,7 @@ class BuildingControllerTest {
                     .andExpect(jsonPath("$.data.deals[0].amount").isNumber())
                     .andExpect(jsonPath("$.data.deals[0].month.year").isNumber())
                     .andExpect(jsonPath("$.data.deals[0].buildingName").isString())
+                    .andExpect(jsonPath("$.data.deals[0].buildingId").value("11440-망원동-600"))
                     .andExpect(jsonPath("$.data.deals[0].contract").value(nullValue()))
                     .andExpect(jsonPath("$.data.deals[0].monthlyRent").value(nullValue()));
         }
