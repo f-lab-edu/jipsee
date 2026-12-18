@@ -3,15 +3,17 @@ import { formatAmount } from "@/entities/building/lib/formatAmount";
 import { dealChartStyles } from "@/pages/building/config/dealChartStyles";
 import { toChartMarkerKind } from "@/pages/building/lib/toChartMarkerKind";
 import { toChartTooltip } from "@/pages/building/lib/toChartTooltip";
+import { toYearMonthTimestamp } from "@/pages/building/lib/toYearMonthTimestamp";
 import type { ChartDeal } from "@/pages/building/model/chartDeal";
 import type { ChartSeries } from "@/pages/building/model/chartSeries";
 import type { DealChartColors } from "@/pages/building/model/dealChartColors";
 import type { YearMonth } from "@/shared/lib/dates/yearMonth";
 import type { ResponsiveVariant } from "@/shared/model/responsiveVariant";
 
-function toTimestamp({ year, month }: YearMonth): number {
-	return new Date(year, month - 1, 1).getTime();
-}
+const symbolStyles = {
+	sale: { symbol: "rect", symbolRotate: 45 },
+	jeonse: { symbol: "circle", symbolRotate: 0 },
+};
 
 export function toChartOption(
 	series: ChartSeries[],
@@ -21,7 +23,7 @@ export function toChartOption(
 ): EChartsCoreOption {
 	const style = dealChartStyles[layout].chart;
 	const toValue = ({ deal }: ChartDeal) => [
-		toTimestamp(deal.month),
+		toYearMonthTimestamp(deal.month),
 		deal.amount,
 	];
 	const toPointStyle = (chartDeal: ChartDeal) => {
@@ -68,8 +70,8 @@ export function toChartOption(
 		},
 		xAxis: {
 			type: "time",
-			min: toTimestamp(range.from),
-			max: toTimestamp({
+			min: toYearMonthTimestamp(range.from),
+			max: toYearMonthTimestamp({
 				year: range.to.year + Math.floor(range.to.month / 12),
 				month: (range.to.month % 12) + 1,
 			}),
@@ -100,7 +102,7 @@ export function toChartOption(
 				type: "slider",
 				xAxisIndex: 0,
 				height: style.sliderHeight,
-				bottom: 4,
+				bottom: style.sliderBottom,
 				backgroundColor: colors.layer,
 				borderColor: colors.grid,
 				fillerColor: colors.grid,
@@ -124,8 +126,7 @@ export function toChartOption(
 			},
 			{
 				type: "scatter",
-				symbol: dealType === "sale" ? "rect" : "circle",
-				symbolRotate: dealType === "sale" ? 45 : 0,
+				...symbolStyles[dealType],
 				symbolSize: style.symbolSize,
 				data: points.map((chartDeal) => ({
 					value: toValue(chartDeal),

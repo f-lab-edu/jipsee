@@ -16,6 +16,7 @@ export interface DealChartOptionStyle {
 	renewalBorderWidth: number;
 	cancelledBorderWidth: number;
 	sliderHeight: number;
+	sliderBottom: number;
 	gridTop: number;
 	gridLeft: number;
 	gridRight: number;
@@ -55,12 +56,17 @@ const shared: Pick<
 
 const sharedChart: Pick<
 	DealChartOptionStyle,
-	"lineWidth" | "renewalBorderWidth" | "cancelledBorderWidth" | "sliderHeight"
+	| "lineWidth"
+	| "renewalBorderWidth"
+	| "cancelledBorderWidth"
+	| "sliderHeight"
+	| "sliderBottom"
 > = {
 	lineWidth: 1.5,
 	renewalBorderWidth: 3,
 	cancelledBorderWidth: 2,
 	sliderHeight: 20,
+	sliderBottom: 4,
 };
 
 export const dealChartStyles = defineResponsiveStyles<DealChartStyle>({

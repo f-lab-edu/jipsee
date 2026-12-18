@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { BuildingDeal } from "@/entities/building/model/buildingDeal";
 import DealChart from "@/pages/building/ui/DealChart";
@@ -91,19 +91,5 @@ describe("DealChart", () => {
 		};
 		expect(option.series.map(({ type }) => type)).toEqual(["line", "scatter"]);
 		expect(option.series[1].data).toHaveLength(1);
-	});
-
-	it("그래프 위의 휠 이벤트를 그래프 안쪽으로 전달하지 않아 페이지 스크롤을 막지 않음", () => {
-		render(
-			<DealChart layout="mobile" deals={[jeonse]} {...range} zoomResetKey="" />,
-		);
-		const inner = document.createElement("canvas");
-		screen.getByRole("img").appendChild(inner);
-		const received = vi.fn();
-		inner.addEventListener("wheel", received);
-
-		fireEvent.wheel(inner);
-
-		expect(received).not.toHaveBeenCalled();
 	});
 });

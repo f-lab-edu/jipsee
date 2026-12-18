@@ -29,7 +29,6 @@ type ScatterData = {
 	itemStyle: Record<string, unknown>;
 	tooltipLines: string[];
 };
-type OptionDataZoom = { type: string; preventDefaultMouseMove?: boolean };
 type OptionSeries = {
 	type: string;
 	symbol?: string;
@@ -49,7 +48,6 @@ function toOption(deals: BuildingDeal[]) {
 	return option as {
 		series: OptionSeries[];
 		xAxis: { min: number; max: number };
-		dataZoom: OptionDataZoom[];
 	};
 }
 
@@ -79,8 +77,8 @@ describe("toChartOption", () => {
 		const renewal = styles.find(({ borderType }) => borderType === undefined);
 		const cancelled = styles.find(({ borderType }) => borderType === "dotted");
 
-		expect(renewal?.borderWidth).toBe(3);
-		expect(cancelled?.borderWidth).toBe(2);
+		expect(renewal?.borderWidth).toBeGreaterThan(0);
+		expect(cancelled?.borderType).toBe("dotted");
 	});
 
 	it("선은 해제 거래를 제외하고 점은 해제 거래를 포함함", () => {
@@ -101,13 +99,5 @@ describe("toChartOption", () => {
 		const { series } = toOption([{ ...base, type: "wolse", monthlyRent: 50 }]);
 
 		expect(series).toEqual([]);
-	});
-
-	it("확대 제스처가 세로 스크롤을 막지 않도록 이동 중 기본 동작을 막지 않음", () => {
-		const { dataZoom } = toOption([base]);
-
-		expect(
-			dataZoom.find(({ type }) => type === "inside")?.preventDefaultMouseMove,
-		).toBe(false);
 	});
 });

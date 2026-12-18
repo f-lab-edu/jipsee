@@ -1,7 +1,7 @@
 "use client";
 
 import { Box } from "@seed-design/react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { dealChartStyles } from "@/pages/building/config/dealChartStyles";
 import { readChartColors } from "@/pages/building/lib/readChartColors";
 import { toChartLabel } from "@/pages/building/lib/toChartLabel";
@@ -29,15 +29,24 @@ export default function DealChartCanvas({
 	to,
 	zoomResetKey,
 }: DealChartCanvasProps) {
-	const style = dealChartStyles[layout];
 	const container = useRef<HTMLDivElement>(null);
 	const [colors, setColors] = useState<Nullable<DealChartColors>>(null);
-	const option =
-		colors === null
-			? null
-			: toChartOption(toChartSeries(chartDeals), { from, to }, colors, layout);
+	const option = useMemo(() => {
+		if (colors === null) {
+			return null;
+		}
+
+		return toChartOption(
+			toChartSeries(chartDeals),
+			{ from, to },
+			colors,
+			layout,
+		);
+	}, [colors, chartDeals, from, to, layout]);
 
 	useDealChart(container, option, zoomResetKey);
+
+	const style = dealChartStyles[layout];
 
 	useEffect(() => {
 		setColors(readChartColors());
