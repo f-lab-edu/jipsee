@@ -1,7 +1,6 @@
 import type {
 	BoxProps,
 	FlexProps,
-	GridProps,
 	HStackProps,
 	TextProps,
 	VStackProps,
@@ -10,71 +9,39 @@ import type { CSSProperties, SVGProps } from "react";
 import { typography } from "@/shared/config/typography";
 import { defineResponsiveStyles } from "@/shared/lib/defineResponsiveStyles";
 
+export interface DealChartOptionStyle {
+	labelFontSize: number;
+	symbolSize: number;
+	lineWidth: number;
+	renewalBorderWidth: number;
+	cancelledBorderWidth: number;
+	sliderHeight: number;
+	gridTop: number;
+	gridLeft: number;
+	gridRight: number;
+	gridBottom: number;
+}
+
 export interface DealChartStyle {
 	root: VStackProps;
 	legend: FlexProps;
 	legendItem: HStackProps;
 	legendLabel: TextProps;
-	legendNote: TextProps;
 	legendMarkerDiameter: number;
-	container: GridProps;
-	yLabels: FlexProps;
-	yLabel: TextProps;
 	graph: BoxProps;
-	svg: SVGProps<SVGSVGElement>;
-	topGridLine: SVGProps<SVGLineElement>;
-	middleGridLine: SVGProps<SVGLineElement>;
-	axisLine: SVGProps<SVGLineElement>;
-	markerDiameter: number;
+	chart: DealChartOptionStyle;
 	markerSvg: SVGProps<SVGSVGElement>;
 	markerColors: {
 		jeonse: CSSProperties;
 		sale: CSSProperties;
 		neutralMuted: CSSProperties;
 	};
-	xLabels: BoxProps;
-	xTick: BoxProps;
-	xLabel: TextProps;
 }
 
 const shared: Pick<
 	DealChartStyle,
-	| "yLabel"
-	| "topGridLine"
-	| "middleGridLine"
-	| "axisLine"
-	| "markerColors"
-	| "markerSvg"
-	| "legend"
-	| "legendItem"
-	| "legendLabel"
-	| "legendNote"
-	| "xTick"
+	"markerColors" | "markerSvg" | "legend" | "legendItem" | "legendLabel"
 > = {
-	yLabel: { align: "right", color: "fg.neutralMuted" },
-	topGridLine: {
-		x1: "0",
-		x2: "100%",
-		y1: "0",
-		y2: "0",
-		stroke: "var(--seed-color-stroke-neutral-weak)",
-		strokeDasharray: "3 3",
-	},
-	middleGridLine: {
-		x1: "0",
-		x2: "100%",
-		y1: "50%",
-		y2: "50%",
-		stroke: "var(--seed-color-stroke-neutral-weak)",
-		strokeDasharray: "3 3",
-	},
-	axisLine: {
-		x1: "0",
-		x2: "100%",
-		y1: "100%",
-		y2: "100%",
-		stroke: "var(--seed-color-stroke-neutral-weak)",
-	},
 	markerColors: {
 		jeonse: { color: "var(--seed-color-bg-brand-solid)" },
 		sale: { color: "var(--seed-color-fg-warning)" },
@@ -84,8 +51,16 @@ const shared: Pick<
 	legend: { wrap: "wrap", alignItems: "center", gap: "8px 14px" },
 	legendItem: { alignItems: "center", gap: "x1_5" },
 	legendLabel: { ...typography.size13, color: "fg.neutralMuted" },
-	legendNote: { ...typography.size12, color: "fg.neutralMuted" },
-	xTick: { position: "absolute", display: "flex" },
+};
+
+const sharedChart: Pick<
+	DealChartOptionStyle,
+	"lineWidth" | "renewalBorderWidth" | "cancelledBorderWidth" | "sliderHeight"
+> = {
+	lineWidth: 1.5,
+	renewalBorderWidth: 3,
+	cancelledBorderWidth: 2,
+	sliderHeight: 20,
 };
 
 export const dealChartStyles = defineResponsiveStyles<DealChartStyle>({
@@ -93,52 +68,30 @@ export const dealChartStyles = defineResponsiveStyles<DealChartStyle>({
 		...shared,
 		root: { gap: "x3" },
 		legendMarkerDiameter: 10,
-		container: { columns: "72px minmax(0, 1fr)", gap: "x2_5" },
-		yLabels: {
-			flexDirection: "column",
-			justifyContent: "space-between",
-			height: "160px",
-			mt: "-7px",
-		},
-		yLabel: { ...shared.yLabel, ...typography.size11 },
-		graph: { display: "flex", position: "relative" },
-		svg: {
-			width: "100%",
-			height: "160px",
-			overflow: "visible",
-			style: { position: "relative" },
-		},
-		markerDiameter: 12,
-		xLabels: { position: "relative", height: "18px", mt: "6px" },
-		xLabel: {
-			...typography.size11,
-			color: "fg.neutralMuted",
+		graph: { width: "100%", height: "224px", style: { touchAction: "pan-y" } },
+		chart: {
+			...sharedChart,
+			labelFontSize: 11,
+			symbolSize: 12,
+			gridTop: 12,
+			gridLeft: 4,
+			gridRight: 12,
+			gridBottom: 52,
 		},
 	},
 	desktop: {
 		...shared,
 		root: { gap: "x3_5" },
 		legendMarkerDiameter: 12,
-		container: { columns: "84px minmax(0, 1fr)", gap: "x2_5" },
-		yLabels: {
-			flexDirection: "column",
-			justifyContent: "space-between",
-			height: "220px",
-			mt: "-7px",
-		},
-		yLabel: { ...shared.yLabel, ...typography.size12LineHeight14 },
-		graph: { display: "flex", position: "relative" },
-		svg: {
-			width: "100%",
-			height: "220px",
-			overflow: "visible",
-			style: { position: "relative" },
-		},
-		markerDiameter: 14,
-		xLabels: { position: "relative", height: "18px", mt: "6px" },
-		xLabel: {
-			...typography.size12LineHeight14,
-			color: "fg.neutralMuted",
+		graph: { width: "100%", height: "284px", style: { touchAction: "pan-y" } },
+		chart: {
+			...sharedChart,
+			labelFontSize: 12,
+			symbolSize: 14,
+			gridTop: 12,
+			gridLeft: 4,
+			gridRight: 16,
+			gridBottom: 56,
 		},
 	},
 });

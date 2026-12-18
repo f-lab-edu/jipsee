@@ -31,11 +31,7 @@ export default function MobileBuildingBody({
 		<>
 			<ExternalLinks layout="mobile" />
 			<SectionDivider area="section-divider-history" />
-			<DealHistorySection
-				layout="mobile"
-				detail={detail}
-				rentDealBaseMonth={rentDealBaseMonth}
-			/>
+			<DealHistorySection layout="mobile" detail={detail} />
 			<SectionDivider area="section-divider-nearby" />
 			<NearbyDealsSection
 				layout="mobile"
