@@ -7,7 +7,6 @@ const chart = vi.hoisted(() => ({
 	setOption: vi.fn(),
 	resize: vi.fn(),
 	dispose: vi.fn(),
-	dispatchAction: vi.fn(),
 }));
 
 vi.mock("echarts/core", () => ({

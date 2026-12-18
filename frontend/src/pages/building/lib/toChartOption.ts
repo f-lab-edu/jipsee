@@ -63,6 +63,9 @@ export function toChartOption(
 		tooltip: {
 			trigger: "item",
 			confine: true,
+			backgroundColor: colors.layer,
+			borderColor: colors.grid,
+			textStyle: { color: colors.text, fontSize: style.labelFontSize },
 			formatter: (params: unknown) =>
 				(params as { data: { tooltipLines: string[] } }).data.tooltipLines.join(
 					"<br/>",

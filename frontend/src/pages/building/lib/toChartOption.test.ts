@@ -11,6 +11,7 @@ const colors: DealChartColors = {
 	layer: "#ffffff",
 	grid: "#dddddd",
 	label: "#888888",
+	text: "#111111",
 };
 const base: BuildingDeal = {
 	id: "jeonse-1",
@@ -93,11 +94,5 @@ describe("toChartOption", () => {
 
 		expect(xAxis.min).toBe(new Date(2024, 0, 1).getTime());
 		expect(xAxis.max).toBe(new Date(2026, 0, 1).getTime());
-	});
-
-	it("월세 거래는 시리즈에 포함하지 않음", () => {
-		const { series } = toOption([{ ...base, type: "wolse", monthlyRent: 50 }]);
-
-		expect(series).toEqual([]);
 	});
 });

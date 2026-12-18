@@ -4,4 +4,5 @@ export type DealChartColors = {
 	layer: string;
 	grid: string;
 	label: string;
+	text: string;
 };

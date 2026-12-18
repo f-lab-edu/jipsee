@@ -10,5 +10,6 @@ export function readChartColors(): DealChartColors {
 		layer: read("--seed-color-bg-layer-default"),
 		grid: read("--seed-color-stroke-neutral-weak"),
 		label: read("--seed-color-fg-neutral-muted"),
+		text: read("--seed-color-fg-neutral"),
 	};
 }
