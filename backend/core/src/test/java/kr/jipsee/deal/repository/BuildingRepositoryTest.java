@@ -461,17 +461,16 @@ class BuildingRepositoryTest {
         }
 
         @Test
-        @DisplayName("지번이 null인 거래도 목록에 포함함")
-        void 지번이_null인_거래도_목록에_포함함() {
-            // given
-            rent(1, new BuildingKey("11440", "망원동", null), SEP_15, "59.99", 0);
+        @DisplayName("지번이 null이거나 빈 문자열인 거래는 목록과 건수에서 제외함")
+        void 지번이_null이거나_빈_문자열인_거래는_목록과_건수에서_제외함() {
+            rent(1, KEY, SEP_15, "59.99", 0);
+            rent(2, new BuildingKey("11440", "망원동", null), SEP_15, "59.99", 0);
+            rent(3, new BuildingKey("11440", "망원동", ""), SEP_15, "59.99", 0);
 
-            // when
             List<NearbyDealRow> rows = list(true, 0);
 
-            // then
             assertThat(rows).extracting(NearbyDealRow::id).containsExactly(1L);
-            assertThat(rows.get(0).lotNumber()).isNull();
+            assertThat(count(true)).isEqualTo(1);
         }
 
         @Test
