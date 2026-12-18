@@ -743,12 +743,12 @@ for (const [index, [label, viewport, theme]] of (
 	});
 }
 
-// 긴 제목: 49자 공백 없는 제목을 DOM에 넣어도 한 줄 말줄임이고 주소는 줄어들지 않음 (목업 데이터를 바꿀 수 없어 h1 글자를 직접 바꿈)
+// 긴 제목: 49자 공백 없는 제목을 DOM에 넣어도 한 줄 말줄임이고 주소는 제목 아래 한 줄을 유지함 (목업 데이터를 바꿀 수 없어 h1 글자를 직접 바꿈)
 for (const [index, w] of [1280, 1440].entries()) {
 	test.describe(`${w}x900 light`, () => {
 		test.use({ viewport: { width: w, height: 900 }, colorScheme: "light" });
 
-		test(`${caseId("C3", 64 + index)} ${w}px에서 49자 공백 없는 제목이 한 줄로 말줄임되고 주소는 줄어들지 않음`, async ({
+		test(`${caseId("C3", 64 + index)} ${w}px에서 49자 공백 없는 제목이 한 줄로 말줄임되고 주소는 제목 아래 한 줄을 유지함`, async ({
 			t,
 		}) => {
 			await t.goto(buildingPath(1));

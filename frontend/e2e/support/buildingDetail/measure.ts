@@ -52,18 +52,13 @@ export type BuildingMeasure = {
 	bgCard?: string;
 	bgFooter?: string;
 	bgOutside?: string | null;
-	h1TextRight?: number;
-	baselineH1?: number;
 	addr?: TextStyle & {
 		text: string;
 		rect: Rect;
-		textLeft: number;
 	};
-	baselineAddr?: number;
 };
 
 export type MeasureOptions = {
-	/** 데스크톱 제목 줄의 주소 부제. 건물명이 있는 건물에서 화면에 보이는 주소 글자를 넘김 */
 	address?: string;
 };
 
@@ -236,20 +231,13 @@ export async function measure(
 	}
 
 	if (address !== undefined) {
-		const h1 = heading.filter({ visible: true }).first();
 		const addr = main.getByText(address, { exact: true }).first();
 		if ((await addr.count()) > 0 && (await addr.isVisible())) {
-			const h1Metrics = await readTextMetrics(h1);
-			const addrMetrics = await readTextMetrics(addr);
 			out.addr = {
 				text: ((await addr.textContent()) ?? "").trim(),
 				rect: await rectOf(addr),
 				...(await textStyleOf(addr)),
-				textLeft: addrMetrics.left,
 			};
-			out.h1TextRight = h1Metrics.right;
-			out.baselineH1 = h1Metrics.baseline;
-			out.baselineAddr = addrMetrics.baseline;
 		}
 	}
 	return out;
