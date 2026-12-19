@@ -207,11 +207,7 @@ for (const [themeIndex, theme] of THEMES.entries()) {
 			t.eq("h1 줄 높이", h?.lh, "24px");
 			t.near("h1 높이(한 줄)", h?.rect.h, 24);
 			t.eq("모바일 헤더에 로고 링크 하나", m.logoVisible, 1);
-			t.eq(
-				"모바일 헤더에 로그인 링크 없음(2026-11-12 하단 내비게이션 결정 3)",
-				m.loginVisible,
-				0,
-			);
+			t.eq("모바일 헤더에 로그인 링크 하나", m.loginVisible, 1);
 			t.eq("모바일 헤더에 내 정보 링크 없음", m.myInfoVisible, 0);
 		});
 		test(`${caseId("C3", 19 + 2 * themeIndex)} 모바일 헤더의 배경과 제목 색이 토큰과 같음 (${theme}, 2026-11-09 피드백 7번)`, async ({
@@ -234,7 +230,7 @@ for (const [themeIndex, theme] of THEMES.entries()) {
 	test.describe(`${DESKTOP.width}x${DESKTOP.height} ${theme}`, () => {
 		test.use({ viewport: DESKTOP, colorScheme: theme });
 
-		test(`${caseId("C3", 22 + 4 * themeIndex)} 데스크톱 로고 헤더가 높이 65(로고 줄 64와 아래 테두리 1)에 로그인 링크를 보여주지 않음 (${theme})`, async ({
+		test(`${caseId("C3", 22 + 4 * themeIndex)} 데스크톱 로고 헤더가 높이 65(로고 줄 64와 아래 테두리 1)에 로그인 링크를 보여줌 (${theme})`, async ({
 			t,
 		}) => {
 			test.skip(
@@ -245,7 +241,7 @@ for (const [themeIndex, theme] of THEMES.entries()) {
 			const m = await t.measure();
 			t.near("헤더 높이", m.header?.h, 65, 0);
 			t.eq("로고 링크 개수", m.logoVisible, 1);
-			t.eq("로그인 버튼 개수", m.loginVisible, 0);
+			t.eq("로그인 버튼 개수", m.loginVisible, 1);
 			t.eq("내 정보 버튼 개수", m.myInfoVisible, 0);
 			t.color("헤더 배경 bg.layerDefault", m.bgHeader, t.tokens.layerDefault);
 			t.color(
@@ -688,7 +684,7 @@ for (const [index, [label, viewport]] of (
 test.describe(`${DESKTOP.width}x${DESKTOP.height} light`, () => {
 	test.use({ viewport: DESKTOP, colorScheme: "light" });
 
-	test("C3-59 로그인하지 않으면 데스크톱 헤더에 로그인과 내 정보가 모두 없음", async ({
+	test("C3-59 로그인하지 않으면 데스크톱 헤더에 로그인만 있고 내 정보가 없음", async ({
 		t,
 	}) => {
 		test.skip(
@@ -697,7 +693,7 @@ test.describe(`${DESKTOP.width}x${DESKTOP.height} light`, () => {
 		);
 		await t.goto(buildingPath(1));
 		const m = await t.measure();
-		t.eq("로그인", m.loginVisible, 0);
+		t.eq("로그인", m.loginVisible, 1);
 		t.eq("내 정보", m.myInfoVisible, 0);
 	});
 });

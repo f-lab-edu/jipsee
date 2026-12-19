@@ -2,6 +2,7 @@ import { Box, HStack, Text } from "@seed-design/react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { siteMetadata } from "@/shared/config/siteMetadata";
+import type { Nullable } from "@/shared/lib/utilityTypes/nullable";
 import { paths } from "@/shared/routes/paths";
 import { headerStyles } from "@/widgets/header/config/headerStyles";
 import LogoSymbol from "@/widgets/header/ui/LogoSymbol";
@@ -9,20 +10,14 @@ import LogoSymbol from "@/widgets/header/ui/LogoSymbol";
 interface MobileHeaderProps {
 	back?: ReactNode;
 	bottom?: ReactNode;
+	accountLink: Nullable<ReactNode>;
 }
 
-/**
- * 헤더 > 모바일 레이아웃
- *
- * - 로고 줄은 왼쪽에 뒤로 가기 요소와 로고 출력
- * - 계정 링크는 출력하지 않음. 하단 내비게이션의 내 정보 탭이 대체
- * - 배경은 흰색이고 아래에 1px 테두리와 챗봇 패널과 같은 그림자 적용
- * - bottom이 있으면 로고 줄 아래에 둘째 줄로 출력
- *
- * @param back 로고 왼쪽 요소
- * @param bottom 로고 줄 아래 요소
- */
-export default function MobileHeader({ back, bottom }: MobileHeaderProps) {
+export default function MobileHeader({
+	back,
+	bottom,
+	accountLink,
+}: MobileHeaderProps) {
 	const style = headerStyles.mobile;
 
 	return (
@@ -37,6 +32,7 @@ export default function MobileHeader({ back, bottom }: MobileHeaderProps) {
 						</HStack>
 					</Link>
 				</HStack>
+				{accountLink}
 			</HStack>
 			{bottom}
 		</Box>
