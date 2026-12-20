@@ -22,13 +22,15 @@ interface GlobalErrorProps {
  * - 루트 레이아웃이 실패했을 때 헤더 없이 일반 오류 내용만 출력
  * - 루트 레이아웃을 대신하므로 html과 body를 직접 출력
  * - 라우터 컨텍스트 밖에서 그려지므로 다시 시도는 router 없이 reset만 호출
- * - 경계에 들어온 오류를 Sentry로 전송
+ * - 서버에서 전달된 오류(digest 있음)는 서버에서 이미 전송하므로 제외하고 클라이언트에서 생긴 오류만 Sentry로 전송
  */
 export default function GlobalError({ error, reset }: GlobalErrorProps) {
 	const style = statusStyles.mobile;
 
 	useEffect(() => {
-		Sentry.captureException(error);
+		if (error.digest === undefined) {
+			Sentry.captureException(error);
+		}
 	}, [error]);
 
 	return (
