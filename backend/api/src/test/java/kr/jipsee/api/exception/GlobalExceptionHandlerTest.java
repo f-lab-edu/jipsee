@@ -70,6 +70,11 @@ class GlobalExceptionHandlerTest {
             throw new BusinessException(ErrorCode.ACCOUNT_REJECTED);
         }
 
+        @GetMapping("/test/daily-limit")
+        String dailyLimit() {
+            throw new BusinessException(ErrorCode.CHAT_DAILY_LIMIT);
+        }
+
         @GetMapping("/test/unhandled")
         String unhandled() {
             throw new IllegalStateException("내부 정보");
@@ -200,6 +205,15 @@ class GlobalExceptionHandlerTest {
         // then
         assertErrorResponse(result, 403, "ACCOUNT_REJECTED");
         result.andExpect(jsonPath("$.detail").value("이용이 제한된 계정이에요."));
+    }
+
+    @Test
+    @DisplayName("일일 한도를 넘긴 BusinessException이면 429 CHAT_DAILY_LIMIT와 고정 문장을 반환함")
+    void 일일_한도를_넘긴_BusinessException이면_429_CHAT_DAILY_LIMIT와_고정_문장을_반환함() throws Exception {
+        var result = perform(get("/test/daily-limit"));
+
+        assertErrorResponse(result, 429, "CHAT_DAILY_LIMIT");
+        result.andExpect(jsonPath("$.detail").value("오늘 질문 20회를 모두 사용했어요. 내일 다시 이용해 주세요."));
     }
 
     @Test
