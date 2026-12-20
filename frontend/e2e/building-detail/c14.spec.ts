@@ -150,7 +150,6 @@ for (const [index, { label, viewport, layout }] of LAYOUTS.entries()) {
 	});
 }
 
-// 주변 거래 필터 제자리 조회. 기대값은 plan 커밋 37(D-60부터 D-65)과 AC-111부터 AC-114에서 가져옴
 const NEARBY_API = "**/nearby-deals*";
 const TOO_MANY_REQUESTS = "요청이 많아요. 잠시 후 다시 시도해 주세요";
 const TEMPORARY_ERROR = "일시적인 오류가 발생했어요";

@@ -13,7 +13,7 @@ import Form from "next/form";
 import type { FormEvent } from "react";
 import { searchFormStyles } from "@/features/searchBuildings/config/searchFormStyles";
 import type { SearchFormVariant } from "@/features/searchBuildings/model/searchFormVariant";
-import { useSearchSubmit } from "@/features/searchBuildings/model/searchSubmitContext";
+import { useSearchSubmit } from "@/features/searchBuildings/model/useSearchSubmit";
 import SearchFormErrorMessage from "@/features/searchBuildings/ui/SearchFormErrorMessage";
 import SearchIcon from "@/features/searchBuildings/ui/SearchIcon";
 import { paths } from "@/shared/routes/paths";
