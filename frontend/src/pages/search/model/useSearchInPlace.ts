@@ -3,9 +3,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchBuildingSearchResult } from "@/entities/building/api/fetchBuildingSearchResult";
 import type { BuildingSearchResult } from "@/entities/building/model/buildingSearchResult";
+import { readUrlKeyword } from "@/pages/search/lib/readUrlKeyword";
 import { toKeyword } from "@/pages/search/lib/toKeyword";
 import { toSearchTitle } from "@/pages/search/lib/toSearchTitle";
 import { toPageTitle } from "@/shared/lib/metadata/toPageTitle";
+import type { Nullable } from "@/shared/lib/utilityTypes/nullable";
 import { paths } from "@/shared/routes/paths";
 
 interface UseSearchInPlaceOptions {
@@ -18,12 +20,6 @@ interface SearchView {
 	result: BuildingSearchResult;
 	resultKeyword: string;
 	inPlace: boolean;
-}
-
-function readUrlKeyword(): string {
-	return toKeyword(
-		new URLSearchParams(window.location.search).get("keyword") ?? undefined,
-	);
 }
 
 /**
@@ -52,7 +48,7 @@ export function useSearchInPlace({
 	});
 	const viewRef = useRef(view);
 	viewRef.current = view;
-	const controllerRef = useRef<AbortController | null>(null);
+	const controllerRef = useRef<Nullable<AbortController>>(null);
 
 	const load = useCallback(async (keyword: string) => {
 		controllerRef.current?.abort();
@@ -107,6 +103,12 @@ export function useSearchInPlace({
 		void load(viewRef.current.keyword);
 	}, [load]);
 
+	let availableRetry: (() => void) | undefined;
+
+	if (view.inPlace) {
+		availableRetry = retry;
+	}
+
 	useEffect(() => {
 		const urlKeyword = readUrlKeyword();
 
@@ -148,6 +150,6 @@ export function useSearchInPlace({
 		result: view.result,
 		resultKeyword: view.resultKeyword,
 		submit,
-		retry: view.inPlace ? retry : undefined,
+		retry: availableRetry,
 	};
 }

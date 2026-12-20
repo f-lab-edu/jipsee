@@ -5,8 +5,10 @@ import { fetchNearbyDealsResult } from "@/entities/building/api/fetchNearbyDeals
 import type { NearbyDealsCondition } from "@/entities/building/model/nearbyDealsCondition";
 import type { NearbyDealsLookupResult } from "@/entities/building/model/nearbyDealsLookupResult";
 import { toNearbyFilterHref } from "@/features/filterNearbyDeals/lib/toNearbyFilterHref";
-import { toNearbyCondition } from "@/pages/building/lib/toNearbyCondition";
-import { paths } from "@/shared/routes/paths";
+import { isBuildingPath } from "@/pages/building/lib/isBuildingPath";
+import { isSameCondition } from "@/pages/building/lib/isSameCondition";
+import { readUrlCondition } from "@/pages/building/lib/readUrlCondition";
+import type { Nullable } from "@/shared/lib/utilityTypes/nullable";
 
 interface UseNearbyDealsInPlaceOptions {
 	buildingId: string;
@@ -18,23 +20,6 @@ interface NearbyView {
 	condition: NearbyDealsCondition;
 	result: NearbyDealsLookupResult;
 	inPlace: boolean;
-}
-
-function readUrlCondition(): NearbyDealsCondition {
-	return toNearbyCondition(
-		Object.fromEntries(new URLSearchParams(window.location.search)),
-	);
-}
-
-function isSameCondition(a: NearbyDealsCondition, b: NearbyDealsCondition) {
-	return a.period === b.period && a.type === b.type;
-}
-
-function isBuildingPath(buildingId: string): boolean {
-	return (
-		decodeURIComponent(window.location.pathname) ===
-		decodeURIComponent(paths.building(buildingId))
-	);
 }
 
 /**
@@ -63,7 +48,7 @@ export function useNearbyDealsInPlace({
 	});
 	const viewRef = useRef(view);
 	viewRef.current = view;
-	const controllerRef = useRef<AbortController | null>(null);
+	const controllerRef = useRef<Nullable<AbortController>>(null);
 
 	const load = useCallback(
 		async (condition: NearbyDealsCondition) => {
@@ -119,6 +104,12 @@ export function useNearbyDealsInPlace({
 		void load(viewRef.current.condition);
 	}, [load]);
 
+	let availableRetry: (() => void) | undefined;
+
+	if (view.inPlace) {
+		availableRetry = retry;
+	}
+
 	useEffect(() => {
 		const urlCondition = readUrlCondition();
 
@@ -151,6 +142,6 @@ export function useNearbyDealsInPlace({
 		condition: view.condition,
 		result: view.result,
 		change,
-		retry: view.inPlace ? retry : undefined,
+		retry: availableRetry,
 	};
 }

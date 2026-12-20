@@ -860,7 +860,6 @@ for (const { label, viewport, layout } of MORE_LAYOUTS) {
 	});
 }
 
-// 검색 화면 안 제자리 조회. 기대값은 plan 커밋 37(D-60부터 D-65)과 AC-109부터 AC-114에서 가져옴
 const IN_PLACE_TITLE = (keyword: string) => `${keyword} 검색 결과 | 집씨`;
 const TOO_MANY_REQUESTS = "요청이 많아요. 잠시 후 다시 시도해 주세요";
 const TEMPORARY_ERROR = "일시적인 오류가 발생했어요";

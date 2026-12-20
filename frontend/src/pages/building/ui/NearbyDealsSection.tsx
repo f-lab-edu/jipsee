@@ -7,7 +7,7 @@ import NearbyDealsFilter from "@/features/filterNearbyDeals/ui/NearbyDealsFilter
 import { nearbyDealsCopy } from "@/pages/building/config/nearbyDealsCopy";
 import { nearbyDealsSectionStyles } from "@/pages/building/config/nearbyDealsSectionStyles";
 import { toNearbyNoticeTitle } from "@/pages/building/lib/toNearbyNoticeTitle";
-import { useNearbyDealsInPlaceActions } from "@/pages/building/model/nearbyDealsInPlaceContext";
+import { useNearbyDealsInPlaceActions } from "@/pages/building/model/useNearbyDealsInPlaceActions";
 import NearbyDealListMore from "@/pages/building/ui/NearbyDealListMore";
 import NearbyDealsNotice from "@/pages/building/ui/NearbyDealsNotice";
 import NearbyDealsSummary from "@/pages/building/ui/NearbyDealsSummary";
@@ -15,6 +15,11 @@ import type { YearMonth } from "@/shared/lib/dates/yearMonth";
 import type { Nullable } from "@/shared/lib/utilityTypes/nullable";
 import type { ResponsiveVariant } from "@/shared/model/responsiveVariant";
 import PartialStatus from "@/shared/ui/PartialStatus";
+
+const PARTIAL_STATUS_KIND = {
+	failed: "error",
+	tooManyRequests: "tooManyRequests",
+} as const;
 
 interface NearbyDealsSectionProps {
 	layout: ResponsiveVariant;
@@ -56,7 +61,7 @@ export default function NearbyDealsSection({
 			{result.kind === "failed" || result.kind === "tooManyRequests" ? (
 				<PartialStatus
 					layout={layout}
-					kind={result.kind === "failed" ? "error" : "tooManyRequests"}
+					kind={PARTIAL_STATUS_KIND[result.kind]}
 					onRetry={actions.retry}
 				/>
 			) : (

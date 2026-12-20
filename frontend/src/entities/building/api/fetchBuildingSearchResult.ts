@@ -31,9 +31,11 @@ export async function fetchBuildingSearchResult(
 		if (response.status === 400) {
 			const problem: ProblemDetailResponse = await response.json();
 
-			return problem.code === "KEYWORD_TOO_SHORT"
-				? { kind: "queryTooShort" }
-				: { kind: "failed" };
+			if (problem.code === "KEYWORD_TOO_SHORT") {
+				return { kind: "queryTooShort" };
+			}
+
+			return { kind: "failed" };
 		}
 
 		if (!response.ok) {
