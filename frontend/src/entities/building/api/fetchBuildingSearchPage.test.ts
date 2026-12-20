@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fetchBuildingSearchPage } from "@/entities/building/api/fetchBuildingSearchPage";
+import { TooManyRequestsError } from "@/shared/api/tooManyRequestsError";
 
 describe("fetchBuildingSearchPage", () => {
 	afterEach(() => {
@@ -26,5 +27,23 @@ describe("fetchBuildingSearchPage", () => {
 		);
 
 		await expect(fetchBuildingSearchPage("망원동", 1)).rejects.toThrow();
+	});
+
+	it("응답 상태가 429이면 429 오류를, 500이면 429가 아닌 오류를 던짐", async () => {
+		vi.stubGlobal(
+			"fetch",
+			vi.fn().mockResolvedValue(new Response(null, { status: 429 })),
+		);
+		await expect(fetchBuildingSearchPage("망원동", 1)).rejects.toBeInstanceOf(
+			TooManyRequestsError,
+		);
+
+		vi.stubGlobal(
+			"fetch",
+			vi.fn().mockResolvedValue(new Response(null, { status: 500 })),
+		);
+		await expect(
+			fetchBuildingSearchPage("망원동", 1),
+		).rejects.not.toBeInstanceOf(TooManyRequestsError);
 	});
 });

@@ -1,1 +1,1 @@
-export type LoadMoreStatus = "idle" | "loading" | "error";
+export type LoadMoreStatus = "idle" | "loading" | "error" | "tooManyRequests";

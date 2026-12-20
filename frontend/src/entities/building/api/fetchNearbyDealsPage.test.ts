@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fetchNearbyDealsPage } from "@/entities/building/api/fetchNearbyDealsPage";
+import { TooManyRequestsError } from "@/shared/api/tooManyRequestsError";
 
 const condition = { period: 12, type: "jeonse" } as const;
 
@@ -34,5 +35,23 @@ describe("fetchNearbyDealsPage", () => {
 		await expect(
 			fetchNearbyDealsPage("11440-망원동-12-3", condition, 1),
 		).rejects.toThrow();
+	});
+
+	it("응답 상태가 429이면 429 오류를, 500이면 429가 아닌 오류를 던짐", async () => {
+		vi.stubGlobal(
+			"fetch",
+			vi.fn().mockResolvedValue(new Response(null, { status: 429 })),
+		);
+		await expect(
+			fetchNearbyDealsPage("11440-망원동-12-3", condition, 1),
+		).rejects.toBeInstanceOf(TooManyRequestsError);
+
+		vi.stubGlobal(
+			"fetch",
+			vi.fn().mockResolvedValue(new Response(null, { status: 500 })),
+		);
+		await expect(
+			fetchNearbyDealsPage("11440-망원동-12-3", condition, 1),
+		).rejects.not.toBeInstanceOf(TooManyRequestsError);
 	});
 });
