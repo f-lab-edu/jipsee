@@ -9,6 +9,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import kr.jipsee.TestcontainersConfiguration;
+import kr.jipsee.buildingregister.dto.BuildingRegisterInfo;
 import kr.jipsee.deal.dto.BuildingInfo;
 import kr.jipsee.deal.dto.BuildingKey;
 import kr.jipsee.deal.dto.DealType;
@@ -51,6 +52,8 @@ class BuildingServiceTest {
         jdbcTemplate.update("delete from rent_deal");
         jdbcTemplate.update("delete from sale_deal");
         jdbcTemplate.update("delete from collect_status");
+        jdbcTemplate.update("delete from deal_group");
+        jdbcTemplate.update("delete from building_register");
     }
 
     private void insertRent(
@@ -88,6 +91,17 @@ class BuildingServiceTest {
                 new BigDecimal(area),
                 dealDate,
                 cancellationType);
+    }
+
+    private void insertDealGroup(String lotNumber, String displayName) {
+        jdbcTemplate.update(
+                "insert into deal_group (sigungu_code, legal_dong_name, lot_number, display_name, last_deal_date)"
+                        + " values (?, ?, ?, ?, ?)",
+                MAPO,
+                MANGWON,
+                lotNumber,
+                displayName,
+                SEP_15);
     }
 
     private void loadedAt(String source, LocalDateTime loadedAt) {
@@ -133,6 +147,46 @@ class BuildingServiceTest {
             // then
             assertThat(info.name()).isNull();
             assertThat(info.address()).isEqualTo("마포구 망원동 519");
+        }
+
+        @Test
+        @DisplayName("건물 id가 같은 표제부 동을 register에 담고 없으면 빈 목록임")
+        void 건물_id가_같은_표제부_동을_register에_담고_없으면_빈_목록임() {
+            insertRent(1, MAPO, MANGWON, "519", "망원 OO빌라", SEP_15, "59.99", 0);
+            jdbcTemplate.update("insert into building_register (management_register_key, building_id, sigungu_code,"
+                    + " legal_dong_code, plat_gb_cd, bun, ji, dong_name, household_count)"
+                    + " values ('K1', '11440-망원동-519', '11440', '10100', '0', '0519', '0000', '101동', 12)");
+
+            BuildingInfo linked = buildingService.find(KEY);
+            jdbcTemplate.update("delete from building_register");
+            BuildingInfo unlinked = buildingService.find(KEY);
+
+            assertThat(linked.register())
+                    .extracting(BuildingRegisterInfo::dongName, BuildingRegisterInfo::householdCount)
+                    .containsExactly(tuple("101동", 12));
+            assertThat(unlinked.register()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("거래 건물명이 없으면 deal_group의 display_name을 이름으로 씀")
+        void 거래_건물명이_없으면_deal_group의_display_name을_이름으로_씀() {
+            insertRent(1, MAPO, MANGWON, "519", null, SEP_15, "59.99", 0);
+            insertDealGroup("519", "대장 빌라");
+
+            BuildingInfo info = buildingService.find(KEY);
+
+            assertThat(info.name()).isEqualTo("대장 빌라");
+        }
+
+        @Test
+        @DisplayName("거래 건물명이 있으면 deal_group의 display_name보다 우선함")
+        void 거래_건물명이_있으면_deal_group의_display_name보다_우선함() {
+            insertRent(1, MAPO, MANGWON, "519", "망원 OO빌라", SEP_15, "59.99", 0);
+            insertDealGroup("519", "대장 빌라");
+
+            BuildingInfo info = buildingService.find(KEY);
+
+            assertThat(info.name()).isEqualTo("망원 OO빌라");
         }
 
         @Test
@@ -313,6 +367,25 @@ class BuildingServiceTest {
             assertThat(result.deals())
                     .extracting(NearbyDealItem::id, NearbyDealItem::buildingName)
                     .containsExactlyInAnyOrder(tuple(1L, "이웃빌라"), tuple(2L, "마포구 망원동 600"), tuple(3L, "마포구 망원동 600"));
+        }
+
+        @Test
+        @DisplayName("거래 건물명이 없으면 display_name, 그것도 없으면 지번 주소 순으로 대체함")
+        void 거래_건물명이_없으면_display_name_그것도_없으면_지번_주소_순으로_대체함() {
+            loadedAt("RENT_DEAL", LOADED_AT);
+            insertBase();
+            insertRent(1, MAPO, MANGWON, "600", null, SEP_15, "35.00", 0);
+            insertRent(2, MAPO, MANGWON, "700", null, SEP_15, "35.00", 0);
+            insertRent(3, MAPO, MANGWON, "800", "이웃빌라", SEP_15, "35.00", 0);
+            insertDealGroup("600", "대장 빌라");
+            insertDealGroup("800", "대장 빌라");
+
+            NearbyDeals result = buildingService.findNearbyDeals(KEY, 12, true, 0);
+
+            assertThat(result.deals())
+                    .extracting(NearbyDealItem::id, NearbyDealItem::buildingName)
+                    .containsExactlyInAnyOrder(tuple(1L, "대장 빌라"), tuple(2L, "마포구 망원동 700"), tuple(3L, "이웃빌라"));
+            assertThat(result.totalCount()).isEqualTo(3);
         }
 
         @Test

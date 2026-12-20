@@ -46,6 +46,7 @@ describe("getBuildingDetail", () => {
 						id: "11440-망원동-519",
 						name: null,
 						address: "마포구 망원동 519",
+						register: null,
 						deals: [],
 					},
 				}),
@@ -62,8 +63,41 @@ describe("getBuildingDetail", () => {
 					id: "11440-망원동-519",
 					name: null,
 					address: "마포구 망원동 519",
+					register: null,
 					deals: [],
 				},
+			});
+		});
+
+		it("register가 있으면 동마다 필드를 그대로 옮겨 담음", async () => {
+			const dong = {
+				dongName: "101동",
+				useApprovalDate: "20150312",
+				householdCount: 12,
+				aboveGroundFloorCount: 5,
+				undergroundFloorCount: 1,
+				structureName: "철근콘크리트구조",
+				passengerElevatorCount: 1,
+				indoorSelfPropelledParkingCount: 8,
+				seismicDesignApplied: "1",
+			};
+			fetchMock.mockResolvedValue(
+				Response.json({
+					data: {
+						id: "11440-망원동-519",
+						name: null,
+						address: "마포구 망원동 519",
+						register: { dongs: [dong] },
+						deals: [],
+					},
+				}),
+			);
+
+			const result = await getBuildingDetail("11440-망원동-519");
+
+			expect(result).toMatchObject({
+				kind: "found",
+				detail: { register: { dongs: [dong] } },
 			});
 		});
 

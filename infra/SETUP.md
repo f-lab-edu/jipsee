@@ -39,7 +39,7 @@ sudo install -d -o 1000 -g 1000 -m 755 /var/lib/jipsee-jenkins
 | 파일              | 변수                                                                                                                                       |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | `.env`            | `MYSQL_ROOT_PASSWORD`, `DB_USERNAME`, `DB_PASSWORD`, `REDIS_PASSWORD`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `SENTRY_DSN` (선택)       |
-| `job.env`         | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `DATA_GO_KR_KEY`                                                                                   |
+| `job.env`         | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `DATA_GO_KR_KEY`, `LAW_OC`                                                                         |
 | `frontend/.env`   | `SITE_URL` (`https://jipsee.link`), `API_URL` (`https://api.jipsee.link`)                                                                  |
 | `jenkins/.env`    | `DOCKER_GID` (필수), `ALERT_WEBHOOK_URL` (선택)                                                                                            |
 | `monitoring/.env` | `GRAFANA_ADMIN_USER`, `GRAFANA_ADMIN_PASSWORD`, `JIPSEE_ALERT_WEBHOOK_URL`, `LOKI_S3_ENDPOINT`, `LOKI_S3_ACCESS_KEY`, `LOKI_S3_SECRET_KEY` |
@@ -86,7 +86,8 @@ nginx 사이트(10단계) 설정 후 `https://jenkins.jipsee.link/` 접속
 2. 관리자 계정 생성, Jenkins URL `https://jenkins.jipsee.link/`
 3. `prometheus` 플러그인 설치, Built-In Node executors `1`
 4. Pipeline `jipsee-deal-collect` 생성: Git `https://github.com/f-lab-edu/jipsee.git`, 브랜치 `*/main`, Script Path `infra/jenkins/Jenkinsfile`
-5. Build Now (cron 트리거 등록)
+5. Pipeline `jipsee-building-register` 생성: 4번과 같은 Git과 브랜치, Script Path `infra/jenkins/Jenkinsfile.buildingRegister`
+6. 두 Pipeline 모두 Build Now (cron 트리거 등록)
 
 ## 9. 모니터링
 

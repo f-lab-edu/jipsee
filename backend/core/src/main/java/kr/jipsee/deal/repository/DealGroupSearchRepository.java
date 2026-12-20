@@ -3,11 +3,15 @@ package kr.jipsee.deal.repository;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import kr.jipsee.deal.dto.BuildingKey;
 import kr.jipsee.deal.dto.DealGroupRow;
 import kr.jipsee.deal.dto.RegionFilter;
 import kr.jipsee.deal.dto.SearchCondition;
+import kr.jipsee.region.LegalDong;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -19,7 +23,8 @@ import org.springframework.stereotype.Repository;
 public class DealGroupSearchRepository {
 
     private static final String SELECT_FROM = """
-            select sigungu_code, legal_dong_name, lot_number, name, last_deal_date, latest_new_jeonse_date
+            select sigungu_code, legal_dong_name, lot_number, coalesce(name, display_name) as name, last_deal_date,
+                   latest_new_jeonse_date
             from deal_group
             """;
     private static final String ORDER_AND_LIMIT = """
@@ -68,6 +73,34 @@ public class DealGroupSearchRepository {
                         rs.getString("name"),
                         rs.getObject("last_deal_date", LocalDate.class),
                         rs.getObject("latest_new_jeonse_date", LocalDate.class)));
+    }
+
+    public Optional<String> findDisplayName(BuildingKey key) {
+        return namedParameterJdbcTemplate
+                .queryForList(
+                        "select display_name from deal_group where sigungu_code = :sigunguCode"
+                                + " and legal_dong_name = :legalDongName and lot_number = :lotNumber",
+                        new MapSqlParameterSource("sigunguCode", key.sigunguCode())
+                                .addValue("legalDongName", key.legalDongName())
+                                .addValue("lotNumber", key.lotNumber()),
+                        String.class)
+                .stream()
+                .filter(Objects::nonNull)
+                .findFirst();
+    }
+
+    public List<LegalDong> findLegalDongs() {
+        return namedParameterJdbcTemplate.query(
+                "select distinct sigungu_code, legal_dong_name from deal_group order by sigungu_code, legal_dong_name",
+                (rs, rowNum) -> new LegalDong(rs.getString("sigungu_code"), rs.getString("legal_dong_name")));
+    }
+
+    public List<String> findLotNumbers(String sigunguCode, String legalDongName) {
+        return namedParameterJdbcTemplate.queryForList(
+                "select lot_number from deal_group where sigungu_code = :sigunguCode"
+                        + " and legal_dong_name = :legalDongName",
+                new MapSqlParameterSource("sigunguCode", sigunguCode).addValue("legalDongName", legalDongName),
+                String.class);
     }
 
     private void addNameConditions(List<String> nameWords, List<String> conditions, MapSqlParameterSource params) {
