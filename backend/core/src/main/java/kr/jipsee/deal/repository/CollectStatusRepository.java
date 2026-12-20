@@ -1,7 +1,9 @@
 package kr.jipsee.deal.repository;
 
 import java.time.LocalDateTime;
+import java.util.Collections;
 import java.util.List;
+import java.util.stream.Stream;
 import kr.jipsee.deal.dto.CollectSource;
 import kr.jipsee.deal.dto.CollectStatusRow;
 import lombok.RequiredArgsConstructor;
@@ -21,15 +23,18 @@ public class CollectStatusRepository {
         jdbcTemplate.update(sql, source, loadedAt);
     }
 
-    /** RENT_DEAL, SALE_DEAL 출처의 마지막 수집 시각을 출처 순으로 조회 */
+    /** 출처 목록의 마지막 수집 시각을 목록 순서로 조회 */
     public List<CollectStatusRow> findAll() {
-        String sql = "select source, loaded_at from collect_status" + " where source in (?, ?) order by source";
+        String placeholders = String.join(", ", Collections.nCopies(CollectSource.DISPLAYED.size(), "?"));
+        String sql = "select source, loaded_at from collect_status where source in (" + placeholders
+                + ") order by field(source, " + placeholders + ")";
+        Object[] args = Stream.concat(CollectSource.DISPLAYED.stream(), CollectSource.DISPLAYED.stream())
+                .toArray();
 
         return jdbcTemplate.query(
                 sql,
                 (rs, rowNum) ->
                         new CollectStatusRow(rs.getString("source"), rs.getObject("loaded_at", LocalDateTime.class)),
-                CollectSource.RENT_DEAL,
-                CollectSource.SALE_DEAL);
+                args);
     }
 }

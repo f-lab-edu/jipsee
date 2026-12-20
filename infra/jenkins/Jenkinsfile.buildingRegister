@@ -1,0 +1,37 @@
+// 파이프라인 jipsee-building-register, 매월 1일부터 7일까지 월간 건축물대장 수집
+import groovy.transform.Field
+
+@Field def common
+
+void prepare() {
+  checkout scm
+  common = load 'infra/jenkins/common.groovy'
+}
+
+void runMonthly() {
+  Integer code = common.runJob('monthlyBuildingRegisterJob', 90)
+  int day = sh(returnStdout: true, script: 'TZ=Asia/Seoul date +%d').trim().toInteger()
+  if (code == 75 && day == 7) {
+    common.alertJob('monthlyBuildingRegisterJob', 'FAILURE', code)
+    currentBuild.result = 'FAILURE'
+  }
+}
+
+pipeline {
+  agent any
+  options {
+    // load할 common.groovy를 위해 prepare()에서 checkout scm을 한 번만 수행
+    skipDefaultCheckout()
+    timeout(time: 120, unit: 'MINUTES')
+    timestamps()
+    disableConcurrentBuilds()
+    buildDiscarder(logRotator(numToKeepStr: '30'))
+  }
+  triggers {
+    cron('TZ=Asia/Seoul\n0 5 1-7 * *')
+  }
+  stages {
+    stage('checkout') { steps { script { prepare() } } }
+    stage('monthlyBuildingRegisterJob') { steps { script { runMonthly() } } }
+  }
+}

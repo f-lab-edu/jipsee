@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.util.List;
+import kr.jipsee.buildingregister.service.BuildingRegisterService;
 import kr.jipsee.deal.dto.AreaRange;
 import kr.jipsee.deal.dto.BuildingInfo;
 import kr.jipsee.deal.dto.BuildingKey;
@@ -14,6 +15,7 @@ import kr.jipsee.deal.dto.NearbyDealRow;
 import kr.jipsee.deal.dto.NearbyDeals;
 import kr.jipsee.deal.repository.BuildingRepository;
 import kr.jipsee.deal.repository.CollectStatusRepository;
+import kr.jipsee.deal.repository.DealGroupSearchRepository;
 import kr.jipsee.global.exception.BusinessException;
 import kr.jipsee.global.exception.ErrorCode;
 import kr.jipsee.region.RegionService;
@@ -32,6 +34,8 @@ public class BuildingService {
     private static final BigDecimal AREA_MARGIN = BigDecimal.TEN;
 
     private final BuildingRepository buildingRepository;
+    private final DealGroupSearchRepository dealGroupSearchRepository;
+    private final BuildingRegisterService buildingRegisterService;
     private final CollectStatusRepository collectStatusRepository;
     private final RegionService regionService;
 
@@ -44,9 +48,12 @@ public class BuildingService {
 
         return new BuildingInfo(
                 found,
-                history.houseName(),
+                history.houseName() != null
+                        ? history.houseName()
+                        : dealGroupSearchRepository.findDisplayName(found).orElse(null),
                 address(found.sigunguCode(), found.legalDongName(), found.lotNumber()),
-                history.deals());
+                history.deals(),
+                buildingRegisterService.findByBuildingId(found.id()));
     }
 
     /**
@@ -84,7 +91,9 @@ public class BuildingService {
     private NearbyDealItem toItem(NearbyDealRow row) {
         String buildingName = row.houseName() != null
                 ? row.houseName()
-                : address(row.sigunguCode(), row.legalDongName(), row.lotNumber());
+                : row.displayName() != null
+                        ? row.displayName()
+                        : address(row.sigunguCode(), row.legalDongName(), row.lotNumber());
 
         String buildingId = new BuildingKey(row.sigunguCode(), row.legalDongName(), row.lotNumber()).id();
 

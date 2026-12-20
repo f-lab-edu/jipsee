@@ -8,7 +8,24 @@ export interface BuildingDetailResponse {
 	id: string;
 	name: Nullable<string>;
 	address: string;
+	register: Nullable<BuildingRegisterResponse>;
 	deals: BuildingDealResponse[];
+}
+
+export interface BuildingRegisterResponse {
+	dongs: BuildingRegisterDongResponse[];
+}
+
+export interface BuildingRegisterDongResponse {
+	dongName: Nullable<string>;
+	useApprovalDate: Nullable<string>;
+	householdCount: Nullable<number>;
+	aboveGroundFloorCount: Nullable<number>;
+	undergroundFloorCount: Nullable<number>;
+	structureName: Nullable<string>;
+	passengerElevatorCount: Nullable<number>;
+	indoorSelfPropelledParkingCount: Nullable<number>;
+	seismicDesignApplied: Nullable<string>;
 }
 
 export interface BuildingDealResponse {

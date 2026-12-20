@@ -88,18 +88,19 @@ class CollectStatusRepositoryTest {
         }
 
         @Test
-        @DisplayName("RENT_DEAL, SALE_DEAL이 아닌 출처는 제외함")
-        void RENT_DEAL_SALE_DEAL이_아닌_출처는_제외함() {
-            // given
-            insert("RENT_DEAL", LocalDateTime.of(2026, 11, 19, 4, 2));
-            insert("BUILDING_REGISTER", LocalDateTime.of(2026, 11, 19, 4, 3));
+        @DisplayName("LAW와 BUILDING_REGISTER 행을 포함하고 출처 순서로 조회하며 그 밖의 출처는 제외함")
+        void LAW와_BUILDING_REGISTER_행을_포함하고_출처_순서로_조회하며_그_밖의_출처는_제외함() {
             insert("LAW", LocalDateTime.of(2026, 11, 19, 4, 5));
+            insert("BUILDING_REGISTER", LocalDateTime.of(2026, 11, 19, 4, 3));
+            insert("SALE_DEAL", LocalDateTime.of(2026, 11, 19, 4, 4));
+            insert("RENT_DEAL", LocalDateTime.of(2026, 11, 19, 4, 2));
+            insert("OTHER", LocalDateTime.of(2026, 11, 19, 4, 6));
 
-            // when
             List<CollectStatusRow> rows = collectStatusRepository.findAll();
 
-            // then
-            assertThat(rows).extracting(CollectStatusRow::source).containsExactly("RENT_DEAL");
+            assertThat(rows)
+                    .extracting(CollectStatusRow::source)
+                    .containsExactly("RENT_DEAL", "SALE_DEAL", "LAW", "BUILDING_REGISTER");
         }
 
         @Test

@@ -55,6 +55,29 @@ class DealGroupSearchRepositoryTest {
         insert("11440", "망원동", lotNumber, name, NOV_1);
     }
 
+    private void insertDisplayName(String lotNumber, String name, String displayName) {
+        insert(lotNumber, name);
+        jdbcTemplate.update(
+                "update deal_group set display_name = ? where sigungu_code = '11440' and lot_number = ?",
+                displayName,
+                lotNumber);
+    }
+
+    @Test
+    @DisplayName("검색 결과 이름은 name이 있으면 name이고 없으면 display_name임")
+    void 검색_결과_이름은_name이_있으면_name이고_없으면_display_name임() {
+        insertDisplayName("5", null, "대장 빌라");
+        insertDisplayName("6", "거래 빌라", "대장 빌라");
+
+        assertThat(dealGroupSearchRepository.search(byLot("5"), 0))
+                .extracting(DealGroupRow::name)
+                .containsExactly("대장 빌라");
+        assertThat(dealGroupSearchRepository.search(byLot("6"), 0))
+                .extracting(DealGroupRow::name)
+                .containsExactly("거래 빌라");
+        assertThat(dealGroupSearchRepository.search(byName("대장"), 0)).isEmpty();
+    }
+
     /** 2자 이상 이름 단어(FULLTEXT 대상) 조건 */
     private SearchCondition byName(String... words) {
         return new SearchCondition(List.of(), RegionFilter.absent(), List.of(words), List.of(words));

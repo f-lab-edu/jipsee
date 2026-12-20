@@ -94,7 +94,7 @@
 | `infra/backup/jipsee-backup.cron` | `/etc/cron.d/jipsee-backup`        |
 | `backend/schema/*.sql`            | `/opt/jipsee/db/schema/`           |
 
-복사 제외: `infra/jenkins/Jenkinsfile` (Jenkins가 Git에서 조회), `infra/test/`, `infra/backup/backup.env.example`
+복사 제외: `infra/jenkins/Jenkinsfile`, `infra/jenkins/Jenkinsfile.buildingRegister`, `infra/jenkins/common.groovy` (Jenkins가 Git에서 조회), `infra/test/`, `infra/backup/backup.env.example`
 
 적용 명령 (`/opt/jipsee`에서 실행)
 
@@ -124,11 +124,13 @@
 | 배포 실패 로그     | `/var/log/jipsee/app/deploy-failed-<커밋 앞 7자리>.log`                                                            |
 | Jenkins 상태, 로그 | `docker compose -f jenkins/compose.yaml ps`, `docker compose -f jenkins/compose.yaml logs --tail 100 jenkins`      |
 | 배치 컨테이너 확인 | `docker ps --filter name=jipsee-job` (직접 `docker run` 금지, Jenkins 빌드로만 실행)                               |
-| 배치 중지          | Jenkins 화면에서 `jipsee-deal-collect` Disable Project                                                             |
+| 배치 중지          | Jenkins 화면에서 `jipsee-deal-collect`, `jipsee-building-register` Disable Project                                 |
 | 프론트 상태, 로그  | `/opt/jipsee/frontend`에서 `curl -I http://127.0.0.1:8100/robots.txt`, `docker compose --env-file .env --env-file .env.deploy logs --tail 100 web` |
 | 모니터링 상태      | `docker compose -f monitoring/compose.yaml --env-file monitoring/.env ps`                                          |
 
 `jipsee-deal-collect`를 Disable하면 제한 계정 정리(`restrictedAccountCleanupJob`)도 중지됨
+
+`jipsee-building-register`는 매월 1일부터 7일까지 매일 05:00 KST에 `monthlyBuildingRegisterJob`을 실행함. 공공데이터 일일 한도에 도달하면(종료 코드 75) 알림 없이 성공으로 끝나고 다음 날 같은 달 파라미터로 이어서 수집함. 7일 실행에서도 종료 코드 75이면 알림을 보내고 실패로 끝남
 
 ## DB 백업
 

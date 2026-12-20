@@ -271,12 +271,31 @@ describe("SearchInPlace", () => {
 		expect(screen.getByTestId(noResultTestId)).toBeTruthy();
 	});
 
-	it("주소와 서버가 준 검색어가 같으면 스켈레톤을 보여 주지 않고, 제출과 뒤로 가기 조회 중에는 이전 결과를 유지함", async () => {
+	it("주소와 서버가 준 검색어가 같으면 스켈레톤을 보여 주지 않음", () => {
 		renderSearch();
 
 		expect(screen.queryByTestId("result-skeleton")).toBeNull();
+		expect(screen.getAllByText("망원 한강 아파트").length).toBeGreaterThan(0);
+	});
+
+	it("제출로 조회하는 동안에는 스켈레톤 없이 이전 결과를 유지함", async () => {
+		renderSearch();
 
 		submit("합정동");
+
+		expect(screen.queryByTestId("result-skeleton")).toBeNull();
+		expect(screen.getAllByText("망원 한강 아파트").length).toBeGreaterThan(0);
+
+		await act(async () => pending.at(-1)?.resolve(noResult));
+	});
+
+	it("뒤로 가기로 조회하는 동안에는 스켈레톤 없이 이전 결과를 유지함", async () => {
+		renderSearch();
+
+		act(() => {
+			goTo("합정동");
+			window.dispatchEvent(new PopStateEvent("popstate"));
+		});
 
 		expect(screen.queryByTestId("result-skeleton")).toBeNull();
 		expect(screen.getAllByText("망원 한강 아파트").length).toBeGreaterThan(0);

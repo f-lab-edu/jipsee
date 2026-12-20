@@ -12,7 +12,7 @@ describe("getDataSourceCards", () => {
 			vi.stubEnv("API_URL", "");
 		});
 
-		it("백엔드를 부르지 않고 전월세와 매매 카드 두 장을 만듦", async () => {
+		it("백엔드를 부르지 않고 전월세, 매매, 법령, 건축물대장 카드 네 장을 만듦", async () => {
 			const fetchMock = vi.fn();
 			vi.stubGlobal("fetch", fetchMock);
 
@@ -22,6 +22,8 @@ describe("getDataSourceCards", () => {
 			expect(cards.map((card) => card.source)).toEqual([
 				"RENT_DEAL",
 				"SALE_DEAL",
+				"LAW",
+				"BUILDING_REGISTER",
 			]);
 		});
 	});
@@ -41,6 +43,11 @@ describe("getDataSourceCards", () => {
 					data: [
 						{ source: "RENT_DEAL", baseMonth: { year: 2026, month: 11 } },
 						{ source: "SALE_DEAL", baseMonth: { year: 2026, month: 10 } },
+						{ source: "LAW", baseMonth: { year: 2026, month: 12 } },
+						{
+							source: "BUILDING_REGISTER",
+							baseMonth: { year: 2026, month: 9 },
+						},
 					],
 				}),
 			);
@@ -53,6 +60,8 @@ describe("getDataSourceCards", () => {
 			expect(cards.map((card) => card.baseMonth)).toEqual([
 				{ year: 2026, month: 11 },
 				{ year: 2026, month: 10 },
+				{ year: 2026, month: 12 },
+				{ year: 2026, month: 9 },
 			]);
 		});
 
