@@ -87,13 +87,15 @@ class BuildingRegisterJobIntegrationTest {
             throws Exception {
         insertDealGroup("만리동1가", "12-3");
         insertDealGroup("만리동1가", "13-3");
+        insertDealGroup("만리동2가", "12-3");
         insertDealGroup("사전에없는동", "1");
         api.respond(call -> api.page(call, 3, 3));
 
         JobExecution execution = jobOperator.start(monthlyBuildingRegisterJob, TARGET_MONTH);
 
         assertThat(execution.getStatus().name()).isEqualTo("COMPLETED");
-        assertThat(buildingIds()).containsExactly("11140-만리동1가-12-3", "11140-만리동1가-13-3");
+        assertThat(buildingIds()).containsExactly("11140-만리동1가-12-3", "11140-만리동1가-13-3", "11140-만리동2가-12-3");
+        assertThat(collectedDongs()).containsExactly("17300", "17400");
         assertThat(jdbcTemplate.queryForList("select source from collect_status", String.class))
                 .containsExactly("BUILDING_REGISTER");
         assertThat(output.getOut()).contains("건너뛴 법정동 1곳").contains("시군구 11140, 법정동 17300, 1행");
@@ -119,5 +121,28 @@ class BuildingRegisterJobIntegrationTest {
         assertThat(resumed.getStatus().name()).isEqualTo("COMPLETED");
         assertThat(buildingIds()).containsExactly("11140-만리동1가-12-3", "11140-만리동2가-12-3");
         assertThat(collectedDongs()).containsExactly("17400");
+    }
+
+    @Test
+    @DisplayName("한도 도달 뒤 재실행 사이에 법정동 목록이 바뀌어도 마지막 완료 키보다 큰 법정동을 건너뛰지 않고 수집함")
+    void 한도_도달_뒤_재실행_사이에_법정동_목록이_바뀌어도_마지막_완료_키보다_큰_법정동을_건너뛰지_않고_수집함() throws Exception {
+        insertDealGroup("충정로1가", "12-3");
+        insertDealGroup("중림동", "12-3");
+        insertDealGroup("만리동1가", "12-3");
+        api.respond(call -> "17300".equals(call.bjdongCd()) ? FakeBuildingRegisterApi.quotaExceeded() : null);
+
+        JobExecution failed = jobOperator.start(monthlyBuildingRegisterJob, TARGET_MONTH);
+
+        assertThat(failed.getStatus().name()).isEqualTo("FAILED");
+        assertThat(buildingIds()).containsExactly("11140-중림동-12-3", "11140-충정로1가-12-3");
+
+        jdbcTemplate.update("delete from deal_group where legal_dong_name = '충정로1가'");
+        insertDealGroup("의주로2가", "12-3");
+        insertDealGroup("만리동2가", "12-3");
+        api.reset();
+        JobExecution resumed = jobOperator.start(monthlyBuildingRegisterJob, TARGET_MONTH);
+
+        assertThat(resumed.getStatus().name()).isEqualTo("COMPLETED");
+        assertThat(collectedDongs()).containsExactly("17200", "17300", "17400");
     }
 }

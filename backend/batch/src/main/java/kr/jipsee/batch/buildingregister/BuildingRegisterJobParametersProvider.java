@@ -9,9 +9,7 @@ import kr.jipsee.batch.common.JobParametersProvider;
 import lombok.RequiredArgsConstructor;
 import org.springframework.batch.core.job.parameters.JobParameters;
 import org.springframework.batch.core.job.parameters.JobParametersBuilder;
-import org.springframework.stereotype.Component;
 
-@Component
 @RequiredArgsConstructor
 public class BuildingRegisterJobParametersProvider implements JobParametersProvider {
     private final Clock clock;
