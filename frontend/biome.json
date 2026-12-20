@@ -69,7 +69,12 @@
 			}
 		},
 		{
-			"includes": ["app/**", "*.config.ts", ".dependency-cruiser.js"],
+			"includes": [
+				"app/**",
+				"*.config.ts",
+				".dependency-cruiser.js",
+				"instrumentation-client.ts"
+			],
 			"linter": {
 				"rules": {
 					"style": {

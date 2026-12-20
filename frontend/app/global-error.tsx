@@ -3,6 +3,8 @@
 import "@seed-design/css/all.css";
 import "./theme.css";
 import { Box, Icon, Text, VStack } from "@seed-design/react";
+import * as Sentry from "@sentry/nextjs";
+import { useEffect } from "react";
 import { statusAreas } from "@/shared/config/statusAreas";
 import { statusActionCopy, statusCopy } from "@/shared/config/statusCopy";
 import { statusStyles } from "@/shared/config/statusStyles";
@@ -10,6 +12,7 @@ import StatusHomeLink from "@/shared/ui/StatusHomeLink";
 import StatusIcon from "@/shared/ui/StatusIcon";
 
 interface GlobalErrorProps {
+	error: Error & { digest?: string };
 	reset: () => void;
 }
 
@@ -19,9 +22,14 @@ interface GlobalErrorProps {
  * - 루트 레이아웃이 실패했을 때 헤더 없이 일반 오류 내용만 출력
  * - 루트 레이아웃을 대신하므로 html과 body를 직접 출력
  * - 라우터 컨텍스트 밖에서 그려지므로 다시 시도는 router 없이 reset만 호출
+ * - 경계에 들어온 오류를 Sentry로 전송
  */
-export default function GlobalError({ reset }: GlobalErrorProps) {
+export default function GlobalError({ error, reset }: GlobalErrorProps) {
 	const style = statusStyles.mobile;
+
+	useEffect(() => {
+		Sentry.captureException(error);
+	}, [error]);
 
 	return (
 		<html lang="ko" data-seed data-seed-color-mode="system">
