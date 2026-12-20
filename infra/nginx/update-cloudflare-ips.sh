@@ -4,6 +4,9 @@
 # 하나라도 실패하면 기존 스니펫을 유지하고 종료 코드 1
 set -euo pipefail
 
+# cron 기본 PATH에는 /usr/sbin이 없어 nginx 경로를 뒤에 덧붙임
+export PATH="$PATH:/usr/local/sbin:/usr/sbin:/sbin"
+
 SNIPPET=${SNIPPET:-/etc/nginx/snippets/jipsee-cloudflare-realip.conf}
 V4_URL=https://www.cloudflare.com/ips-v4
 V6_URL=https://www.cloudflare.com/ips-v6
