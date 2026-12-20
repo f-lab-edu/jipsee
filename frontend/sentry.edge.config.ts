@@ -1,4 +1,3 @@
-import * as Sentry from "@sentry/nextjs";
-import { createSentryOptions } from "@/shared/lib/sentry/createSentryOptions";
+import { initSentry } from "@/shared/lib/sentry/initSentry";
 
-Sentry.init(createSentryOptions(process.env.SENTRY_DSN));
+initSentry(process.env.SENTRY_DSN);

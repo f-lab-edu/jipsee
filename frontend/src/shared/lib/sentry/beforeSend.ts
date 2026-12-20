@@ -1,5 +1,6 @@
 import type { ErrorEvent, EventHint } from "@sentry/nextjs";
 import { isExcludedError } from "@/shared/lib/sentry/isExcludedError";
+import type { Nullable } from "@/shared/lib/utilityTypes/nullable";
 
 /**
  * Sentry > 전송 전 처리
@@ -10,7 +11,7 @@ import { isExcludedError } from "@/shared/lib/sentry/isExcludedError";
 export function beforeSend(
 	event: ErrorEvent,
 	hint: EventHint,
-): ErrorEvent | null {
+): Nullable<ErrorEvent> {
 	if (isExcludedError(hint.originalException)) {
 		return null;
 	}

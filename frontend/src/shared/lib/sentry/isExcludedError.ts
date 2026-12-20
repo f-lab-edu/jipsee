@@ -1,12 +1,7 @@
+import { readString } from "@/shared/lib/sentry/readString";
+
 const excludedDigestPrefixes = ["NEXT_REDIRECT;", "NEXT_HTTP_ERROR_FALLBACK;"];
-const excludedDigests = ["NEXT_NOT_FOUND"];
 const excludedChatCode = "CHAT_DAILY_LIMIT";
-
-function readString(subject: object, key: string): string | undefined {
-	const value = (subject as Record<string, unknown>)[key];
-
-	return typeof value === "string" ? value : undefined;
-}
 
 /**
  * Sentry > 전송 제외 오류 판정
@@ -24,8 +19,7 @@ export function isExcludedError(error: unknown): boolean {
 
 	if (
 		digest !== undefined &&
-		(excludedDigests.includes(digest) ||
-			excludedDigestPrefixes.some((prefix) => digest.startsWith(prefix)))
+		excludedDigestPrefixes.some((prefix) => digest.startsWith(prefix))
 	) {
 		return true;
 	}
