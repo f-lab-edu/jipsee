@@ -33,6 +33,33 @@
 | `jenkins.jipsee.link` | `nginx/jipsee-jenkins.conf` | `127.0.0.1:8095` | `/prometheus/` 404                         |
 | `grafana.jipsee.link` | `nginx/jipsee-grafana.conf` | `127.0.0.1:3001` |                                            |
 
+### 요청 제한
+
+`jipsee.link` 443 서버 블록의 `/`, `/oauth2/`, `/login/oauth2/`에 적용(`nginx/jipsee-web.conf`). `/_next/static/`, 80 서버 블록, `jipsee-api.conf`, grafana, jenkins는 적용하지 않음
+
+| 항목 | 값 |
+| --- | --- |
+| zone | `jipsee_page`, 크기 `10m`, 키 `$binary_remote_addr` |
+| 한도 | `rate=10r/s`, `burst=100 nodelay` |
+| 거부 | 상태 429, `error_page 429 /too-many-requests`(`limit_req` 없는 `internal` location이 Next.js 429 화면으로 프록시) |
+| 시험 모드 | `limit_req_dry_run on`(거부 없이 오류 로그에만 `limiting requests, dry run` 기록, 해제는 관찰 뒤 별도 커밋) |
+| IPv6 | /64로 접지 않고 주소 단위로 제한 |
+
+측정 방법: 운영 빌드(`next start`)를 Playwright chromium으로 모바일 390과 데스크톱 1440에서 실행해 홈, 검색(검색 제출 5회 연속, 더 보기 3회), 건물 상세(필터 변경 5회 연속), 정책 화면 3개의 요청 수를 1초와 10초 창으로 집계함(`/_next/static/` 제외, 측정 스크립트는 저장소에 두지 않음)
+
+측정일: 2026-12-20
+
+| 구분 | 1초 창 최대 | 10초 창 최대 |
+| --- | --- | --- |
+| 문서, BFF, RSC 요청 | 6 | 6 |
+| 위 요청과 Next 링크 미리 가져오기 포함 | 61 | 62 |
+
+- 화면 하나를 열 때 문서 요청 1건에 미리 가져오기 요청 5건에서 28건이 붙음
+- 한도 안에서 허용되는 최대 요청 수는 1초 창 110(`burst` 100 더하기 `rate` 10), 10초 창 200(`burst` 100 더하기 `rate` 100)이라 측정 최대값을 모두 포함함
+- 공유 IP(통신사 NAT, 사무실) 뒤 사용자는 한 키로 합쳐지므로 같은 IP의 동시 사용자가 많으면 한도에 먼저 도달함
+- IPv6를 /64로 접으면 한 가입자가 주소를 바꿔 한도를 피하는 경로는 막히지만 같은 /64를 쓰는 이용자가 한 키로 합쳐짐. 접지 않으므로 주소를 바꾸는 클라이언트는 키마다 한도를 따로 받음
+- 해제 전 관찰: 서버 반영 뒤 오류 로그의 `dry run` 기록 빈도와 대상 주소를 확인하고 정상 이용 주소가 기록되면 값을 다시 정함
+
 ## 배포 흐름
 
 ### 앱
