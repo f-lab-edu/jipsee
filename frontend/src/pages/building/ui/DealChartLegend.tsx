@@ -1,5 +1,4 @@
 import { Flex, HStack, Text } from "@seed-design/react";
-import { dealChartCopy } from "@/pages/building/config/dealChartCopy";
 import { dealChartLegendItems } from "@/pages/building/config/dealChartLegendItems";
 import { dealChartStyles } from "@/pages/building/config/dealChartStyles";
 import DealChartMarkerShape from "@/pages/building/ui/DealChartMarkerShape";
@@ -9,12 +8,6 @@ interface DealChartLegendProps {
 	layout: ResponsiveVariant;
 }
 
-/**
- * 건물 상세 > 거래 그래프 범례
- *
- * - 마커 종류마다 작은 마커와 이름 출력
- * - 마지막에 월세는 목록에서 확인하라는 보조 문구 출력
- */
 export default function DealChartLegend({ layout }: DealChartLegendProps) {
 	const style = dealChartStyles[layout];
 	const diameter = style.legendMarkerDiameter;
@@ -40,7 +33,6 @@ export default function DealChartLegend({ layout }: DealChartLegendProps) {
 					<Text {...style.legendLabel}>{item.label}</Text>
 				</HStack>
 			))}
-			<Text {...style.legendNote}>{dealChartCopy.legendNote}</Text>
 		</Flex>
 	);
 }

@@ -85,9 +85,19 @@ test.describe(`${MOBILE.width}x${MOBILE.height} light`, () => {
 	}) => {
 		for (const [id, name] of Object.entries(NAMES)) {
 			await t.goto(buildingPath(Number(id)));
-			const m = await t.measure();
+			const m = await t.measure({ address: ADDRESSES[Number(id)] });
 			t.eq(`id ${id} h1 개수`, m.h1s.length, 1);
 			t.eq(`id ${id} h1 글자`, m.h1s[0]?.text, name);
+			t.ok(
+				`id ${id} 주소가 건물명 아래 줄`,
+				!!m.addr &&
+					m.addr.rect.y >=
+						(m.h1s[0]?.rect.y ?? Number.NaN) +
+							(m.h1s[0]?.rect.h ?? Number.NaN) -
+							0.5,
+				m.addr?.rect.y,
+				"주소 위쪽이 제목 아래쪽 이상임",
+			);
 			t.eq(
 				`id ${id} h1이 헤더 밖 main 안에 있음`,
 				[m.h1s[0]?.inHeader, m.h1s[0]?.inMain],
@@ -123,7 +133,7 @@ test.describe(`${MOBILE.width}x${MOBILE.height} light`, () => {
 test.describe(`${DESKTOP.width}x${DESKTOP.height} light`, () => {
 	test.use({ viewport: DESKTOP, colorScheme: "light" });
 
-	test("C3-16 데스크톱에서 건물명이 있으면 제목이 건물명이고 주소 부제가 있음", async ({
+	test("C3-16 데스크톱에서 건물명이 있으면 제목이 건물명이고 건물명 아래에 주소가 있음", async ({
 		t,
 	}) => {
 		for (const [id, name] of Object.entries(NAMES)) {
@@ -134,7 +144,16 @@ test.describe(`${DESKTOP.width}x${DESKTOP.height} light`, () => {
 				`id ${id} 주소 부제`,
 				!!m.addr && /망원동/.test(m.addr.text),
 				m.addr?.text,
-				"망원동이 들어간 주소가 제목 오른쪽에 있음",
+				"망원동이 들어간 주소가 제목 아래에 있음",
+			);
+			t.ok(
+				`id ${id} 주소가 제목 아래 줄`,
+				(m.addr?.rect.y ?? Number.NaN) >=
+					(m.h1s[0]?.rect.y ?? Number.NaN) +
+						(m.h1s[0]?.rect.h ?? Number.NaN) -
+						0.5,
+				m.addr?.rect.y,
+				"주소 위쪽이 제목 아래쪽 이상임",
 			);
 		}
 	});
@@ -286,25 +305,17 @@ for (const [themeIndex, theme] of THEMES.entries()) {
 			t.eq("h1 글자 크기", h?.fs, "28px");
 			t.eq("h1 굵기", h?.fw, "700");
 			t.eq("h1 줄 높이", h?.lh, "38px");
+			t.ok("주소 부제", !!m.addr, m.addr ?? null, "제목 아래에 주소가 있음");
+			t.near("h1 위쪽이 원형 위쪽과 같음", h?.rect.y, b?.rect.y ?? Number.NaN);
+			t.near("주소 x가 h1 x와 같음", m.addr?.rect.x, h?.rect.x ?? Number.NaN);
 			t.near(
-				"h1 세로 가운데가 원형과 같음",
-				(h?.rect.y ?? Number.NaN) + (h?.rect.h ?? Number.NaN) / 2,
-				(b?.rect.y ?? Number.NaN) + 22,
+				"주소 y가 h1 아래쪽과 같음",
+				m.addr?.rect.y,
+				(h?.rect.y ?? Number.NaN) + (h?.rect.h ?? Number.NaN),
 			);
-			t.ok("주소 부제", !!m.addr, m.addr ?? null, "제목 오른쪽에 주소가 있음");
 			t.eq("주소 글자 크기", m.addr?.fs, "16px");
 			t.eq("주소 줄 높이", m.addr?.lh, "24px");
 			t.eq("주소 굵기", m.addr?.fw, "400");
-			t.near(
-				"제목과 주소 간격",
-				(m.addr?.textLeft ?? Number.NaN) - (m.h1TextRight ?? Number.NaN),
-				12,
-			);
-			t.near(
-				"제목과 주소의 기준선 차이",
-				(m.baselineAddr ?? Number.NaN) - (m.baselineH1 ?? Number.NaN),
-				0,
-			);
 		});
 		test(`${caseId("C3", 24 + 4 * themeIndex)} 데스크톱 제목 줄의 원형 배경, 제목 색, 주소 색이 토큰과 같음 (${theme})`, async ({
 			t,
@@ -732,12 +743,12 @@ for (const [index, [label, viewport, theme]] of (
 	});
 }
 
-// 긴 제목: 49자 공백 없는 제목을 DOM에 넣어도 한 줄 말줄임이고 주소는 줄어들지 않음 (목업 데이터를 바꿀 수 없어 h1 글자를 직접 바꿈)
+// 긴 제목: 49자 공백 없는 제목을 DOM에 넣어도 한 줄 말줄임이고 주소는 제목 아래 한 줄을 유지함 (목업 데이터를 바꿀 수 없어 h1 글자를 직접 바꿈)
 for (const [index, w] of [1280, 1440].entries()) {
 	test.describe(`${w}x900 light`, () => {
 		test.use({ viewport: { width: w, height: 900 }, colorScheme: "light" });
 
-		test(`${caseId("C3", 64 + index)} ${w}px에서 49자 공백 없는 제목이 한 줄로 말줄임되고 주소는 줄어들지 않음`, async ({
+		test(`${caseId("C3", 64 + index)} ${w}px에서 49자 공백 없는 제목이 한 줄로 말줄임되고 주소는 제목 아래 한 줄을 유지함`, async ({
 			t,
 		}) => {
 			await t.goto(buildingPath(1));
@@ -756,10 +767,9 @@ for (const [index, w] of [1280, 1440].entries()) {
 			);
 			t.near("h1 높이(한 줄)", m.h1s[0]?.rect.h, 38);
 			t.near(
-				"주소 폭이 원래와 같음",
-				m.addr?.rect.w,
-				before.addr?.rect.w ?? Number.NaN,
-				0.5,
+				"주소 x가 h1 x와 같음",
+				m.addr?.rect.x,
+				m.h1s[0]?.rect.x ?? Number.NaN,
 			);
 			t.near(
 				"주소 높이가 원래(한 줄)와 같음",

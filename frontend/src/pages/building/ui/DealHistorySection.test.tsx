@@ -3,8 +3,6 @@ import { describe, expect, it } from "vitest";
 import type { BuildingDeal } from "@/entities/building/model/buildingDeal";
 import type { BuildingDetail } from "@/entities/building/model/buildingDetail";
 import DealHistorySection from "@/pages/building/ui/DealHistorySection";
-import type { YearMonth } from "@/shared/lib/dates/yearMonth";
-import type { Nullable } from "@/shared/lib/utilityTypes/nullable";
 
 const wolse: BuildingDeal = {
 	id: "wolse-1",
@@ -22,19 +20,9 @@ const baseDetail: BuildingDetail = {
 	address: "마포구 망원동 12-3",
 	deals: [],
 };
-const rentDealBaseMonth = { year: 2026, month: 9 };
 
-function renderSection(
-	detail: BuildingDetail,
-	baseMonth: Nullable<YearMonth> = rentDealBaseMonth,
-) {
-	render(
-		<DealHistorySection
-			layout="mobile"
-			detail={detail}
-			rentDealBaseMonth={baseMonth}
-		/>,
-	);
+function renderSection(detail: BuildingDetail) {
+	render(<DealHistorySection layout="mobile" detail={detail} />);
 }
 
 describe("DealHistorySection", () => {
@@ -80,7 +68,7 @@ describe("DealHistorySection", () => {
 		for (const label of ["전세", "매매", "갱신", "해제"]) {
 			expect(within(legend as HTMLElement).getByText(label)).toBeTruthy();
 		}
-		expect(screen.getByText("월세는 목록에서 확인해요")).toBeTruthy();
+		expect(screen.queryByText("월세는 목록에서 확인해요")).toBeNull();
 		expect(screen.getAllByRole("listitem")).toHaveLength(3);
 	});
 });
