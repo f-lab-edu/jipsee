@@ -1,0 +1,93 @@
+package kr.jipsee.api.chat.config;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.sun.net.httpserver.HttpServer;
+import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.util.concurrent.atomic.AtomicReference;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.model.chat.client.autoconfigure.ChatClientAutoConfiguration;
+import org.springframework.ai.model.openai.autoconfigure.OpenAiChatAutoConfiguration;
+import org.springframework.ai.model.tool.autoconfigure.ToolCallingAutoConfiguration;
+import org.springframework.boot.autoconfigure.AutoConfigurations;
+import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+
+class ChatLlmConfigTest {
+
+    private static final String COMPLETION = """
+            {"id":"x","object":"chat.completion","created":1,"model":"m","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","content":"답"}}],"usage":{"prompt_tokens":1,"completion_tokens":1,"total_tokens":2}}
+            """;
+
+    private HttpServer server;
+    private final AtomicReference<String> requestBody = new AtomicReference<>();
+
+    @BeforeEach
+    void startServer() throws IOException {
+        server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/", exchange -> {
+            requestBody.set(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+            byte[] response = COMPLETION.getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().add("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, response.length);
+            exchange.getResponseBody().write(response);
+            exchange.close();
+        });
+        server.start();
+    }
+
+    @AfterEach
+    void stopServer() {
+        server.stop(0);
+    }
+
+    private ApplicationContextRunner runner() {
+        return new ApplicationContextRunner()
+                .withConfiguration(AutoConfigurations.of(
+                        ToolCallingAutoConfiguration.class,
+                        OpenAiChatAutoConfiguration.class,
+                        ChatClientAutoConfiguration.class))
+                .withUserConfiguration(ChatLlmConfig.class)
+                .withPropertyValues(
+                        "spring.ai.openai.api-key=test-key",
+                        "spring.ai.openai.base-url=http://127.0.0.1:"
+                                + server.getAddress().getPort());
+    }
+
+    private JsonNode send(String... properties) throws Exception {
+        runner().withPropertyValues(properties).run(context -> {
+            ChatClient client = context.getBean(ChatClient.Builder.class).build();
+            client.prompt().user("질문").call().content();
+        });
+        return new ObjectMapper().readTree(requestBody.get());
+    }
+
+    @Test
+    @DisplayName("요청 본문에 provider가 anthropic 하나, allow_fallbacks false로 고정되고 최상위 cache_control만 있다")
+    void requestBodyPinsProviderAndTopLevelCacheControl() throws Exception {
+        JsonNode body = send();
+
+        assertThat(body.get("provider").get("order")).hasSize(1);
+        assertThat(body.get("provider").get("order").get(0).asString()).isEqualTo("anthropic");
+        assertThat(body.get("provider").get("allow_fallbacks").asBoolean()).isFalse();
+        assertThat(body.has("cache_control")).isTrue();
+        assertThat(body.get("messages").toString()).doesNotContain("cache_control");
+    }
+
+    @Test
+    @DisplayName("모델은 설정 jipsee.chat.model 하나이고 기본값은 anthropic/claude-haiku-5.5이다")
+    void modelComesFromSingleSetting() throws Exception {
+        assertThat(send().get("model").asString()).isEqualTo("anthropic/claude-haiku-5.5");
+        assertThat(send("jipsee.chat.model=anthropic/claude-sonnet-5.5")
+                        .get("model")
+                        .asString())
+                .isEqualTo("anthropic/claude-sonnet-5.5");
+    }
+}

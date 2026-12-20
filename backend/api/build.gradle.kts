@@ -9,6 +9,7 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-actuator")
     implementation("org.springframework.boot:spring-boot-starter-security-oauth2-client")
     implementation("org.springframework.boot:spring-boot-starter-session-data-redis")
+    implementation("org.springframework.ai:spring-ai-starter-model-openai")
     implementation("io.sentry:sentry-spring-boot-4:8.69.0")
     implementation("io.sentry:sentry-logback:8.69.0")
     runtimeOnly("io.micrometer:micrometer-registry-prometheus")

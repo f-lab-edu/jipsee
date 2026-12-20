@@ -14,6 +14,9 @@ spring:
     import: classpath:jipsee-core.yml
   profiles:
     default: local
+  ai:
+    openai:
+      base-url: https://openrouter.ai/api/v1
   session:
     timeout: 14d
     data:
@@ -63,6 +66,9 @@ spring:
   config:
     activate:
       on-profile: dev | prod
+  ai:
+    openai:
+      api-key: ${OPENROUTER_API_KEY}
   data:
     redis:
       host: ${REDIS_HOST}
