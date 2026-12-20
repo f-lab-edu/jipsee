@@ -15,6 +15,7 @@ import SearchScreen from "@/pages/search/ui/SearchScreen";
 import type { YearMonth } from "@/shared/lib/dates/yearMonth";
 import type { Nullable } from "@/shared/lib/utilityTypes/nullable";
 import PartialStatusPanel from "@/shared/ui/PartialStatusPanel";
+import ResultSkeleton from "@/shared/ui/ResultSkeleton";
 import SearchGuide from "@/widgets/searchGuide/ui/SearchGuide";
 
 interface SearchInPlaceProps {
@@ -33,6 +34,7 @@ interface SearchInPlaceProps {
  * - found에서만 모바일 기준 월 안내와 검색 결과 목록 출력
  * - noResult에서는 검색 영역 아래에 결과 없음 안내만 출력
  * - error와 tooManyRequests에서는 검색 영역 아래 결과 영역만 영역 상태로 대신 출력(화면 전체를 바꾸지 않음)
+ * - 마운트할 때 주소의 검색어가 서버가 준 검색어와 달라 다시 조회하는 동안에는 결과 영역 대신 스켈레톤만 출력(문구 없음)
  * - 제자리 조회가 일어난 뒤의 영역 상태는 다시 시도할 때 같은 BFF 요청을 다시 보냄
  * - queryTooShort에서는 검색창에 오류 줄과 검색 안내 출력
  *
@@ -45,20 +47,19 @@ export default function SearchInPlace({
 	baseMonth,
 	session,
 }: SearchInPlaceProps) {
-	const { keyword, result, resultKeyword, submit, retry } = useSearchInPlace({
-		initialKeyword,
-		initialResult,
-	});
+	const inPlace = useSearchInPlace({ initialKeyword, initialResult });
+	const { keyword, result, resultKeyword, restoring, submit, retry } = inPlace;
 	const style = searchPageStyles;
 	const state = toSearchState(result);
-	const invalid = state === "queryTooShort";
+	const resultVisible = !restoring;
+	const invalid = resultVisible && state === "queryTooShort";
 	const searchPanel = (
 		<VStack {...style.panelGroup}>
 			<HomeBackLink />
 			<SearchPanel
 				keyword={keyword}
 				baseMonth={baseMonth}
-				showsNoticeOnMobile={state === "found"}
+				showsNoticeOnMobile={resultVisible && state === "found"}
 				invalid={invalid}
 			/>
 		</VStack>
@@ -68,14 +69,16 @@ export default function SearchInPlace({
 		<SearchSubmitContext.Provider value={submit}>
 			<SearchScreen keyword={keyword} invalid={invalid} session={session}>
 				{searchPanel}
-				{state === "found" && (
+				{restoring && <ResultSkeleton />}
+				{resultVisible && state === "found" && (
 					<SearchResult keyword={resultKeyword} result={result} />
 				)}
-				{state === "noResult" && <NoResultNotice />}
-				{(state === "error" || state === "tooManyRequests") && (
-					<PartialStatusPanel kind={state} onRetry={retry} />
-				)}
-				{state === "queryTooShort" && (
+				{resultVisible && state === "noResult" && <NoResultNotice />}
+				{resultVisible &&
+					(state === "error" || state === "tooManyRequests") && (
+						<PartialStatusPanel kind={state} onRetry={retry} />
+					)}
+				{resultVisible && state === "queryTooShort" && (
 					<Box {...style.guideCell}>
 						<SearchGuide baseMonth={baseMonth} />
 					</Box>

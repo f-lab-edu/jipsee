@@ -259,6 +259,31 @@ describe("SearchInPlace", () => {
 		expect(screen.getByTestId(noResultTestId)).toBeTruthy();
 	});
 
+	it("마운트할 때 주소의 검색어가 달라 다시 조회하는 동안 이전 결과 대신 스켈레톤만 보여 주고 응답이 오면 결과로 바뀜", async () => {
+		renderSearch("망원동", "합정동");
+
+		expect(screen.getByTestId("result-skeleton")).toBeTruthy();
+		expect(screen.queryByText("망원 한강 아파트")).toBeNull();
+
+		await act(async () => pending.at(-1)?.resolve(noResult));
+
+		expect(screen.queryByTestId("result-skeleton")).toBeNull();
+		expect(screen.getByTestId(noResultTestId)).toBeTruthy();
+	});
+
+	it("주소와 서버가 준 검색어가 같으면 스켈레톤을 보여 주지 않고, 제출과 뒤로 가기 조회 중에는 이전 결과를 유지함", async () => {
+		renderSearch();
+
+		expect(screen.queryByTestId("result-skeleton")).toBeNull();
+
+		submit("합정동");
+
+		expect(screen.queryByTestId("result-skeleton")).toBeNull();
+		expect(screen.getAllByText("망원 한강 아파트").length).toBeGreaterThan(0);
+
+		await act(async () => pending.at(-1)?.resolve(noResult));
+	});
+
 	it("검색 주소가 아닌 곳으로 이동하면 뒤로 가기 신호를 무시함", () => {
 		renderSearch();
 

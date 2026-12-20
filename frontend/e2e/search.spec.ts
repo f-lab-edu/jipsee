@@ -1102,5 +1102,38 @@ for (const { label, viewport, layout } of MORE_LAYOUTS) {
 			await expect(searchForm(page).input).toHaveValue(OTHER_KEYWORD);
 			await expect(items.first()).toBeVisible();
 		});
+
+		test(`${caseId("S37", 10)} ${label} 건물 상세에서 뒤로 가 주소의 검색어로 다시 조회하는 동안 이전 결과 대신 스켈레톤을 보여 주고 응답이 오면 결과로 바뀜`, async ({
+			page,
+		}) => {
+			await gotoAndSettle(page, SEARCH_PATH);
+			await searchForm(page).input.fill(OTHER_KEYWORD);
+			await submitSearch(page, "enter");
+			const { items, root } = searchResult(page, layout);
+			await expect(items.first()).toBeVisible();
+			await items.first().getByRole("link").first().click();
+			await expect(page).toHaveURL(/\/buildings\//);
+			let release: () => void = () => undefined;
+			const gate = new Promise<void>((resolve) => {
+				release = resolve;
+			});
+			await page.route(SEARCH_API, async (route) => {
+				await gate;
+				await route.continue().catch(() => undefined);
+			});
+
+			await page.goBack();
+			await expect(page).toHaveURL(
+				`/search?keyword=${encodeURIComponent(OTHER_KEYWORD)}`,
+			);
+			await expect(page.getByTestId("result-skeleton")).toBeVisible();
+			await expect(root).toHaveCount(0);
+
+			release();
+			await waitForQuiet(page);
+
+			await expect(page.getByTestId("result-skeleton")).toHaveCount(0);
+			await expect(items.first()).toBeVisible();
+		});
 	});
 }

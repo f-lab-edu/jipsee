@@ -361,5 +361,36 @@ for (const [index, { label, viewport, layout }] of LAYOUTS.entries()) {
 				"월세",
 			);
 		});
+
+		test(`${caseId("C37", 8 + index * 10)} ${label} 필터를 제자리로 바꾼 뒤 다른 화면에서 뒤로 가 주소의 조건으로 다시 조회하는 동안 이전 목록 대신 스켈레톤을 보여 주고 응답이 오면 목록으로 바뀜`, async ({
+			page,
+		}) => {
+			await gotoAndSettle(page, buildingPath(PAGING_ID));
+			const { summary, section } = c14Nearby(page, layout);
+			await chooseWolse(page);
+			await expect(page).toHaveURL(/type=wolse/);
+			await expect(summary).toHaveText("21건");
+			await page.getByRole("banner").getByRole("link").first().click();
+			await expect(page).not.toHaveURL(/\/buildings\//);
+			let release: () => void = () => undefined;
+			const gate = new Promise<void>((resolve) => {
+				release = resolve;
+			});
+			await page.route(NEARBY_API, async (route) => {
+				await gate;
+				await route.continue().catch(() => undefined);
+			});
+
+			await page.goBack();
+			await expect(page).toHaveURL(/type=wolse/);
+			await expect(section.getByTestId("result-skeleton")).toBeVisible();
+			await expect(summary).toHaveCount(0);
+
+			release();
+			await waitForQuiet(page);
+
+			await expect(section.getByTestId("result-skeleton")).toHaveCount(0);
+			await expect(summary).toHaveText("21건");
+		});
 	});
 }

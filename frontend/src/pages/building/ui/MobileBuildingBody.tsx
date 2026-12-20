@@ -12,6 +12,7 @@ interface MobileBuildingBodyProps {
 	detail: BuildingDetail;
 	condition: NearbyDealsCondition;
 	resultCondition: NearbyDealsCondition;
+	restoring: boolean;
 	nearby: NearbyDealsLookupResult;
 	rentDealBaseMonth: Nullable<YearMonth>;
 }
@@ -26,6 +27,7 @@ export default function MobileBuildingBody({
 	detail,
 	condition,
 	resultCondition,
+	restoring,
 	nearby,
 	rentDealBaseMonth,
 }: MobileBuildingBodyProps) {
@@ -40,6 +42,7 @@ export default function MobileBuildingBody({
 				buildingId={detail.id}
 				condition={condition}
 				resultCondition={resultCondition}
+				restoring={restoring}
 				result={nearby}
 				rentDealBaseMonth={rentDealBaseMonth}
 			/>

@@ -63,6 +63,7 @@ function renderSection(
 	result: NearbyDealsLookupResult,
 	baseMonth: Nullable<YearMonth> = { year: 2026, month: 9 },
 	contextActions: NearbyDealsInPlaceActions = actions,
+	restoring = false,
 ) {
 	render(
 		<NearbyDealsInPlaceContext.Provider value={contextActions}>
@@ -71,6 +72,7 @@ function renderSection(
 				buildingId="11440-망원동-12-3"
 				condition={condition}
 				resultCondition={condition}
+				restoring={restoring}
 				result={result}
 				rentDealBaseMonth={baseMonth}
 			/>
@@ -83,6 +85,15 @@ const confirmedDateNotice =
 const areaFixedNotice = "이 건물 거래 면적 ±10㎡로 고정돼요";
 
 describe("NearbyDealsSection", () => {
+	it("restoring이면 필터 아래에 거래 대신 스켈레톤만 출력함", () => {
+		renderSection("mobile", found(threeDeals, 3), undefined, undefined, true);
+
+		expect(screen.getByRole("combobox", { name: "기간" })).toBeTruthy();
+		expect(screen.getByTestId("result-skeleton")).toBeTruthy();
+		expect(screen.queryByText("한강빌라")).toBeNull();
+		expect(screen.queryByText("3건")).toBeNull();
+	});
+
 	it("거래가 있으면 건수와 실거래 기준 월, 거래 목록을 출력하고 확정일자 안내와 면적 고정 안내는 출력하지 않음", () => {
 		renderSection("mobile", found(threeDeals, 3));
 
