@@ -109,13 +109,14 @@ erDiagram
         varchar legal_dong_name PK "법정동명"
         varchar lot_number PK "지번 원본 값, 거래 테이블은 null을 허용하나 null 거래는 묶음에서 제외하므로 NOT NULL"
         varchar name "건물명, 글자(한글, 영문)가 있는 house_name 중 가장 늦은 거래의 값, 없으면 NULL"
+        varchar display_name "표시 이름, 거래 이름 name이 없고 건물 id가 일치하는 building_register 행들에서 비어 있지 않은 name이 한 가지뿐일 때만 그 값, 그 외 NULL (2단계, V22)"
         date last_deal_date "전월세와 매매 전체에서 가장 늦은 계약일, 해제된 매매 포함"
         date latest_new_jeonse_date "신규 전세(monthly_rent 0, contract_type 신규) 중 가장 늦은 계약일, 없으면 NULL"
     }
 ```
 
 - 외래 키를 두지 않음. 거래 테이블에서 매일 파생해 만드는 테이블이며 상세와 이력은 거래 테이블을 직접 조회함(ADR 0010)
-- (2단계) 표시 이름 컬럼을 추가함(컬럼명은 구현 때 정함). 거래 이름 `name`이 없고 건물 id가 같은 `building_register` 행들에서 비어 있지 않은 `name`이 한 가지뿐일 때만 그 값을 저장함. 검색 FULLTEXT는 `name`을 유지하고, 재생성 쿼리가 `building_register`를 조인함(ADR 0013)
+- (2단계) 표시 이름 컬럼 `display_name`을 추가함. 거래 이름 `name`이 없고 건물 id가 같은 `building_register` 행들에서 비어 있지 않은 `name`이 한 가지뿐일 때만 그 값을 저장함. 검색 FULLTEXT는 `name`을 유지하고, 재생성 쿼리가 `building_register`를 조인함(ADR 0013)
 - PRIMARY KEY(sigungu_code, legal_dong_name, lot_number)는 묶음 id의 구성 값과 같으며 지역 단독 검색에 접두사로 사용함. 별도 B-tree 인덱스는 없음
 - FULLTEXT(name) ngram을 이름 단어 검색에 사용함(V18). 불용어 OFF 세션 값으로 인덱스를 생성하므로 `A동`, `in` 같은 단어도 검색됨
 - 갱신은 `create table deal_group_new like deal_group`으로 만든 뒤 rent_deal과 sale_deal에서 `insert ... select`하고 `rename table`로 교체한 다음 이전 테이블을 삭제함. 이름은 테이블별 group by에서 계약일, 출처(rent_deal 우선), id를 고정 폭으로 이어 붙인 문자열의 max로 선택함
@@ -315,7 +316,7 @@ erDiagram
 
 ## building_register (2단계)
 
-> 건축물대장 표제부 동. `V23__building_register.sql`로 생성
+> 건축물대장 표제부 동. `V22__building_register.sql`로 생성
 
 ```mermaid
 erDiagram
@@ -345,7 +346,7 @@ erDiagram
 ```
 
 - 필지 테이블과 거래의 필지 참조를 두지 않음. `building_id`가 `deal_group`의 묶음 id 문자열과 같으면 같은 건물이며 외래 키는 없음(ADR 0013)
-- `building_id`에 인덱스를 둠. 컬럼은 NOT NULL이며, 변환할 수 없는 행과 `deal_group`에 없는 건물 id의 행은 저장하지 않음
+- 인덱스는 `building_id`와 법정동 단위 삭제용 (`sigungu_code`, `legal_dong_code`)에 있음. `building_id` 컬럼은 NOT NULL이며, 변환할 수 없는 행과 `deal_group`에 없는 건물 id의 행은 저장하지 않음
 - 월 1회 법정동 단위로 그 법정동의 행을 모두 삭제한 뒤 새로 삽입함. 한 건물 id에 동이 여러 행으로 저장되며 S2는 동마다 한 줄씩 최대 5동을 표시함
 - 건물 id는 `sigunguCd`, `bjdongCd`, `platGbCd`, `bun`, `ji`를 변환해 구함(`docs/public-data-schema.md`의 건물 id 변환). 블록 지번(`platGbCd` 2)과 법정동 사전에 없는 행은 저장하지 않음
 - 사용승인 연도는 `use_approval_date`의 앞 4자

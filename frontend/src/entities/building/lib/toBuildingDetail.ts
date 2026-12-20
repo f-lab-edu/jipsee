@@ -14,6 +14,22 @@ export function toBuildingDetail({
 		id: data.id,
 		name: data.name,
 		address: data.address,
+		register: data.register
+			? {
+					dongs: data.register.dongs.map((dong) => ({
+						dongName: dong.dongName,
+						useApprovalDate: dong.useApprovalDate,
+						householdCount: dong.householdCount,
+						aboveGroundFloorCount: dong.aboveGroundFloorCount,
+						undergroundFloorCount: dong.undergroundFloorCount,
+						structureName: dong.structureName,
+						passengerElevatorCount: dong.passengerElevatorCount,
+						indoorSelfPropelledParkingCount:
+							dong.indoorSelfPropelledParkingCount,
+						seismicDesignApplied: dong.seismicDesignApplied,
+					})),
+				}
+			: null,
 		deals: data.deals.map((deal) => ({
 			id: deal.id,
 			month: deal.month,

@@ -67,6 +67,18 @@ public final class PublicDataItem {
         return value;
     }
 
+    public BigDecimal optionalDecimal(String field) {
+        String text = optionalText(field);
+        if (text == null) {
+            return null;
+        }
+        try {
+            return new BigDecimal(text);
+        } catch (NumberFormatException e) {
+            throw new PublicDataApiException("숫자로 읽을 수 없음: " + field + "=" + text);
+        }
+    }
+
     /** BigDecimal 반환. 값이 없으면 PublicDataApiException */
     public BigDecimal requiredDecimal(String field) {
         String text = requiredText(field);

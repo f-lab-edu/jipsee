@@ -200,6 +200,16 @@ class RegionServiceTest {
     }
 
     @Test
+    @DisplayName("시군구 코드와 법정동명으로 법정동코드 뒤 5자리를 찾고 사전에 없으면 empty임")
+    void 시군구_코드와_법정동명으로_법정동코드_뒤_5자리를_찾고_사전에_없으면_empty임() {
+        RegionService service = realService();
+
+        assertThat(service.legalDongCode("11140", "만리동1가")).contains("17300");
+        assertThat(service.legalDongCode("41360", "화도읍 묵현리")).contains("25622");
+        assertThat(service.legalDongCode("11140", "없는동")).isEmpty();
+    }
+
+    @Test
     @DisplayName("읍면동명은 전체가 일치할 때만 정확 일치로 반환함")
     void 읍면동명은_전체가_일치할_때만_정확_일치로_반환함() {
         // given
