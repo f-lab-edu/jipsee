@@ -6,6 +6,7 @@ import java.util.Locale;
 import kr.jipsee.batch.law.LawProperties;
 import kr.jipsee.batch.law.LawProperties.LawTarget;
 import kr.jipsee.law.dto.LawDocument;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.retry.RetryPolicy;
 import org.springframework.core.retry.RetryTemplate;
 import org.springframework.http.HttpStatusCode;
@@ -21,7 +22,10 @@ public class LawApiClient {
     private final RetryTemplate retryTemplate;
     private final LawProperties properties;
 
-    public LawApiClient(RestClient lawRestClient, RetryTemplate lawRetryTemplate, LawProperties properties) {
+    public LawApiClient(
+            @Qualifier("lawRestClient") RestClient lawRestClient,
+            @Qualifier("lawRetryTemplate") RetryTemplate lawRetryTemplate,
+            LawProperties properties) {
         this.restClient = lawRestClient;
         this.retryTemplate = lawRetryTemplate;
         this.properties = properties;
