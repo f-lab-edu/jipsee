@@ -6,8 +6,10 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import javax.xml.stream.XMLInputFactory;
@@ -23,6 +25,9 @@ public final class LawXmlParser {
     private static final String BASIC_INFO = "기본정보";
     private static final String ARTICLE_KIND = "조문";
     private static final String ARTICLE_UNIT = "조문단위";
+    private static final Set<String> BASIC_INFO_TAGS = Set.of("법령ID", "법령명_한글", "시행일자");
+    private static final Set<String> ARTICLE_FIELD_TAGS = Set.of("조문번호", "조문가지번호", "조문여부", "조문제목");
+    private static final Set<String> CONTENT_TAGS = Set.of("조문내용", "항내용", "호내용", "목내용");
     private static final int MAX_NAME_LENGTH = 100;
     private static final int MAX_TITLE_LENGTH = 100;
     private static final int MAX_LAW_KEY_LENGTH = 19;
@@ -78,9 +83,7 @@ public final class LawXmlParser {
     }
 
     private static BasicInfo readBasicInfo(XMLStreamReader reader) throws XMLStreamException {
-        String lawId = null;
-        String name = null;
-        String effectiveDate = null;
+        Map<String, String> fields = new HashMap<>();
 
         while (reader.hasNext()) {
             int event = reader.next();
@@ -89,24 +92,17 @@ public final class LawXmlParser {
                 break;
             }
 
-            if (event == XMLStreamConstants.START_ELEMENT) {
-                switch (reader.getLocalName()) {
-                    case "법령ID" -> lawId = text(reader);
-                    case "법령명_한글" -> name = text(reader);
-                    case "시행일자" -> effectiveDate = text(reader);
-                }
+            if (event == XMLStreamConstants.START_ELEMENT && BASIC_INFO_TAGS.contains(reader.getLocalName())) {
+                fields.put(reader.getLocalName(), text(reader));
             }
         }
 
-        return new BasicInfo(lawId, name, effectiveDate);
+        return new BasicInfo(fields.get("법령ID"), fields.get("법령명_한글"), fields.get("시행일자"));
     }
 
     private static Optional<LawArticleRow> readArticle(XMLStreamReader reader, LawTarget target)
             throws XMLStreamException {
-        int articleNumber = 0;
-        int branchNumber = 0;
-        String kind = null;
-        String title = "";
+        Map<String, String> fields = new HashMap<>();
         List<String> contents = new ArrayList<>();
 
         while (reader.hasNext()) {
@@ -117,21 +113,25 @@ public final class LawXmlParser {
             }
 
             if (event == XMLStreamConstants.START_ELEMENT) {
-                switch (reader.getLocalName()) {
-                    case "조문번호" -> articleNumber = Integer.parseInt(text(reader));
-                    case "조문가지번호" -> branchNumber = Integer.parseInt(text(reader));
-                    case "조문여부" -> kind = text(reader);
-                    case "조문제목" -> title = text(reader);
-                    case "조문내용", "항내용", "호내용", "목내용" -> contents.add(text(reader));
+                String tag = reader.getLocalName();
+
+                if (CONTENT_TAGS.contains(tag)) {
+                    contents.add(text(reader));
+                } else if (ARTICLE_FIELD_TAGS.contains(tag)) {
+                    fields.put(tag, text(reader));
                 }
             }
         }
 
-        if (!ARTICLE_KIND.equals(kind) || !target.includes(articleNumber)) {
+        int articleNumber = Integer.parseInt(fields.getOrDefault("조문번호", "0"));
+        int branchNumber = Integer.parseInt(fields.getOrDefault("조문가지번호", "0"));
+
+        if (!ARTICLE_KIND.equals(fields.get("조문여부")) || !target.includes(articleNumber)) {
             return Optional.empty();
         }
 
-        return Optional.of(new LawArticleRow(articleNumber, branchNumber, title, String.join("\n", contents)));
+        return Optional.of(new LawArticleRow(
+                articleNumber, branchNumber, fields.getOrDefault("조문제목", ""), String.join("\n", contents)));
     }
 
     private static String text(XMLStreamReader reader) throws XMLStreamException {
