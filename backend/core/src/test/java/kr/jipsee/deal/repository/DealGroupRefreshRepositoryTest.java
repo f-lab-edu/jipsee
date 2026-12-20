@@ -38,6 +38,7 @@ class DealGroupRefreshRepositoryTest {
         jdbcTemplate.update("delete from rent_deal");
         jdbcTemplate.update("delete from sale_deal");
         jdbcTemplate.update("delete from deal_group");
+        jdbcTemplate.update("delete from building_register");
     }
 
     private void insertRent(
@@ -90,6 +91,21 @@ class DealGroupRefreshRepositoryTest {
                 dealDate.plusMonths(1));
     }
 
+    private void insertRegister(String key, String lotNumber, String name) {
+        jdbcTemplate.update(
+                "insert into building_register (management_register_key, building_id, sigungu_code, legal_dong_code,"
+                        + " plat_gb_cd, bun, ji, name) values (?, ?, ?, '10100', '0', '0001', '0000', ?)",
+                key,
+                SIGUNGU + "-" + DONG + "-" + lotNumber,
+                SIGUNGU,
+                name);
+    }
+
+    private String displayName(String lotNumber) {
+        return jdbcTemplate.queryForObject(
+                "select display_name from deal_group where lot_number = ?", String.class, lotNumber);
+    }
+
     private String name(String lotNumber) {
         return jdbcTemplate.queryForObject("select name from deal_group where lot_number = ?", String.class, lotNumber);
     }
@@ -116,6 +132,33 @@ class DealGroupRefreshRepositoryTest {
 
         // then
         assertThat(count("deal_group")).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("display_name은 거래 이름이 없고 비어 있지 않은 건축물대장 건물명이 한 가지일 때만 채움")
+    void display_name은_거래_이름이_없고_비어_있지_않은_건축물대장_건물명이_한_가지일_때만_채움() {
+        insertRent("1", null, LocalDate.of(2026, 1, 1));
+        insertRegister("R1", "1", "행복빌라");
+        insertRegister("R2", "1", "행복빌라");
+        insertRent("2", "가 빌라", LocalDate.of(2026, 1, 1));
+        insertRegister("R3", "2", "행복빌라");
+        insertRent("3", null, LocalDate.of(2026, 1, 1));
+        insertRegister("R4", "3", "행복빌라");
+        insertRegister("R5", "3", "사랑빌라");
+        insertRent("4", null, LocalDate.of(2026, 1, 1));
+        insertRegister("R6", "4", "");
+        insertRegister("R7", "4", null);
+        insertRent("5", null, LocalDate.of(2026, 1, 1));
+        insertRegister("R8", "5", "");
+        insertRegister("R9", "5", "다복빌라");
+
+        dealGroupRefreshRepository.rebuild();
+
+        assertThat(displayName("1")).isEqualTo("행복빌라");
+        assertThat(displayName("2")).isNull();
+        assertThat(displayName("3")).isNull();
+        assertThat(displayName("4")).isNull();
+        assertThat(displayName("5")).isEqualTo("다복빌라");
     }
 
     @Test
