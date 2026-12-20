@@ -1,3 +1,4 @@
+import { chatRoutesEnabled } from "../../src/shared/config/chatRoutes";
 import { phase2RoutesEnabled } from "../../src/shared/config/phase2Routes";
 
 // phase2RoutesEnabled가 false이면 /login, /chat, /me가 404라 이 경로를 여는 TC를 건너뜀
@@ -20,3 +21,5 @@ export function isHiddenPolicyPath(path: string) {
 // phase2RoutesEnabled가 false이면 하단 내비게이션이 없고 푸터가 열의 맨 아래에 놓임
 export const PHASE1_BOTTOM_NAV_SKIP_REASON =
 	"1단계에서는 하단 내비게이션이 없음(src/shared/config/phase2Routes.ts)";
+
+export const CHAT_TAB_OFF = !chatRoutesEnabled;

@@ -21,6 +21,8 @@ function createRequest(headers: Record<string, string>): Request {
 describe("POST /api/chats/messages", () => {
 	beforeEach(() => {
 		vi.stubEnv("SITE_URL", SITE_ORIGIN);
+		vi.stubEnv("NODE_ENV", "development");
+		vi.stubEnv("CHAT_ROUTES_FORCE_ENABLED", "true");
 		getSession.mockResolvedValue({ provider: "google" });
 		postChatMessage.mockResolvedValue(new Response("stream"));
 	});
@@ -58,5 +60,29 @@ describe("POST /api/chats/messages", () => {
 		const response = await POST(createRequest({ origin: SITE_ORIGIN }));
 
 		expect(response.status).toBe(401);
+	});
+
+	it("덮어쓰기 환경 변수가 없으면 질문을 전송하지 않고 404를 반환함", async () => {
+		vi.stubEnv("CHAT_ROUTES_FORCE_ENABLED", "");
+
+		const response = await POST(createRequest({ origin: SITE_ORIGIN }));
+
+		expect(response.status).toBe(404);
+		expect(postChatMessage).not.toHaveBeenCalled();
+	});
+
+	it("NODE_ENV가 production이면 덮어쓰기 환경 변수를 무시하고 404를 반환함", async () => {
+		vi.stubEnv("NODE_ENV", "production");
+
+		const response = await POST(createRequest({ origin: SITE_ORIGIN }));
+
+		expect(response.status).toBe(404);
+		expect(postChatMessage).not.toHaveBeenCalled();
+	});
+
+	it("NODE_ENV가 development이면 덮어쓰기 환경 변수가 적용돼 404를 반환하지 않음", async () => {
+		const response = await POST(createRequest({ origin: SITE_ORIGIN }));
+
+		expect(response.status).not.toBe(404);
 	});
 });

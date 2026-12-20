@@ -1,3 +1,4 @@
+import { chatRoutesEnabled } from "@/shared/config/chatRoutes";
 import { pageTitleCopy } from "@/shared/config/pageTitleCopy";
 import { phase2RoutesEnabled } from "@/shared/config/phase2Routes";
 import { paths } from "@/shared/routes/paths";
@@ -29,7 +30,10 @@ const allBottomNavTabs: readonly BottomNavTab[] = [
 	},
 ];
 
-// phase2RoutesEnabled가 false이면 집사와 내 정보 탭을 숨김
-export const bottomNavTabs: readonly BottomNavTab[] = phase2RoutesEnabled
+const phase2Tabs: readonly BottomNavTab[] = phase2RoutesEnabled
 	? allBottomNavTabs
 	: allBottomNavTabs.filter((tab) => tab.id === "home");
+
+export const bottomNavTabs: readonly BottomNavTab[] = chatRoutesEnabled
+	? phase2Tabs
+	: phase2Tabs.filter((tab) => tab.id !== "chat");

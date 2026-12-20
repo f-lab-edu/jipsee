@@ -11,6 +11,7 @@ import { buildingPath } from "./support/buildingId";
 import { caseId } from "./support/caseId";
 import { gotoAndSettle } from "./support/gotoAndSettle";
 import {
+	CHAT_TAB_OFF,
 	isHiddenPolicyPath,
 	PHASE1_BOTTOM_NAV_SKIP_REASON,
 	PHASE1_POLICY_SKIP_REASON,
@@ -40,6 +41,14 @@ const SMALL_SCREENS = [
 	{ label: "모바일", viewport: MOBILE, columnWidth: 390, columnX: 0 },
 	{ label: "태블릿", viewport: TABLET, columnWidth: 720, columnX: 24 },
 ] as const;
+
+const NAV_AREAS = ["bottom-nav-home", "bottom-nav-chat", "bottom-nav-me"];
+
+function visibleNavAreas() {
+	return NAV_AREAS.filter(
+		(area) => !CHAT_TAB_OFF || area !== "bottom-nav-chat",
+	);
+}
 
 const TABS = [
 	{ area: "bottom-nav-home", name: "홈", href: "/" },
@@ -78,6 +87,10 @@ for (const { label, viewport, columnWidth, columnX } of SMALL_SCREENS) {
 					page,
 				}) => {
 					test.skip(PHASE2_OFF, PHASE1_BOTTOM_NAV_SKIP_REASON);
+					test.skip(
+						CHAT_TAB_OFF,
+						"chatRoutesEnabled가 false인 동안 하단 내비게이션에 집사 탭이 없음",
+					);
 					await gotoAndSettle(page, "/");
 					const nav = page.locator(NAV);
 					await expect.soft(nav).toBeVisible();
@@ -91,22 +104,23 @@ for (const { label, viewport, columnWidth, columnX } of SMALL_SCREENS) {
 			}
 
 			if (colorScheme === "light") {
-				test(`${caseId("NAV", 2)} ${label} 탭 높이가 56이고 열 폭을 셋으로 균등하게 나눔`, async ({
+				test(`${caseId("NAV", 2)} ${label} 탭 높이가 56이고 열 폭을 탭 수로 균등하게 나눔`, async ({
 					page,
 				}) => {
 					test.skip(PHASE2_OFF, PHASE1_BOTTOM_NAV_SKIP_REASON);
+					const areas = visibleNavAreas();
 					await gotoAndSettle(page, "/");
 					const boxes = await Promise.all(
-						["bottom-nav-home", "bottom-nav-chat", "bottom-nav-me"].map(
-							(area) => readBox(page.locator(`[data-area="${area}"]`)),
-						),
+						areas.map((area) => readBox(page.locator(`[data-area="${area}"]`))),
 					);
 					for (const box of boxes) {
 						expect
 							.soft(box.height, "탭 높이")
 							.toBeGreaterThanOrEqual(TAB_HEIGHT);
 						expect.soft(box.height, "탭 높이").toBeLessThanOrEqual(TAB_HEIGHT);
-						expect.soft(box.width, "탭 폭").toBeCloseTo(columnWidth / 3, 0);
+						expect
+							.soft(box.width, "탭 폭")
+							.toBeCloseTo(columnWidth / areas.length, 0);
 					}
 				});
 			}
@@ -122,11 +136,7 @@ for (const { label, viewport, columnWidth, columnX } of SMALL_SCREENS) {
 							"로그인한 상태에서는 /login이 홈으로 이동함",
 						);
 						await gotoAndSettle(page, path);
-						for (const area of [
-							"bottom-nav-home",
-							"bottom-nav-chat",
-							"bottom-nav-me",
-						]) {
+						for (const area of visibleNavAreas()) {
 							const link = page.locator(`[data-area="${area}"]`);
 							if (area === tab && value !== null) {
 								await expect.soft(link).toHaveAttribute("aria-current", value);
@@ -329,6 +339,10 @@ for (const { label, viewport, columnWidth, columnX } of SMALL_SCREENS) {
 					page,
 				}) => {
 					test.skip(PHASE2_OFF, PHASE1_BOTTOM_NAV_SKIP_REASON);
+					test.skip(
+						CHAT_TAB_OFF && area === "bottom-nav-chat",
+						"chatRoutesEnabled가 false인 동안 집사 탭이 없어 href를 확인할 수 없음",
+					);
 					await gotoAndSettle(page, "/");
 					await expect
 						.soft(page.locator(`[data-area="${area}"]`))
