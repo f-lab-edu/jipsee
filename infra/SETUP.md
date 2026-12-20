@@ -142,3 +142,80 @@ sudo touch /var/log/jipsee-backup.log && sudo chown ubuntu /var/log/jipsee-backu
 
 - `backup.env`의 `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` 입력
 - 수동 실행으로 확인: `/opt/jipsee/backup/backup.sh`
+
+## 12. Cloudflare
+
+Turnstile 위젯과 DNS 프록시, TLS, 캐시 설정. 키 값은 이 문서와 저장소에 기재하지 않음
+
+1. Turnstile 위젯 등록: Cloudflare 대시보드 Turnstile에서 허용 호스트 `jipsee.link`, `www.jipsee.link`로 위젯 생성
+2. 키 등록 위치: 사이트 키는 서버 `frontend/.env`의 `TURNSTILE_SITE_KEY`, 비밀 키는 서버 `.env`의 `TURNSTILE_SECRET_KEY` (두 파일 모두 `chmod 600`)
+3. DNS 레코드별 상태
+
+| 레코드 | 상태 |
+| --- | --- |
+| `jipsee.link`, `www.jipsee.link` | 프록시 |
+| `api.jipsee.link`, `grafana.jipsee.link`, `jenkins.jipsee.link` | DNS 전용 |
+
+4. SSL/TLS 암호화 모드: Full (strict)
+5. Always Use HTTPS와 Automatic HTTPS Rewrites: 사용 안 함 (리다이렉트는 nginx 80 서버 블록이 수행)
+6. 캐시 규칙
+
+| 경로 | 동작 |
+| --- | --- |
+| `/_next/static/*` | 캐시 |
+| `/api/*`, `/oauth2/*`, `/login/oauth2/*`, `/chat*`, `/me`, `/login` | 캐시 우회 |
+
+Cache Everything 사용 금지
+
+7. 전환 순서
+   1. 실제 IP 복원 스니펫과 대역 갱신 cron 서버 적용 (README 인프라 파일 절)
+   2. `jipsee.link`, `www.jipsee.link` 프록시 전환
+   3. 전환 직후 `sudo certbot renew --dry-run` 실행, 4종 인증서(`jipsee.link`, `api.jipsee.link`, `grafana.jipsee.link`, `jenkins.jipsee.link`) 통과 확인
+   4. nginx 오류 로그의 클라이언트 IP가 Cloudflare 엣지 IP가 아님을 확인
+
+## 13. Sentry
+
+api와 프론트엔드 오류 수집 설정. 값은 이 문서와 저장소에 기재하지 않음
+
+1. 프로젝트 생성: 조직 생성 시 데이터 지역 US 선택, api용과 프론트엔드용 프로젝트 각각 생성
+2. 슬러그 입력: 조직 슬러그와 프론트엔드 프로젝트 슬러그를 GitHub Actions 변수 `SENTRY_ORG`, `SENTRY_PROJECT`로 등록 (Settings > Secrets and variables > Actions > Variables)
+3. DSN 확인: 프로젝트 설정의 Client Keys에서 api와 프론트엔드 DSN 확인
+4. 등록 위치
+   - 프론트엔드 브라우저 DSN과 소스맵 업로드 토큰: GitHub Actions 시크릿 `SENTRY_DSN`, `SENTRY_AUTH_TOKEN` (1번 절 3항)
+   - api DSN: 서버 `.env`의 `SENTRY_DSN`
+   - 프론트엔드 서버 DSN: 서버 `frontend/.env`의 `SENTRY_DSN`
+5. `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT` 중 하나라도 없으면 소스맵 업로드만 생략. `SENTRY_DSN`이 없으면 Sentry 초기화 없음
+
+## 14. 운영 적용과 확인
+
+단계마다 한 줄에 기재. 앞선 단계가 끝나기 전에 다음 단계 진행 금지
+
+1. 티켓 5 앞 네 PR 병합: 백엔드, 프론트엔드 A, 프론트엔드 B, 인프라 순서 (`main` 병합이 곧 배포)
+2. 티켓 4 백엔드 PR 병합 전: Cloudflare 12번 절 1항과 2항의 Turnstile 위젯 등록과 운영 환경 변수(`OPENROUTER_API_KEY`, `TURNSTILE_SECRET_KEY`, `TURNSTILE_SITE_KEY`, `SENTRY_DSN`) 등록
+3. 환경 변수 키 이름 확인 (값은 열람하지 않음): 서버 `/opt/jipsee`에서 실행
+
+```bash
+grep -oE '^[A-Z_]+' .env | sort
+grep -oE '^[A-Z_]+' frontend/.env | sort
+```
+
+   - `.env`에 `OPENROUTER_API_KEY`, `TURNSTILE_SECRET_KEY`, `SENTRY_DSN`, `frontend/.env`에 `TURNSTILE_SITE_KEY`, `SENTRY_DSN` 확인
+   - `LAW_OC`는 TC-M3, OpenRouter 연결 호출은 TC-M10에서 확인하므로 제외
+4. 머지된 인프라 파일 서버 복사와 적용: README의 복사 규칙과 적용 명령 실행 후 `sudo nginx -t && sudo systemctl reload nginx`. `error_page 429` 변경의 서버 반영은 티켓 5 프론트엔드 B PR 병합과 프론트엔드 배포가 끝난 뒤에만 실행. 반영 뒤 오류 로그에 `limiting requests, dry run` 기록(거부 없음) 확인
+5. 티켓 4 프론트엔드 PR 병합 전: Cloudflare 프록시 전환과 GitHub Actions 시크릿 `SENTRY_DSN`, `SENTRY_AUTH_TOKEN`, 변수 `SENTRY_ORG`, `SENTRY_PROJECT` 등록 (12번 절 7항과 13번 절)
+6. 티켓 4 프론트엔드 PR 병합 후: 배포 후 확인 (아래 목록)
+
+배포 방법
+
+- `main` 병합 시 `deploy-backend`, `deploy-frontend` 자동 실행. Actions에서 `main`으로 수동 실행 가능
+
+배포 후 확인
+
+| 항목 | 방법과 기대 결과 |
+| --- | --- |
+| SSE 유지 | 프록시 경유와 비경유로 `curl -N`을 120초 이상 유지, 두 경로 모두 15초 간격 하트비트 도착, 524 응답 없음 |
+| 요청 제한 | `limit_req_dry_run` 해제 반영 뒤 허용 목록 밖 주소에서 한도를 넘는 요청은 429 화면, 한도 아래 요청은 200, 429 화면의 다시 시도는 원래 요청한 주소 재요청. 챗봇 질문 전송도 한도 초과 시 429 |
+| Turnstile | 챗봇 질문 전송에서 정상 토큰은 통과, 토큰이 없거나 가짜이면 403 `BOT_SUSPECTED`, 확인 위젯은 의심 요청에만 표시 |
+| Sentry 테스트 이벤트 | 서버에서 api와 프론트엔드 DSN 환경 변수로 `sentry-cli send-event` 실행, 환경 이름 `production`과 release(api는 이미지 태그, 프론트엔드는 커밋 해시)로 도착, 요청 본문과 사용자 정보 없음 |
+| 소스맵 | Sentry 프로젝트 설정의 Source Maps 화면에서 배포한 release의 업로드 확인 |
+| Jenkins | `jipsee-deal-collect`(매일 04:00 KST, `dailyLawCollectJob` Stage 포함)와 `jipsee-building-register`(매월 1일부터 7일까지 매일 05:00 KST) 등록 확인 |
