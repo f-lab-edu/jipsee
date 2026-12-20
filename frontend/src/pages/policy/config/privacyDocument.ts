@@ -323,7 +323,7 @@ export const privacyDocument: PolicyDocument = {
 							label: "이전받는 자",
 							value: "Functional Software, Inc.(Sentry) (compliance@sentry.io)",
 						},
-						{ label: "이전 국가", value: "미국 등 각 사 서버 소재 국가" },
+						{ label: "이전 국가", value: "미국" },
 						{ label: "항목", value: "오류 발생 정보" },
 						{
 							label: "시기, 방법",
