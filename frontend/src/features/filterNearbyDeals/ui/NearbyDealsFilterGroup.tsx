@@ -15,7 +15,7 @@ import {
 	SelectValue,
 	Text,
 } from "@seed-design/react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import type { NearbyDealsCondition } from "@/entities/building/model/nearbyDealsCondition";
 import { nearbyDealsFilterStyles } from "@/features/filterNearbyDeals/config/nearbyDealsFilterStyles";
 import { toNearbyFilterHref } from "@/features/filterNearbyDeals/lib/toNearbyFilterHref";
@@ -53,6 +53,7 @@ export default function NearbyDealsFilterGroup<
 	optionLabels,
 }: NearbyDealsFilterGroupProps<Name>) {
 	const router = useRouter();
+	const searchParams = useSearchParams();
 	const style = nearbyDealsFilterStyles[layout];
 	const labelId = `nearby-filter-${name}-${layout}`;
 
@@ -63,9 +64,15 @@ export default function NearbyDealsFilterGroup<
 			return;
 		}
 
-		router.push(toNearbyFilterHref(buildingId, condition, { [name]: option }), {
-			scroll: false,
-		});
+		router.push(
+			toNearbyFilterHref(
+				buildingId,
+				condition,
+				{ [name]: option },
+				new URLSearchParams(searchParams?.toString()),
+			),
+			{ scroll: false },
+		);
 	};
 
 	return (

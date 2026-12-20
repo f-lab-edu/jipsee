@@ -45,7 +45,12 @@ export default function BuildingScreen({
 		<PageColumn>
 			<BuildingHeader
 				session={session}
-				currentPath={toNearbyFilterHref(detail.id, condition, {})}
+				currentPath={toNearbyFilterHref(
+					detail.id,
+					condition,
+					{},
+					new URLSearchParams(),
+				)}
 			/>
 			<VStack as="main" data-area="main" {...style.main}>
 				<BuildingTitle name={detail.name} address={detail.address} />
