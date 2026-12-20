@@ -8,7 +8,7 @@ import { sameColor } from "./support/buildingDetail/sameColor";
 import { TOKENS } from "./support/buildingDetail/tokens";
 import { buildingPath } from "./support/buildingId";
 import { caseId } from "./support/caseId";
-import { isChatRouteServed } from "./support/chat/isChatRouteServed";
+import { skipUnlessChatRouteServed } from "./support/chat/skipUnlessChatRouteServed";
 import { ERROR_BOUNDARY_PAGE, NOT_FOUND_PAGE } from "./support/expectedIssues";
 import { expectSingleHeading } from "./support/expectSingleHeading";
 import { gotoAndSettle } from "./support/gotoAndSettle";
@@ -399,10 +399,7 @@ test.describe("폼 전송 실패 응답", () => {
 	test(`${caseId("E4", 3)} Origin이 없는 대화 삭제 POST는 /chat/history?error=chat-delete-failed로 303을 반환함`, async ({
 		page,
 	}) => {
-		test.skip(
-			!(await isChatRouteServed(page.request)),
-			"서버가 챗봇 경로를 404로 응답함(서버의 chatRoutesEnabled와 CHAT_ROUTES_FORCE_ENABLED 확인)",
-		);
+		await skipUnlessChatRouteServed(page.request);
 		const response = await page.request.post(CHAT_DELETE_ACTION, {
 			maxRedirects: 0,
 		});
@@ -415,10 +412,7 @@ test.describe("폼 전송 실패 응답", () => {
 	test(`${caseId("E4", 4)} 번호가 양의 정수가 아닌 대화 삭제 POST는 404를 반환함`, async ({
 		page,
 	}) => {
-		test.skip(
-			!(await isChatRouteServed(page.request)),
-			"서버가 챗봇 경로를 404로 응답함(서버의 chatRoutesEnabled와 CHAT_ROUTES_FORCE_ENABLED 확인)",
-		);
+		await skipUnlessChatRouteServed(page.request);
 		const response = await page.request.post("/api/chat/abc/delete", {
 			maxRedirects: 0,
 		});
@@ -537,10 +531,7 @@ for (const { label, viewport, layout } of SCREENS) {
 test.describe("대화 삭제 실패 안내", () => {
 	test.skip(PHASE2_OFF, PHASE2_SKIP_REASON);
 	test.beforeEach(async ({ request }) => {
-		test.skip(
-			!(await isChatRouteServed(request)),
-			"서버가 챗봇 경로를 404로 응답함(서버의 chatRoutesEnabled와 CHAT_ROUTES_FORCE_ENABLED 확인)",
-		);
+		await skipUnlessChatRouteServed(request);
 	});
 	test.skip(!LOGGED_IN, "로그인 TC는 TC_SESSION=in일 때만 돌림");
 

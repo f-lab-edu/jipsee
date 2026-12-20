@@ -14,9 +14,9 @@ import { caseId } from "./support/caseId";
 import { CHAT_SCENARIO, LOGGED_IN } from "./support/chat/chatScenario";
 import { CHAT_COLORS, CHAT_TEXT } from "./support/chat/chatTexts";
 import { expectedHistoryTimes } from "./support/chat/historyTimes";
-import { isChatRouteServed } from "./support/chat/isChatRouteServed";
 import { readChatBubble } from "./support/chat/readChatBubble";
 import { sendQuestion } from "./support/chat/sendQuestion";
+import { skipUnlessChatRouteServed } from "./support/chat/skipUnlessChatRouteServed";
 import { isDimmedAt } from "./support/dialog/isDimmedAt";
 import { gotoAndSettle } from "./support/gotoAndSettle";
 import {
@@ -34,10 +34,7 @@ import { waitForQuiet } from "./support/waitForQuiet";
 test.skip(PHASE2_OFF, PHASE2_SKIP_REASON);
 
 test.beforeEach(async ({ request }) => {
-	test.skip(
-		!(await isChatRouteServed(request)),
-		"서버가 챗봇 경로를 404로 응답함(서버의 chatRoutesEnabled와 CHAT_ROUTES_FORCE_ENABLED 확인)",
-	);
+	await skipUnlessChatRouteServed(request);
 });
 
 const TABLET = { width: 768, height: 1024 };
