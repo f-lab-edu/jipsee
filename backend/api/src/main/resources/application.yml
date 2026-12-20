@@ -48,6 +48,10 @@ management:
     health:
       show-details: never
 
+sentry:
+  data-collection:
+    user-info: false
+
 jipsee:
   cors:
     allowed-origins:
