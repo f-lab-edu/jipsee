@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
 import kr.jipsee.TestcontainersConfiguration;
+import kr.jipsee.buildingregister.dto.BuildingRegisterInfo;
 import kr.jipsee.buildingregister.dto.BuildingRegisterReplaceResult;
 import kr.jipsee.buildingregister.dto.BuildingRegisterRow;
 import org.junit.jupiter.api.BeforeEach;
@@ -49,6 +50,16 @@ class BuildingRegisterServiceTest {
                         + " plat_gb_cd, bun, ji) values (?, '11140-만리동1가-12-3', '11140', ?, '0', '0012', '0003')",
                 key,
                 bjdongCode);
+    }
+
+    @Test
+    @DisplayName("건물 id로 동별 표제부 항목을 조회하고 없는 id는 빈 목록임")
+    void 건물_id로_동별_표제부_항목을_조회하고_없는_id는_빈_목록임() {
+        buildingRegisterService.replaceByDong(SIGUNGU_CODE, BJDONG_CODE, List.of(row("K1", "0012", "0003")));
+
+        assertThat(buildingRegisterService.findByBuildingId("11140-만리동1가-12-3"))
+                .containsExactly(new BuildingRegisterInfo("101동", "20150101", 12, 5, 1, "철근콘크리트구조", 1, 8, "1"));
+        assertThat(buildingRegisterService.findByBuildingId("11140-만리동1가-99")).isEmpty();
     }
 
     private BuildingRegisterRow row(String key, String bun, String ji) {

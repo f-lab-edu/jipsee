@@ -9,6 +9,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import kr.jipsee.TestcontainersConfiguration;
+import kr.jipsee.buildingregister.dto.BuildingRegisterInfo;
 import kr.jipsee.deal.dto.BuildingInfo;
 import kr.jipsee.deal.dto.BuildingKey;
 import kr.jipsee.deal.dto.DealType;
@@ -52,6 +53,7 @@ class BuildingServiceTest {
         jdbcTemplate.update("delete from sale_deal");
         jdbcTemplate.update("delete from collect_status");
         jdbcTemplate.update("delete from deal_group");
+        jdbcTemplate.update("delete from building_register");
     }
 
     private void insertRent(
@@ -145,6 +147,27 @@ class BuildingServiceTest {
             // then
             assertThat(info.name()).isNull();
             assertThat(info.address()).isEqualTo("마포구 망원동 519");
+        }
+
+        @Test
+        @DisplayName("건물 id가 같은 표제부 동을 register에 담고 없으면 빈 목록임")
+        void 건물_id가_같은_표제부_동을_register에_담고_없으면_빈_목록임() {
+            // given
+            insertRent(1, MAPO, MANGWON, "519", "망원 OO빌라", SEP_15, "59.99", 0);
+            jdbcTemplate.update("insert into building_register (management_register_key, building_id, sigungu_code,"
+                    + " legal_dong_code, plat_gb_cd, bun, ji, dong_name, household_count)"
+                    + " values ('K1', '11440-망원동-519', '11440', '10100', '0', '0519', '0000', '101동', 12)");
+
+            // when
+            BuildingInfo linked = buildingService.find(KEY);
+            jdbcTemplate.update("delete from building_register");
+            BuildingInfo unlinked = buildingService.find(KEY);
+
+            // then
+            assertThat(linked.register())
+                    .extracting(BuildingRegisterInfo::dongName, BuildingRegisterInfo::householdCount)
+                    .containsExactly(tuple("101동", 12));
+            assertThat(unlinked.register()).isEmpty();
         }
 
         @Test

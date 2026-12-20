@@ -14,6 +14,7 @@ import java.math.BigDecimal;
 import java.time.YearMonth;
 import java.util.List;
 import kr.jipsee.api.SecuredWebMvcTest;
+import kr.jipsee.buildingregister.dto.BuildingRegisterInfo;
 import kr.jipsee.deal.dto.BuildingInfo;
 import kr.jipsee.deal.dto.BuildingKey;
 import kr.jipsee.deal.dto.ContractType;
@@ -53,7 +54,8 @@ class BuildingControllerTest {
     private static BuildingInfo info(BuildingKey key, String name) {
         GroupDeal deal = new GroupDeal(
                 7, YearMonth.of(2026, 9), DealType.JEONSE, null, new BigDecimal("59.99"), 30000, null, false);
-        return new BuildingInfo(key, name, "마포구 " + key.legalDongName() + " " + key.lotNumber(), List.of(deal));
+        return new BuildingInfo(
+                key, name, "마포구 " + key.legalDongName() + " " + key.lotNumber(), List.of(deal), List.of());
     }
 
     private static void assertBuildingNotFound(ResultActions result) throws Exception {
@@ -90,6 +92,43 @@ class BuildingControllerTest {
         }
 
         @Test
+        @DisplayName("연결된 표제부가 있으면 register에 dongs만 담고 없으면 null임")
+        void 연결된_표제부가_있으면_register에_dongs만_담고_없으면_null임() throws Exception {
+            // given
+            BuildingKey key = new BuildingKey("11440", "망원동", "519");
+            BuildingKey other = new BuildingKey("11440", "망원동", "520");
+            BuildingRegisterInfo dong = new BuildingRegisterInfo("101동", "20150101", 12, 5, 0, "철근콘크리트구조", 1, 8, "1");
+            given(buildingService.find(key))
+                    .willReturn(new BuildingInfo(key, "망원 OO빌라", "마포구 망원동 519", List.of(), List.of(dong)));
+            given(buildingService.find(other)).willReturn(info(other, null));
+
+            // when
+            ResultActions linked = mockMvc.perform(get("/buildings/{id}", "11440-망원동-519"));
+            ResultActions unlinked = mockMvc.perform(get("/buildings/{id}", "11440-망원동-520"));
+
+            // then
+            linked.andExpect(jsonPath("$.data.register.dongs[0].dongName").value("101동"))
+                    .andExpect(
+                            jsonPath("$.data.register.dongs[0].useApprovalDate").value("20150101"))
+                    .andExpect(
+                            jsonPath("$.data.register.dongs[0].householdCount").value(12))
+                    .andExpect(jsonPath("$.data.register.dongs[0].aboveGroundFloorCount")
+                            .value(5))
+                    .andExpect(jsonPath("$.data.register.dongs[0].undergroundFloorCount")
+                            .value(0))
+                    .andExpect(
+                            jsonPath("$.data.register.dongs[0].structureName").value("철근콘크리트구조"))
+                    .andExpect(jsonPath("$.data.register.dongs[0].passengerElevatorCount")
+                            .value(1))
+                    .andExpect(jsonPath("$.data.register.dongs[0].indoorSelfPropelledParkingCount")
+                            .value(8))
+                    .andExpect(jsonPath("$.data.register.dongs[0].seismicDesignApplied")
+                            .value("1"))
+                    .andExpect(jsonPath("$.data.register.baseMonth").doesNotExist());
+            unlinked.andExpect(jsonPath("$.data.register").value(nullValue()));
+        }
+
+        @Test
         @DisplayName("원본 id가 같은 전월세 거래와 매매 거래는 서로 다른 id를 가짐")
         void 원본_id가_같은_전월세_거래와_매매_거래는_서로_다른_id를_가짐() throws Exception {
             // given
@@ -99,7 +138,7 @@ class BuildingControllerTest {
             GroupDeal sale = new GroupDeal(
                     7, YearMonth.of(2026, 9), DealType.SALE, null, new BigDecimal("59.99"), 90000, null, false);
             given(buildingService.find(key))
-                    .willReturn(new BuildingInfo(key, "망원 OO빌라", "마포구 망원동 519", List.of(rent, sale)));
+                    .willReturn(new BuildingInfo(key, "망원 OO빌라", "마포구 망원동 519", List.of(rent, sale), List.of()));
 
             // when
             ResultActions result = mockMvc.perform(get("/buildings/{id}", "11440-망원동-519"));

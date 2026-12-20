@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.util.List;
+import kr.jipsee.buildingregister.service.BuildingRegisterService;
 import kr.jipsee.deal.dto.AreaRange;
 import kr.jipsee.deal.dto.BuildingInfo;
 import kr.jipsee.deal.dto.BuildingKey;
@@ -34,6 +35,7 @@ public class BuildingService {
 
     private final BuildingRepository buildingRepository;
     private final DealGroupSearchRepository dealGroupSearchRepository;
+    private final BuildingRegisterService buildingRegisterService;
     private final CollectStatusRepository collectStatusRepository;
     private final RegionService regionService;
 
@@ -50,7 +52,8 @@ public class BuildingService {
                         ? history.houseName()
                         : dealGroupSearchRepository.findDisplayName(found).orElse(null),
                 address(found.sigunguCode(), found.legalDongName(), found.lotNumber()),
-                history.deals());
+                history.deals(),
+                buildingRegisterService.findByBuildingId(found.id()));
     }
 
     /**
