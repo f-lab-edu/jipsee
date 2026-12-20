@@ -38,11 +38,7 @@ export default function DesktopBuildingBody({
 			<VStack {...style.container}>
 				<Grid {...style.grid}>
 					<GridItem data-area="building-main-column" {...style.mainCell}>
-						<DealHistorySection
-							layout="desktop"
-							detail={detail}
-							rentDealBaseMonth={rentDealBaseMonth}
-						/>
+						<DealHistorySection layout="desktop" detail={detail} />
 						<NearbyDealsSection
 							layout="desktop"
 							buildingId={detail.id}

@@ -1,11 +1,11 @@
-// S2 건물 상세 C11: 주변 전월세 거래 건수 줄, 목록, 확정일자 안내
+// S2 건물 상세 C11: 주변 전월세 거래 건수 줄, 목록, 행 링크, 구분 칩
 // 기대값 출처: 설계 2절(상태표, 글자 크기, 주요 간격 건수 줄과 안내 상자와 주변 거래 목록), 3절(문구), 7절(색), 9절(role), 12절 18번(건물명 기호는 실제 이름으로 바꿔 건물명 문구는 검사하지 않음)과 31번(월세 금액),
 //   캔버스 S2(Mobile|Desktop)(Default|Few|Zero)와 Dark* 보드의 NJ, NM, NF 데이터
 // 2026-11-21 id 4의 위치 정보 없음 상태를 지워 C11-03, 04를 삭제함. 번호는 비워 둠. id 4는 id 2와 같은 0건 상태라 상태 표에 넣음
-// 조건 확장 안내는 C12에서 보고, 질문하기(커밋 13)는 이후 커밋이라 여기서 보지 않음. 그래서 "조건에 맞는 거래 N건" 굵은 건수가 있는 줄만 건수 줄로 보고, 확정일자 안내는 문구로 찾음
+// 조건 확장 안내는 C12에서 보고, 질문하기(커밋 13)는 이후 커밋이라 여기서 보지 않음. 그래서 "조건에 맞는 거래 N건" 굵은 건수가 있는 줄만 건수 줄로 봄. 확정일자 안내와 면적 고정 문구는 없어야 함
 
 import {
-	c11CheckNotice,
+	c11CheckNoNotice,
 	c11CheckRows,
 	c11CheckStructure,
 	c11CheckSummary,
@@ -38,7 +38,7 @@ for (const [layoutIndex, [name, viewport, layout]] of LAYOUTS.entries()) {
 	test.describe(`${viewport.width}x${viewport.height} light`, () => {
 		test.use({ viewport, colorScheme: "light" });
 
-		test(`${caseId("C11", 1 + layoutIndex)} ${name} id 1, 2, 4, 5의 전세와 월세에서 건수, 기준 월, 행 순서와 내용, 확정일자 안내가 설계와 같음`, async ({
+		test(`${caseId("C11", 1 + layoutIndex)} ${name} id 1, 2, 4, 5의 전세와 월세에서 건수, 기준 월, 행 순서와 내용, 행 링크, 구분 칩 색이 설계와 같고 확정일자 안내가 없음`, async ({
 			t,
 		}) => {
 			for (const s of C11_STATES) {
@@ -48,7 +48,7 @@ for (const [layoutIndex, [name, viewport, layout]] of LAYOUTS.entries()) {
 				t.eq(`${l} 상태 코드`, status, 200);
 				await c11CheckSummary(t, layout, s.count, l);
 				await c11CheckRows(t, layout, s.rows, l);
-				await c11CheckNotice(t, layout, l);
+				await c11CheckNoNotice(t, layout, l);
 				for (const i of t.issues) t.fail(`${l}: ${i}`);
 			}
 		});
@@ -59,18 +59,18 @@ for (const [themeIndex, theme] of THEMES.entries()) {
 	test.describe(`${MOBILE.width}x${MOBILE.height} ${theme}`, () => {
 		test.use({ viewport: MOBILE, colorScheme: theme });
 
-		test(`${caseId("C11", 5 + 2 * themeIndex)} 모바일 ${theme} id 1은 건수 줄, 14개 목록 항목, 확정일자 안내의 크기, 색, 간격이 설계와 같음`, async ({
+		test(`${caseId("C11", 5 + 2 * themeIndex)} 모바일 ${theme} id 1은 건수 줄, 14개 목록 항목의 크기, 색, 간격이 설계와 같고 확정일자 안내가 없음`, async ({
 			t,
 		}) => {
 			await t.goto(buildingPath(1));
 			await c11CheckSummary(t, "mobile", 14, "모바일");
 			await c11CheckRows(t, "mobile", C11_J, "모바일");
-			await c11CheckNotice(t, "mobile", "모바일");
+			await c11CheckNoNotice(t, "mobile", "모바일");
 			const p = c11Parts(t.page, "mobile");
 			t.near(
-				"마지막 행 아래에서 안내까지 16",
-				(await rectOf(p.confirmed)).y - (await rectOf(p.rows.last())).b,
-				16,
+				"마지막 행 아래에서 섹션 아래까지 padding 24",
+				(await rectOf(p.section)).b - (await rectOf(p.rows.last())).b,
+				24,
 				0.5,
 			);
 		});
@@ -78,18 +78,18 @@ for (const [themeIndex, theme] of THEMES.entries()) {
 	test.describe(`${DESKTOP.width}x${DESKTOP.height} ${theme}`, () => {
 		test.use({ viewport: DESKTOP, colorScheme: theme });
 
-		test(`${caseId("C11", 6 + 2 * themeIndex)} 데스크톱 ${theme} id 1은 건수 줄, table 머리와 14개 행, 확정일자 안내의 크기, 색, 열 위치, 간격이 설계와 같음`, async ({
+		test(`${caseId("C11", 6 + 2 * themeIndex)} 데스크톱 ${theme} id 1은 건수 줄, table 머리와 14개 행의 크기, 색, 열 너비, 간격이 설계와 같고 확정일자 안내가 없음`, async ({
 			t,
 		}) => {
 			await t.goto(buildingPath(1));
 			await c11CheckSummary(t, "desktop", 14, "데스크톱");
 			await c11CheckRows(t, "desktop", C11_J, "데스크톱");
-			await c11CheckNotice(t, "desktop", "데스크톱");
+			await c11CheckNoNotice(t, "desktop", "데스크톱");
 			const p = c11Parts(t.page, "desktop");
 			t.near(
-				"마지막 행 아래에서 안내까지 20",
-				(await rectOf(p.confirmed)).y - (await rectOf(p.rows.last())).b,
-				20,
+				"마지막 행 아래에서 섹션 아래까지(padding 28 + border 1)",
+				(await rectOf(p.section)).b - (await rectOf(p.rows.last())).b,
+				29,
 				0.5,
 			);
 		});
@@ -107,7 +107,7 @@ for (const [index, [name, viewport, layout]] of LAYOUTS.entries()) {
 			await t.goto(`${buildingPath(1)}?type=wolse`);
 			await c11CheckSummary(t, layout, 9, `${name} 월세`);
 			await c11CheckRows(t, layout, C11_W, `${name} 월세`);
-			await c11CheckNotice(t, layout, `${name} 월세`);
+			await c11CheckNoNotice(t, layout, `${name} 월세`);
 			const p = c11Parts(t.page, layout);
 			for (const [i, [, , , amount]] of C11_W.entries()) {
 				t.ok(
@@ -127,16 +127,16 @@ for (const [index, [name, viewport, layout]] of LAYOUTS.entries()) {
 test.describe(`${MOBILE.width}x${MOBILE.height} dark`, () => {
 	test.use({ viewport: MOBILE, colorScheme: "dark" });
 
-	test("C11-11 모바일 다크 월세에서도 건수 줄과 안내 색이 다크 토큰과 같음", async ({
+	test("C11-11 모바일 다크 월세에서도 건수 줄 색이 다크 토큰과 같고 확정일자 안내가 없음", async ({
 		t,
 	}) => {
 		await t.goto(`${buildingPath(1)}?type=wolse`);
 		await c11CheckSummary(t, "mobile", 9, "다크 월세");
-		await c11CheckNotice(t, "mobile", "다크 월세");
+		await c11CheckNoNotice(t, "mobile", "다크 월세");
 	});
 });
 
-// 0건(id 2): 건수 줄과 확정일자 안내만
+// 0건(id 2): 건수 줄과 조건 확장 안내만
 for (const [index, [name, viewport, layout, theme]] of (
 	[
 		["모바일", MOBILE, "mobile", "light"],
@@ -148,7 +148,7 @@ for (const [index, [name, viewport, layout, theme]] of (
 	test.describe(`${viewport.width}x${viewport.height} ${theme}`, () => {
 		test.use({ viewport, colorScheme: theme });
 
-		test(`${caseId("C11", 14 + index)} ${name} ${theme} id 2는 0건 건수 줄과 확정일자 안내만 있고 목록은 없음`, async ({
+		test(`${caseId("C11", 14 + index)} ${name} ${theme} id 2는 0건 건수 줄과 조건 확장 안내만 있고 목록과 확정일자 안내는 없음`, async ({
 			t,
 		}) => {
 			for (const q of ["", "?type=wolse"]) {
@@ -162,11 +162,11 @@ for (const [index, [name, viewport, layout, theme]] of (
 					[await p.headers.count(), await p.rows.count()],
 					[0, 0],
 				);
-				await c11CheckNotice(t, layout, l);
+				await c11CheckNoNotice(t, layout, l);
 				t.near(
-					`${l} 건수 줄 아래에서 확정일자 안내까지 간격(C12 조건 확장 안내 70이 사이에 있음) ${layout === "mobile" ? 16 : 20}x2 + 70`,
-					(await rectOf(p.confirmed)).y - (await rectOf(p.summary)).b,
-					(layout === "mobile" ? 16 : 20) * 2 + 70,
+					`${l} 건수 줄 아래에서 섹션 아래까지(조건 확장 안내 70 + 간격 ${layout === "mobile" ? 16 : 20} + 섹션 아래 ${layout === "mobile" ? 24 : 29})`,
+					(await rectOf(p.section)).b - (await rectOf(p.summary)).b,
+					layout === "mobile" ? 16 + 70 + 24 : 20 + 70 + 29,
 					1.5,
 				);
 			}
@@ -259,10 +259,10 @@ test.describe("320x700 light", () => {
 				const nameBox = await rectOf(row.locator("p, span").first());
 				t.near(`${l} ${i + 1}행 오른쪽 끝`, rowBox.r, right, 0.5);
 				t.ok(
-					`${l} ${i + 1}행 금액이 행 안에서 폭 55% 이하`,
-					amountBox.w <= (right - left) * 0.55 + 0.5,
+					`${l} ${i + 1}행 금액이 행 안에서 폭 45% 이하`,
+					amountBox.w <= (right - left) * 0.45 + 0.5,
 					amountBox.w,
-					`≤ ${(right - left) * 0.55}`,
+					`≤ ${(right - left) * 0.45}`,
 				);
 				t.ok(
 					`${l} ${i + 1}행 금액 오른쪽 끝이 행 오른쪽 끝`,
@@ -278,15 +278,7 @@ test.describe("320x700 light", () => {
 					"겹치지 않음",
 				);
 			}
-			t.eq(`${l} 확정일자 안내 개수`, await p.confirmed.count(), 1);
-			const n = await rectOf(p.confirmed);
-			t.ok(
-				`${l} 안내 상자가 섹션 안`,
-				n.x >= section.x + 15.5 && n.r <= section.r - 15.5,
-				n.x,
-				"섹션 안",
-			);
-			t.ok(`${l} 안내 높이가 50 이상`, n.h >= 49.5, n.h, "≥ 50");
+			t.eq(`${l} 확정일자 안내 개수`, await p.confirmed.count(), 0);
 		}
 	});
 });
@@ -302,7 +294,7 @@ test.describe("768x900 light", () => {
 		t.near("섹션 w(열 720)", (await rectOf(p.section)).w, 720, 1);
 		await c11CheckSummary(t, "mobile", 14, "태블릿");
 		await c11CheckRows(t, "mobile", C11_J, "태블릿");
-		await c11CheckNotice(t, "mobile", "태블릿");
+		await c11CheckNoNotice(t, "mobile", "태블릿");
 	});
 });
 test.describe("1279x900 light", () => {
@@ -319,7 +311,7 @@ test.describe("1279x900 light", () => {
 			const p = c11Parts(t.page, layout);
 			await c11CheckStructure(t, layout, 14, label);
 			t.eq(`${label} 건수 줄 개수`, await p.summary.count(), 1);
-			t.eq(`${label} 확정일자 안내 개수`, await p.confirmed.count(), 1);
+			t.eq(`${label} 확정일자 안내 개수`, await p.confirmed.count(), 0);
 			t.eq(
 				`${label} 건수 줄 기준 월 글자 크기`,
 				(await readStyle(p.base, ["font-size"]))["font-size"],

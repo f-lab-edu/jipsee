@@ -28,9 +28,6 @@ const SCREENS = [
 	{ label: "데스크톱", viewport: DESKTOP },
 ];
 
-// 커밋 1: 1단계는 로그인 진입점이 없음 (A1)
-// 헤더에는 모든 화면에서 로그인 링크가 없음. 하단 내비게이션 셋째 탭은 헤더 밖이라 헤더 안에서만 확인함
-// href는 1단계에서 헤더가 쓰지 않고, 로그인 이후 TC가 검색 결과 케이스의 값을 가져다 씀
 const HEADER_LOGIN_CASES = [
 	{ what: "홈", path: "/", href: "/login?next=%2F" },
 	{
@@ -58,16 +55,18 @@ for (const { label, viewport } of SCREENS) {
 			"로그아웃 TC는 TC_SESSION이 없을 때만 돌림",
 		);
 
-		for (const [index, { what, path }] of HEADER_LOGIN_CASES.entries()) {
-			test(`${caseId("A1", index + 1)} ${label} ${what} 헤더에 로그인 링크가 없음`, async ({
+		for (const [index, { what, path, href }] of HEADER_LOGIN_CASES.entries()) {
+			test(`${caseId("A1", index + 1)} ${label} ${what} 헤더에 로그인 링크가 있고 현재 화면으로 돌아오는 주소를 담음`, async ({
 				page,
 			}) => {
 				await gotoAndSettle(page, path);
 				await expect(
 					page
-						.locator("header")
+						.getByTestId(
+							viewport === MOBILE ? "header-mobile" : "header-desktop",
+						)
 						.getByRole("link", { name: "로그인", exact: true }),
-				).toHaveCount(0);
+				).toHaveAttribute("href", href);
 			});
 		}
 	});
@@ -828,17 +827,16 @@ for (const { label, viewport } of SCREENS) {
 			});
 
 			if (theme === "light") {
-				test(`${caseId("A5", 5)} ${label} 내 정보 링크(모바일은 하단 내비게이션 탭, 데스크톱은 없음)${isMobile ? "에 aria-current=page가 있고 /me로 감" : "가 헤더에 없음"}`, async ({
+				test(`${caseId("A5", 5)} ${label} 내 정보 링크(모바일은 하단 내비게이션 탭, 데스크톱은 헤더)에 aria-current=page가 있고 /me로 감`, async ({
 					page,
 				}) => {
 					await gotoAndSettle(page, "/me");
 					if (!isMobile) {
-						// 1단계는 데스크톱 헤더에 계정 링크가 없음
-						await expect(
-							page
-								.getByTestId("header-desktop")
-								.getByRole("link", { name: ME_TEXT.title }),
-						).toHaveCount(0);
+						const account = page
+							.getByTestId("header-desktop")
+							.getByRole("link", { name: ME_TEXT.title });
+						await expect(account).toHaveAttribute("aria-current", "page");
+						await expect(account).toHaveAttribute("href", "/me");
 						return;
 					}
 					// 모바일 헤더에는 계정 링크가 없고 하단 내비게이션 내 정보 탭이 대신함(2026-11-12 결정 3)

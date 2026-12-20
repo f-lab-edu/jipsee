@@ -1,16 +1,3 @@
-export const C11_TOKENS = {
-	light: {
-		informativeWeak: "#eff6ff",
-		informativeContrast: "#0b4596",
-		neutralWeak: "#f3f4f5",
-	},
-	dark: {
-		informativeWeak: "#202742",
-		informativeContrast: "#b9d7fb",
-		neutralWeak: "#2b2e35",
-	},
-};
-
 export const C11_BASE = "2026.09 기준";
 export const C11_SUMMARY = "조건에 맞는 거래";
 export const C11_SUMMARY_SUFFIX = "을 찾았어요";

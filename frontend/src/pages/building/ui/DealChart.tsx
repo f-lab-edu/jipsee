@@ -1,77 +1,46 @@
-import { Box, Flex, Grid, Text, VStack } from "@seed-design/react";
-import { formatAmount } from "@/entities/building/lib/formatAmount";
+"use client";
+
+import { VStack } from "@seed-design/react";
 import type { BuildingDeal } from "@/entities/building/model/buildingDeal";
 import { dealChartStyles } from "@/pages/building/config/dealChartStyles";
-import { toChartAxis } from "@/pages/building/lib/toChartAxis";
 import { toChartDeals } from "@/pages/building/lib/toChartDeals";
-import { toChartLabel } from "@/pages/building/lib/toChartLabel";
-import { toChartPoints } from "@/pages/building/lib/toChartPoints";
+import DealChartCanvas from "@/pages/building/ui/DealChartCanvas";
 import DealChartLegend from "@/pages/building/ui/DealChartLegend";
-import DealChartMarker from "@/pages/building/ui/DealChartMarker";
+import type { YearMonth } from "@/shared/lib/dates/yearMonth";
 import type { ResponsiveVariant } from "@/shared/model/responsiveVariant";
 
 interface DealChartProps {
 	layout: ResponsiveVariant;
 	deals: BuildingDeal[];
-	endYear: number;
+	from: YearMonth;
+	to: YearMonth;
+	zoomResetKey: string;
 }
 
-/**
- * 건물 상세 > 거래 이력 점 그래프
- *
- * - 전세, 매매 거래를 금액과 계약 월 위치에 점으로 출력
- * - 점을 그릴 거래가 없으면 출력하지 않음
- * - 그래프 위에 범례 출력
- * - 왼쪽에 금액 세 개, 아래에 연도 눈금 출력
- *
- * @param endYear 가로축 끝 연도. 실거래 기준 월의 연도
- */
-export default function DealChart({ layout, deals, endYear }: DealChartProps) {
+export default function DealChart({
+	layout,
+	deals,
+	from,
+	to,
+	zoomResetKey,
+}: DealChartProps) {
 	const style = dealChartStyles[layout];
 	const chartDeals = toChartDeals(deals);
-	const axis = toChartAxis(chartDeals, endYear);
 
-	if (axis === null) {
+	if (chartDeals.length === 0) {
 		return null;
 	}
-
-	const points = toChartPoints(chartDeals, axis);
 
 	return (
 		<VStack data-area={`deal-chart-${layout}`} {...style.root}>
 			<DealChartLegend layout={layout} />
-			<Grid {...style.container}>
-				<Flex {...style.yLabels}>
-					{axis.yLabels.map((amount) => (
-						<Text key={amount} {...style.yLabel}>
-							{formatAmount(amount)}
-						</Text>
-					))}
-				</Flex>
-				<VStack>
-					<Box role="img" aria-label={toChartLabel(points)} {...style.graph}>
-						<svg aria-hidden="true" {...style.svg}>
-							<line {...style.topGridLine} />
-							<line {...style.middleGridLine} />
-							<line {...style.axisLine} />
-							{points.map((point) => (
-								<DealChartMarker
-									key={point.dealId}
-									point={point}
-									layout={layout}
-								/>
-							))}
-						</svg>
-					</Box>
-					<Box {...style.xLabels}>
-						{axis.xTicks.map((tick) => (
-							<Box key={tick.year} left={`${tick.xPercent}%`} {...style.xTick}>
-								<Text {...style.xLabel}>{tick.year}</Text>
-							</Box>
-						))}
-					</Box>
-				</VStack>
-			</Grid>
+			<DealChartCanvas
+				layout={layout}
+				chartDeals={chartDeals}
+				from={from}
+				to={to}
+				zoomResetKey={zoomResetKey}
+			/>
 		</VStack>
 	);
 }

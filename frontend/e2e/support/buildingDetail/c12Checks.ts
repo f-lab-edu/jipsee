@@ -15,7 +15,6 @@ export function nearbySection(page: Page) {
 		section,
 		notes,
 		notice: notes.filter({ hasNotText: "확정일자" }),
-		confirmed: notes.filter({ hasText: "확정일자" }),
 		summary: section.getByText(/^조건에 맞는 거래 .*건을 찾았어요/),
 		count: section.getByText(/^\d+건$/),
 		items: section.getByRole("listitem"),
@@ -170,7 +169,7 @@ export async function c12CheckNotice(
 	);
 }
 
-/** 위치: 건수 줄 아래 16/20, 그 아래에 목록(없으면 확정일자 안내) 16/20 */
+/** 위치: 건수 줄 아래 16/20, 그 아래에 목록(없으면 섹션 아래 padding) */
 export async function c12CheckPosition(
 	t: T,
 	layout: Layout,
@@ -181,7 +180,6 @@ export async function c12CheckPosition(
 	const parts = nearbySection(t.page);
 	const notice = await rectOf(parts.notice);
 	const summary = await rectOf(parts.summary);
-	const confirmed = await rectOf(parts.confirmed);
 	const hasList = (st.count ?? 0) > 0;
 	t.near(
 		`${label} 건수 줄 아래에서 안내까지 ${gap}`,
@@ -204,23 +202,19 @@ export async function c12CheckPosition(
 			0,
 		);
 		t.near(
-			`${label} 안내 아래에서 확정일자 안내까지 ${gap}`,
-			confirmed.y - notice.b,
-			gap,
+			`${label} 안내 아래에서 섹션 아래까지 ${layout === "mobile" ? 24 : 29}`,
+			(await rectOf(parts.section)).b - notice.b,
+			layout === "mobile" ? 24 : 29,
 			0.5,
 		);
 	}
 	t.ok(
-		`${label} 순서가 건수 줄, 안내, 확정일자 안내`,
-		summary.y < notice.y && notice.y < confirmed.y,
-		[summary.y, notice.y, confirmed.y],
+		`${label} 순서가 건수 줄, 안내`,
+		summary.y < notice.y,
+		[summary.y, notice.y],
 		"오름차순",
 	);
-	t.eq(
-		`${label} 섹션 안 note 개수(조건 확장 + 확정일자)`,
-		await parts.notes.count(),
-		2,
-	);
+	t.eq(`${label} 섹션 안 note 개수(조건 확장만)`, await parts.notes.count(), 1);
 }
 
 /** 섹션 높이: 캔버스 높이 */

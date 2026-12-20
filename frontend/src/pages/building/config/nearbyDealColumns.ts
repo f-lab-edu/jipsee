@@ -1,1 +1,1 @@
-export const nearbyDealColumns = "minmax(0, 1fr) 100px 110px 90px 260px";
+export const nearbyDealColumns = "minmax(0, 1fr) 80px 110px 90px 200px";

@@ -11,6 +11,7 @@ describe("getNearbyDeals", () => {
 		deals: [
 			{
 				id: 7,
+				buildingId: "11440-망원동-20-1",
 				type: "wolse",
 				buildingName: "한강빌라",
 				month: { year: 2026, month: 7 },

@@ -2,12 +2,12 @@ import type { Locator, Page } from "@playwright/test";
 import { readStyle } from "../policy/readStyle";
 import { MOBILE_COLUMN } from "../viewports";
 import type { C6Tokens } from "./c6Tokens";
-import { dealBadgeColors } from "./dealBadgeColors";
 import { DEAL_COLUMNS } from "./dealColumns";
 import type { DealExpectation } from "./dealExpectation";
 import { hexToRgb } from "./hexToRgb";
 import type { T } from "./makeT";
 import { type Rect, rectOf } from "./measure";
+import { seedBadgeStyle } from "./seedBadgeStyle";
 
 type Layout = "mobile" | "desktop";
 
@@ -183,7 +183,7 @@ async function textStyle(locator: Locator) {
 	};
 }
 
-/** 거래 행 하나의 글자, 배지 글자, 금액 스타일 (모바일과 데스크톱 공통). 배지 상자는 접근성 트리에 없어 배지 글자만 확인함 */
+/** 거래 행 하나의 글자, Seed Badge 글자, 금액 스타일 (모바일과 데스크톱 공통). 배지 글자 기대값은 Seed 토큰 CSS 변수를 브라우저에서 풀어 얻음 */
 async function checkRowStyle(
 	t: T,
 	row: Locator,
@@ -192,7 +192,10 @@ async function checkRowStyle(
 	label: string,
 	sizes: { amountFs: string; amountLh: string; metaFs: string; metaLh: string },
 ) {
-	const bc = dealBadgeColors(exp.kind, tk);
+	const badge = await seedBadgeStyle(
+		t.page,
+		exp.kind as "jeonse" | "wolse" | "sale",
+	);
 	const type = row.getByText(exp.type, { exact: true });
 	const date = row.getByText(exp.date, { exact: true });
 	const area = row.getByText(exp.area, { exact: true });
@@ -206,11 +209,11 @@ async function checkRowStyle(
 		t.eq(`${label} ${what} 글자가 하나`, await locator.count(), 1);
 	}
 	const typeStyle = await textStyle(type);
-	t.color(`${label} 구분 배지 글자 색`, typeStyle.color, bc?.fg);
+	t.color(`${label} 구분 배지 글자 색`, typeStyle.color, badge.color);
 	t.eq(
-		`${label} 구분 배지 글자 12/16 medium`,
+		`${label} 구분 배지 글자 Seed Badge medium weak 크기, 줄 높이, 굵기`,
 		[typeStyle.fs, typeStyle.lh, typeStyle.fw],
-		["12px", "16px", "500"],
+		[badge.fontSize, badge.lineHeight, badge.fontWeight],
 	);
 	const cancelledBadge = row.getByText("해제", { exact: true });
 	t.eq(
@@ -220,15 +223,20 @@ async function checkRowStyle(
 	);
 	if (exp.cancelled) {
 		const cancelled = await textStyle(cancelledBadge);
+		const cancelledExpected = await seedBadgeStyle(t.page, "cancelled");
 		t.color(
-			`${label} 해제 배지 글자 palette.red800`,
+			`${label} 해제 배지 글자 fg.critical`,
 			cancelled.color,
-			hexToRgb(tk.red800),
+			cancelledExpected.color,
 		);
 		t.eq(
-			`${label} 해제 배지 글자 12/16 bold`,
+			`${label} 해제 배지 글자 Seed Badge medium outline 크기, 줄 높이, 굵기`,
 			[cancelled.fs, cancelled.lh, cancelled.fw],
-			["12px", "16px", "700"],
+			[
+				cancelledExpected.fontSize,
+				cancelledExpected.lineHeight,
+				cancelledExpected.fontWeight,
+			],
 		);
 	}
 	const dateStyle = await textStyle(date);
@@ -288,9 +296,9 @@ export async function c6CheckMobileDeals(
 		t.near(`${label} x`, box.x, secX + 16, 1);
 		t.near(`${label} w`, box.w, rowW, 1);
 		t.near(
-			`${label} h (padding 14 + 배지 24 + 간격 6 + 날짜 18 + padding 14 + border 1)`,
+			`${label} h (padding 14 + 배지 20 + 간격 6 + 날짜 18 + padding 14 + border 1)`,
 			box.h,
-			77,
+			73,
 			0.5,
 		);
 		if (before) t.near(`${label} 위 행 바로 아래`, box.y, before.b, 0.5);
@@ -301,21 +309,21 @@ export async function c6CheckMobileDeals(
 		const type = await rectOf(row.getByText(e.type, { exact: true }));
 		t.near(`${label} 날짜 x`, date.x - box.x, 0, 0.5);
 		t.near(
-			`${label} 날짜 세로 가운데 (14 + 24 + 6 + 9)`,
+			`${label} 날짜 세로 가운데 (14 + 20 + 6 + 9)`,
 			date.y + date.h / 2 - box.y,
-			53,
+			49,
 			1,
 		);
 		t.near(`${label} 면적 x (날짜 오른쪽 + 8)`, area.x, date.r + 8, 1);
-		t.near(`${label} 면적 세로 가운데`, area.y + area.h / 2 - box.y, 53, 1);
+		t.near(`${label} 면적 세로 가운데`, area.y + area.h / 2 - box.y, 49, 1);
 		t.near(`${label} 금액 오른쪽 끝이 행 오른쪽 끝`, amount.r - box.x, rowW, 1);
 		t.near(
-			`${label} 금액 세로 가운데 (왼쪽 묶음 가운데 14 + 24)`,
+			`${label} 금액 세로 가운데 (왼쪽 묶음 가운데 14 + 22)`,
 			amount.y + amount.h / 2 - box.y,
-			38,
+			36,
 			1,
 		);
-		t.near(`${label} 구분 배지 글자 위쪽`, type.y - box.y, 14 + 4, 1);
+		t.near(`${label} 구분 배지 글자 위쪽`, type.y - box.y, 14 + 2, 1);
 		t.ok(
 			`${label} 금액이 행 폭의 55% 이하`,
 			amount.w <= rowW * 0.55 + 0.5,
@@ -405,9 +413,9 @@ export async function c6CheckDesktopDeals(
 		t.near(`${label} x`, box.x, rowX, 1);
 		t.near(`${label} w`, box.w, rowW, 1);
 		t.near(
-			`${label} h (padding 14 + 배지 24 + padding 14 + border 1)`,
+			`${label} h (padding 14 + 글자 줄 높이 22 + padding 14 + border 1)`,
 			box.h,
-			53,
+			51,
 			0.5,
 		);
 		t.near(`${label} 위 행 바로 아래`, box.y, before.b, 0.5);
@@ -425,11 +433,11 @@ export async function c6CheckDesktopDeals(
 		const area = await rectOf(row.getByText(e.area, { exact: true }));
 		const amount = await rectOf(row.getByText(e.amount, { exact: true }));
 		t.near(`${label} 날짜 x`, date.x - box.x, 0, 0.5);
-		t.near(`${label} 날짜 세로 가운데`, date.y + date.h / 2 - box.y, 26, 1);
+		t.near(`${label} 날짜 세로 가운데`, date.y + date.h / 2 - box.y, 25, 1);
 		t.near(`${label} 면적 x`, area.x - box.x, 392, 0.5);
-		t.near(`${label} 면적 세로 가운데`, area.y + area.h / 2 - box.y, 26, 1);
+		t.near(`${label} 면적 세로 가운데`, area.y + area.h / 2 - box.y, 25, 1);
 		t.near(`${label} 금액 오른쪽 끝이 행 오른쪽 끝`, amount.r - box.x, rowW, 1);
-		t.near(`${label} 금액 세로 가운데`, amount.y + amount.h / 2 - box.y, 26, 1);
+		t.near(`${label} 금액 세로 가운데`, amount.y + amount.h / 2 - box.y, 25, 1);
 		const date2 = await textStyle(row.getByText(e.date, { exact: true }));
 		t.color(`${label} 날짜 색 fg.neutral`, date2.color, hexToRgb(tk.fgNeutral));
 		await checkRowStyle(t, row, e, tk, label, {

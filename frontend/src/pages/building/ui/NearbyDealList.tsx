@@ -10,17 +10,14 @@ import type { ResponsiveVariant } from "@/shared/model/responsiveVariant";
 interface NearbyDealListProps {
 	layout: ResponsiveVariant;
 	deals: NearbyDeal[];
+	currentBuildingId: string;
 }
 
-/**
- * 건물 상세 > 주변 거래 목록
- *
- * - 거래가 없으면 출력하지 않음
- * - 모바일은 거래마다 목록 항목 출력
- * - 데스크톱은 머리 행과 거래마다 표 행 출력
- * - React 키는 유형과 id를 함께 사용
- */
-export default function NearbyDealList({ layout, deals }: NearbyDealListProps) {
+export default function NearbyDealList({
+	layout,
+	deals,
+	currentBuildingId,
+}: NearbyDealListProps) {
 	const style = nearbyDealListStyles;
 
 	if (deals.length === 0) {
@@ -32,7 +29,7 @@ export default function NearbyDealList({ layout, deals }: NearbyDealListProps) {
 			<Box as="ul" data-area="nearby-deal-list-mobile" {...style.list}>
 				{deals.map((deal) => (
 					<VStack as="li" key={`${deal.type}-${deal.id}`}>
-						<NearbyDealItem deal={deal} />
+						<NearbyDealItem deal={deal} currentBuildingId={currentBuildingId} />
 					</VStack>
 				))}
 			</Box>
@@ -67,6 +64,7 @@ export default function NearbyDealList({ layout, deals }: NearbyDealListProps) {
 					key={`${deal.type}-${deal.id}`}
 					deal={deal}
 					columns={nearbyDealColumns}
+					currentBuildingId={currentBuildingId}
 				/>
 			))}
 		</Grid>
