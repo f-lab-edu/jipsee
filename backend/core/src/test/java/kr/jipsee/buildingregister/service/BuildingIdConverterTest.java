@@ -43,6 +43,14 @@ class BuildingIdConverterTest {
     }
 
     @Test
+    @DisplayName("번이나 지가 숫자가 아니면 변환하지 않음")
+    void 번이나_지가_숫자가_아니면_변환하지_않음() {
+        assertThat(converter.toBuildingId("11140", "17300", "0", "00A2", "0003"))
+                .isNull();
+        assertThat(converter.toBuildingId("11140", "17300", "0", "0012", "")).isNull();
+    }
+
+    @Test
     @DisplayName("사전에 없는 법정동은 변환하지 않음")
     void 사전에_없는_법정동은_변환하지_않음() {
         assertThat(converter.toBuildingId("11140", "99999", "0", "0012", "0003"))

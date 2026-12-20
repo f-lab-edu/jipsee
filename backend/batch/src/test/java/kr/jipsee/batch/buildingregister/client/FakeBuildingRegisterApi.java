@@ -97,7 +97,8 @@ public class FakeBuildingRegisterApi {
         long key = Long.parseLong(call.sigunguCd() + call.bjdongCd()) * 10_000 + call.pageNo() * 100L + index;
 
         return "{\"sigunguCd\":\"" + call.sigunguCd() + "\",\"bjdongCd\":\"" + call.bjdongCd()
-                + "\",\"platGbCd\":\"0\",\"bun\":\"0012\",\"ji\":\"0003\",\"mgmBldrgstPk\":" + key
+                + "\",\"platGbCd\":\"0\",\"bun\":\"" + String.format("%04d", 12 + index)
+                + "\",\"ji\":\"0003\",\"mgmBldrgstPk\":" + key
                 + ",\"bldNm\":\"초원빌라\",\"dongNm\":\" \",\"etcPurps\":\"다세대주택\""
                 + ",\"strctCdNm\":\"철근콘크리트구조\",\"useAprDay\":\"20150101\",\"hhldCnt\":12"
                 + ",\"grndFlrCnt\":5,\"ugrndFlrCnt\":0,\"rideUseElvtCnt\":1,\"indrAutoUtcnt\":8"

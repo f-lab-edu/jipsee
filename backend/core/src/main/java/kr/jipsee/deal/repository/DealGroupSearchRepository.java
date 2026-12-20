@@ -11,6 +11,7 @@ import kr.jipsee.deal.dto.BuildingKey;
 import kr.jipsee.deal.dto.DealGroupRow;
 import kr.jipsee.deal.dto.RegionFilter;
 import kr.jipsee.deal.dto.SearchCondition;
+import kr.jipsee.region.LegalDong;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -86,6 +87,12 @@ public class DealGroupSearchRepository {
                 .stream()
                 .filter(Objects::nonNull)
                 .findFirst();
+    }
+
+    public List<LegalDong> findLegalDongs() {
+        return namedParameterJdbcTemplate.query(
+                "select distinct sigungu_code, legal_dong_name from deal_group order by sigungu_code, legal_dong_name",
+                (rs, rowNum) -> new LegalDong(rs.getString("sigungu_code"), rs.getString("legal_dong_name")));
     }
 
     public List<String> findLotNumbers(String sigunguCode, String legalDongName) {

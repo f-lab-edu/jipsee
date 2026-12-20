@@ -12,6 +12,7 @@ import kr.jipsee.deal.dto.DealGroupSearchPage;
 import kr.jipsee.deal.dto.DealGroupSummary;
 import kr.jipsee.deal.dto.SearchCondition;
 import kr.jipsee.deal.repository.DealGroupSearchRepository;
+import kr.jipsee.region.LegalDong;
 import kr.jipsee.region.RegionService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -30,6 +31,10 @@ public class BuildingSearchService {
     private final DealGroupSearchRepository dealGroupSearchRepository;
     private final CollectStatusService collectStatusService;
     private final RegionService regionService;
+
+    public List<LegalDong> findLegalDongs() {
+        return dealGroupSearchRepository.findLegalDongs();
+    }
 
     public Set<String> findBuildingIds(String sigunguCode, String legalDongName) {
         return dealGroupSearchRepository.findLotNumbers(sigunguCode, legalDongName).stream()
