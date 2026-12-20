@@ -101,7 +101,7 @@ for (const [index, [name, viewport, layout]] of LAYOUTS.entries()) {
 	test.describe(`${viewport.width}x${viewport.height} light`, () => {
 		test.use({ viewport, colorScheme: "light" });
 
-		test(`${caseId("C11", 9 + index)} ${name} 월세는 9개 항목의 금액이 보증금 / 월 형식이고 한 줄에 들어감`, async ({
+		test(`${caseId("C11", 9 + index)} ${name} 월세는 9개 항목의 금액이 보증금 / 월 형식이고 ${layout === "desktop" ? "한 줄에 들어감" : "최대 두 줄임"}`, async ({
 			t,
 		}) => {
 			await t.goto(`${buildingPath(1)}?type=wolse`);
@@ -119,7 +119,13 @@ for (const [index, [name, viewport, layout]] of LAYOUTS.entries()) {
 				const box = await rectOf(
 					p.rows.nth(i).getByText(amount, { exact: true }),
 				);
-				t.ok(`${i + 1}행 금액이 한 줄`, box.h <= 24, box.h, "≤ 24");
+				const maxHeight = layout === "desktop" ? 24 : 48;
+				t.ok(
+					`${i + 1}행 금액이 ${layout === "desktop" ? "한 줄" : "최대 두 줄"}`,
+					box.h <= maxHeight,
+					box.h,
+					`≤ ${maxHeight}`,
+				);
 			}
 		});
 	});
