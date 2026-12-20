@@ -192,7 +192,7 @@ for (const [index, [w, mobile]] of (
 				m.scrollW,
 				`문서 폭 ≤ ${m.vw}`,
 			);
-			t.eq("면적 줄 개수", await p.area.count(), 1);
+			t.eq("면적 고정 문구 개수", await p.area.count(), 0);
 		});
 	});
 }
@@ -239,13 +239,6 @@ test.describe("320x700 light", () => {
 					`≤ ${m.vw - 16}`,
 				);
 			}
-			const area = await rectOf(p.area);
-			t.ok(
-				`id ${id} 면적 문구 오른쪽 끝이 화면 안`,
-				area.r <= m.vw - 16 + 0.5,
-				area.r,
-				`≤ ${m.vw - 16}`,
-			);
 		}
 	});
 });

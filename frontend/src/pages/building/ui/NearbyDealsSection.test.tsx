@@ -21,6 +21,7 @@ vi.stubGlobal(
 
 const jeonse: NearbyDeal = {
 	id: 1,
+	buildingId: "11440-망원동-20-1",
 	type: "jeonse",
 	buildingName: "한강빌라",
 	month: { year: 2026, month: 7 },
@@ -66,9 +67,10 @@ function renderSection(
 
 const confirmedDateNotice =
 	"확정일자를 기준으로 수집한 거래예요. 최근 1~2개월 거래는 일부 빠져 있을 수 있어요";
+const areaFixedNotice = "이 건물 거래 면적 ±10㎡로 고정돼요";
 
 describe("NearbyDealsSection", () => {
-	it("거래가 있으면 건수와 실거래 기준 월, 거래 목록, 확정일자 안내를 출력함", () => {
+	it("거래가 있으면 건수와 실거래 기준 월, 거래 목록을 출력하고 확정일자 안내와 면적 고정 안내는 출력하지 않음", () => {
 		renderSection("mobile", found(threeDeals, 3));
 
 		expect(
@@ -79,7 +81,8 @@ describe("NearbyDealsSection", () => {
 		expect(screen.getByText("2026.09 기준")).toBeTruthy();
 		expect(screen.getAllByText("한강빌라")).toHaveLength(3);
 		expect(screen.getAllByText("2억 4,000만원")).toHaveLength(3);
-		expect(screen.getByText(confirmedDateNotice)).toBeTruthy();
+		expect(screen.queryByText(confirmedDateNotice)).toBeNull();
+		expect(screen.queryByText(areaFixedNotice)).toBeNull();
 		expect(screen.queryByText("기간을 넓혀 보세요")).toBeNull();
 	});
 
@@ -121,6 +124,25 @@ describe("NearbyDealsSection", () => {
 		expect(screen.queryByText("기간을 넓혀 보세요")).toBeNull();
 	});
 
+	it.each(["mobile", "desktop"] as const)(
+		"%s에서 현재 건물의 거래 행은 링크가 없고 다른 건물의 거래 행은 그 건물 상세로 가는 링크가 있음",
+		(layout) => {
+			const own = {
+				...jeonse,
+				id: 2,
+				buildingId: "11440-망원동-12-3",
+				buildingName: "망원빌라",
+			};
+			renderSection(layout, found([own, jeonse], 2));
+
+			expect(screen.queryByRole("link", { name: "망원빌라" })).toBeNull();
+			expect(screen.getByText("망원빌라")).toBeTruthy();
+			expect(
+				screen.getByRole("link", { name: "한강빌라" }).getAttribute("href"),
+			).toBe(`/buildings/${encodeURIComponent("11440-망원동-20-1")}`);
+		},
+	);
+
 	it("데스크톱은 거래를 표로 출력함", () => {
 		renderSection("desktop", found(threeDeals, 3));
 
@@ -130,13 +152,13 @@ describe("NearbyDealsSection", () => {
 		expect(within(table).getAllByText("2억 4,000만원")).toHaveLength(3);
 	});
 
-	it("거래가 0건이면 없다는 안내 제목과 확정일자 안내를 출력하고 거래는 출력하지 않음", () => {
+	it("거래가 0건이면 없다는 안내 제목을 출력하고 거래와 확정일자 안내는 출력하지 않음", () => {
 		renderSection("mobile", found([], 0));
 
 		expect(screen.getByText("0건")).toBeTruthy();
 		expect(screen.getByText("조건에 맞는 거래가 없어요")).toBeTruthy();
 		expect(screen.getByText("기간을 넓혀 보세요")).toBeTruthy();
-		expect(screen.getByText(confirmedDateNotice)).toBeTruthy();
+		expect(screen.queryByText(confirmedDateNotice)).toBeNull();
 		expect(screen.queryByText("한강빌라")).toBeNull();
 	});
 

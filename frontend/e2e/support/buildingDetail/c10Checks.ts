@@ -62,7 +62,7 @@ export async function c10CheckFilterContent(
 			"false",
 		);
 	}
-	t.eq(`${label} 면적 고정 줄`, await p.area.count(), 1);
+	t.eq(`${label} 면적 고정 문구 없음`, await p.area.count(), 0);
 }
 
 async function groupBoxes(p: ReturnType<typeof c10Parts>) {
@@ -248,25 +248,16 @@ export async function c10CheckTriggers(
 	}
 }
 
-/** 필터 배치: 그룹 두 개의 위치와 간격, 면적 고정 줄의 위치와 글자 */
+/** 필터 배치: 그룹 두 개의 위치와 간격 */
 export async function c10CheckFilterLayout(
 	t: T,
 	layout: Layout,
 	label: string,
 ) {
-	const tk = C6_TOKENS[t.theme];
 	const mobile = layout === "mobile";
 	const p = c10Parts(t.page);
 	const title = await rectOf(p.title);
 	const groups = await groupBoxes(p);
-	const area = p.area;
-	const areaBox = await rectOf(area);
-	const areaStyle = await readStyle(area, [
-		"font-size",
-		"line-height",
-		"font-weight",
-		"color",
-	]);
 	const first = groups[0];
 	const x0 = mobile ? MOBILE_COLUMN.x + 16 : 144 + 1 + 32 + 20;
 	t.near(`${label} 첫 그룹 라벨 x`, first?.label.x, x0, 1);
@@ -312,34 +303,6 @@ export async function c10CheckFilterLayout(
 			"같은 y",
 		);
 	}
-	const last = groups[groups.length - 1];
-	const lastBottom = (last?.trigger.y ?? 0) + (last?.trigger.h ?? 0);
-	t.near(
-		`${label} 면적 줄이 그룹 아래 ${mobile ? 10 : 12}`,
-		areaBox.y - lastBottom,
-		mobile ? 10 : 12,
-		2,
-	);
-	t.near(
-		`${label} 면적 라벨 x`,
-		(await rectOf(p.section.getByText("면적", { exact: true }))).x,
-		x0,
-		1,
-	);
-	t.eq(
-		`${label} 면적 문구 글자 14/20 regular`,
-		[
-			areaStyle["font-size"],
-			areaStyle["line-height"],
-			areaStyle["font-weight"],
-		],
-		["14px", "20px", "400"],
-	);
-	t.color(
-		`${label} 면적 문구 색 fg.neutral`,
-		areaStyle.color,
-		hexToRgb(tk.fgNeutral),
-	);
 }
 
 /** 선택지 목록: 선택 상자를 누르면 목록이 열리고, 선택지 문구와 순서가 같고, 지금 값만 선택된 상태이고, Escape로 닫힘. 2026-11-09 피드백 9번 */
