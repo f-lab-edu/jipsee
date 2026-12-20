@@ -9,3 +9,6 @@ jipsee:
   public-data:
     api:
       service-key: test-service-key
+  law:
+    api:
+      oc: test-oc
