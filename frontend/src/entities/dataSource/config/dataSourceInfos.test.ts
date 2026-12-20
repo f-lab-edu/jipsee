@@ -2,13 +2,14 @@ import { describe, expect, it } from "vitest";
 import { dataSourceInfos } from "@/entities/dataSource/config/dataSourceInfos";
 
 describe("dataSourceInfos", () => {
-	it("보이는 출처는 전월세, 매매, 법령 순서로 세 곳임", () => {
+	it("보이는 출처는 전월세, 매매, 법령, 건축물대장 표제부 순서로 네 곳임", () => {
 		const visible = dataSourceInfos.filter((info) => !info.hidden);
 
 		expect(visible.map((info) => info.name)).toEqual([
 			"연립다세대 전월세 실거래",
 			"연립다세대 매매 실거래",
 			"법령",
+			"건축물대장 표제부",
 		]);
 	});
 
@@ -36,6 +37,11 @@ describe("dataSourceInfos", () => {
 				provider: "법제처",
 				updateCycle: "개정 시",
 				originalUrl: "https://www.law.go.kr",
+			},
+			{
+				provider: "국토교통부 건축HUB",
+				updateCycle: "매월",
+				originalUrl: "https://www.data.go.kr/data/15134735/openapi.do",
 			},
 		]);
 	});

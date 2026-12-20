@@ -29,4 +29,12 @@ export const dataSourceInfos: readonly DataSourceInfo[] = [
 		hidden: false,
 		note: "부칙과 별표는 수집하지 않아 답변에 반영되지 않아요.",
 	},
+	{
+		source: "BUILDING_REGISTER",
+		name: "건축물대장 표제부",
+		provider: "국토교통부 건축HUB",
+		updateCycle: "매월",
+		originalUrl: "https://www.data.go.kr/data/15134735/openapi.do",
+		hidden: false,
+	},
 ];

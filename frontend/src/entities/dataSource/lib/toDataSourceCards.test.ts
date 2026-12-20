@@ -35,6 +35,7 @@ describe("toDataSourceCards", () => {
 			"RENT_DEAL",
 			"SALE_DEAL",
 			"LAW",
+			"BUILDING_REGISTER",
 		]);
 	});
 });

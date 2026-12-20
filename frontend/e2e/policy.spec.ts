@@ -78,6 +78,12 @@ const CARDS = [
 		update: "개정 시 갱신, 2026.09 기준",
 		href: "https://www.law.go.kr",
 	},
+	{
+		name: "건축물대장 표제부",
+		provider: "국토교통부 건축HUB",
+		update: "매월 갱신, 2026.09 기준",
+		href: "https://www.data.go.kr/data/15134735/openapi.do",
+	},
 ];
 const LAW_NOTE = "부칙과 별표는 수집하지 않아 답변에 반영되지 않아요.";
 const PRICE_LINK_LABEL = "부동산공시가격 알리미";
@@ -361,11 +367,11 @@ for (const { label, viewport, layout } of SCREENS) {
 				}
 
 				// P4 데이터 출처 화면
-				test(`${caseId("P4", 1)} ${label} 카드가 전월세, 매매, 법령 순서로 세 장이고 다른 출처 카드는 없음`, async ({
+				test(`${caseId("P4", 1)} ${label} 카드가 전월세, 매매, 법령, 건축물대장 표제부 순서로 네 장이고 다른 출처 카드는 없음`, async ({
 					page,
 				}) => {
 					await gotoAndSettle(page, DATA_SOURCES.path);
-					await expect(cards(page)).toHaveCount(3);
+					await expect(cards(page)).toHaveCount(4);
 					await expect(
 						cards(page).getByRole("heading", { level: 2 }),
 					).toHaveText(CARDS.map((card) => card.name));
