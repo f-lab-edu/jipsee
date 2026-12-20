@@ -81,7 +81,8 @@ function Harness({ result: serverResult }: HarnessProps) {
 		initialCondition,
 		initialResult: serverResult,
 	});
-	const { condition, resultCondition, result, change, retry } = inPlace;
+	const { condition, resultCondition, restoring, result, change, retry } =
+		inPlace;
 
 	return (
 		<NearbyDealsInPlaceContext.Provider value={{ change, retry }}>
@@ -90,6 +91,7 @@ function Harness({ result: serverResult }: HarnessProps) {
 				buildingId={buildingId}
 				condition={condition}
 				resultCondition={resultCondition}
+				restoring={restoring}
 				result={result}
 				rentDealBaseMonth={null}
 			/>
@@ -238,6 +240,33 @@ describe("주변 거래 제자리 조회", () => {
 		expect(periodText()).toContain("24개월");
 		expect(typeText()).toContain("월세");
 		expect(screen.getByText("30건")).toBeTruthy();
+	});
+
+	it("마운트할 때 주소의 조건이 달라 다시 조회하는 동안 이전 조건의 거래 대신 스켈레톤만 보여 주고 응답이 오면 거래로 바뀜", async () => {
+		renderNearby("period=24&type=wolse");
+
+		expect(screen.getByTestId("result-skeleton")).toBeTruthy();
+		expect(screen.queryByText("한강빌라")).toBeNull();
+		expect(screen.queryByText("3건")).toBeNull();
+		expect(periodText()).toContain("24개월");
+
+		await act(async () => pending.at(-1)?.resolve(otherResult));
+
+		expect(screen.queryByTestId("result-skeleton")).toBeNull();
+		expect(screen.getByText("달빛빌라")).toBeTruthy();
+	});
+
+	it("주소와 서버가 준 조건이 같으면 스켈레톤을 보여 주지 않고, 조건을 바꾸는 조회 중에는 이전 결과를 유지함", async () => {
+		renderNearby();
+
+		expect(screen.queryByTestId("result-skeleton")).toBeNull();
+
+		choose("기간", "24개월");
+
+		expect(screen.queryByTestId("result-skeleton")).toBeNull();
+		expect(screen.getByText("한강빌라")).toBeTruthy();
+
+		await act(async () => pending.at(-1)?.resolve(otherResult));
 	});
 
 	it("서버가 처음 준 결과가 오류이면 다시 시도는 페이지를 새로 요청하고 서버가 새 결과를 주면 화면이 바뀜", () => {

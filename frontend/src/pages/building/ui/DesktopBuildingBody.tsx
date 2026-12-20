@@ -14,6 +14,7 @@ interface DesktopBuildingBodyProps {
 	detail: BuildingDetail;
 	condition: NearbyDealsCondition;
 	resultCondition: NearbyDealsCondition;
+	restoring: boolean;
 	nearby: NearbyDealsLookupResult;
 	rentDealBaseMonth: Nullable<YearMonth>;
 }
@@ -30,6 +31,7 @@ export default function DesktopBuildingBody({
 	detail,
 	condition,
 	resultCondition,
+	restoring,
 	nearby,
 	rentDealBaseMonth,
 }: DesktopBuildingBodyProps) {
@@ -46,6 +48,7 @@ export default function DesktopBuildingBody({
 							buildingId={detail.id}
 							condition={condition}
 							resultCondition={resultCondition}
+							restoring={restoring}
 							result={nearby}
 							rentDealBaseMonth={rentDealBaseMonth}
 						/>

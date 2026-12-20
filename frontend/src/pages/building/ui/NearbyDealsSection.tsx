@@ -6,22 +6,19 @@ import type { NearbyDealsLookupResult } from "@/entities/building/model/nearbyDe
 import NearbyDealsFilter from "@/features/filterNearbyDeals/ui/NearbyDealsFilter";
 import { nearbyDealsCopy } from "@/pages/building/config/nearbyDealsCopy";
 import { nearbyDealsSectionStyles } from "@/pages/building/config/nearbyDealsSectionStyles";
-import { nearbyDealsStatusKind } from "@/pages/building/config/nearbyDealsStatusKind";
-import { toNearbyNoticeTitle } from "@/pages/building/lib/toNearbyNoticeTitle";
 import { useNearbyDealsInPlaceActions } from "@/pages/building/model/useNearbyDealsInPlaceActions";
-import NearbyDealListMore from "@/pages/building/ui/NearbyDealListMore";
-import NearbyDealsNotice from "@/pages/building/ui/NearbyDealsNotice";
-import NearbyDealsSummary from "@/pages/building/ui/NearbyDealsSummary";
+import NearbyDealsResult from "@/pages/building/ui/NearbyDealsResult";
 import type { YearMonth } from "@/shared/lib/dates/yearMonth";
 import type { Nullable } from "@/shared/lib/utilityTypes/nullable";
 import type { ResponsiveVariant } from "@/shared/model/responsiveVariant";
-import PartialStatus from "@/shared/ui/PartialStatus";
+import ResultSkeleton from "@/shared/ui/ResultSkeleton";
 
 interface NearbyDealsSectionProps {
 	layout: ResponsiveVariant;
 	buildingId: string;
 	condition: NearbyDealsCondition;
 	resultCondition: NearbyDealsCondition;
+	restoring: boolean;
 	result: NearbyDealsLookupResult;
 	rentDealBaseMonth: Nullable<YearMonth>;
 }
@@ -31,15 +28,13 @@ export default function NearbyDealsSection({
 	buildingId,
 	condition,
 	resultCondition,
+	restoring,
 	result,
 	rentDealBaseMonth,
 }: NearbyDealsSectionProps) {
 	const actions = useNearbyDealsInPlaceActions();
 	const style = nearbyDealsSectionStyles[layout];
 	const titleId = `nearby-deals-title-${layout}`;
-
-	const noticeTitle =
-		result.kind === "found" ? toNearbyNoticeTitle(result.totalCount) : null;
 
 	return (
 		<VStack
@@ -56,31 +51,15 @@ export default function NearbyDealsSection({
 				condition={condition}
 				onChange={actions.change}
 			/>
-			{result.kind === "failed" || result.kind === "tooManyRequests" ? (
-				<PartialStatus
+			{restoring && <ResultSkeleton />}
+			{!restoring && (
+				<NearbyDealsResult
 					layout={layout}
-					kind={nearbyDealsStatusKind[result.kind]}
-					onRetry={actions.retry}
+					buildingId={buildingId}
+					resultCondition={resultCondition}
+					result={result}
+					rentDealBaseMonth={rentDealBaseMonth}
 				/>
-			) : (
-				<>
-					<NearbyDealsSummary
-						layout={layout}
-						count={result.totalCount}
-						baseMonth={rentDealBaseMonth}
-					/>
-					{noticeTitle && (
-						<NearbyDealsNotice layout={layout} title={noticeTitle} />
-					)}
-					<NearbyDealListMore
-						key={`${buildingId}-${resultCondition.period}-${resultCondition.type}`}
-						layout={layout}
-						buildingId={buildingId}
-						condition={resultCondition}
-						deals={result.deals}
-						hasNext={result.hasNext}
-					/>
-				</>
 			)}
 		</VStack>
 	);

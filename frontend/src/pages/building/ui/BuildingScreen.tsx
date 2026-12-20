@@ -49,7 +49,8 @@ export default function BuildingScreen({
 		initialCondition,
 		initialResult: initialNearby,
 	});
-	const { condition, result, resultCondition, change, retry } = inPlace;
+	const { condition, result, resultCondition, restoring, change, retry } =
+		inPlace;
 	const style = buildingScreenStyles;
 
 	return (
@@ -73,6 +74,7 @@ export default function BuildingScreen({
 								detail={detail}
 								condition={condition}
 								resultCondition={resultCondition}
+								restoring={restoring}
 								nearby={result}
 								rentDealBaseMonth={rentDealBaseMonth}
 							/>
@@ -82,6 +84,7 @@ export default function BuildingScreen({
 								detail={detail}
 								condition={condition}
 								resultCondition={resultCondition}
+								restoring={restoring}
 								nearby={result}
 								rentDealBaseMonth={rentDealBaseMonth}
 							/>
