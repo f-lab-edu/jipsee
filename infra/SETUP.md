@@ -177,20 +177,21 @@ Cache Everything 사용 금지
 
 api와 프론트엔드 오류 수집 설정. 값은 이 문서와 저장소에 기재하지 않음
 
-1. 프로젝트 생성: 조직 생성 시 데이터 지역 US 선택, api용과 프론트엔드용 프로젝트 각각 생성
-2. 슬러그 입력: 조직 슬러그와 프론트엔드 프로젝트 슬러그를 GitHub Actions 변수 `SENTRY_ORG`, `SENTRY_PROJECT`로 등록 (Settings > Secrets and variables > Actions > Variables)
+1. 프로젝트 생성: 조직 생성 시 데이터 지역 US 선택, api용 프로젝트와 프론트엔드용 프로젝트 2개 생성
+2. 슬러그 입력: 조직 슬러그와 프론트엔드 프로젝트 슬러그를 GitHub Actions 변수 `SENTRY_ORG`, `SENTRY_PROJECT`로 등록 (Settings > Secrets and variables > Actions > Variables). `SENTRY_PROJECT`는 프론트엔드 프로젝트 슬러그이고 api 프로젝트는 슬러그 대신 자체 DSN으로 연결
 3. DSN 확인: 프로젝트 설정의 Client Keys에서 api와 프론트엔드 DSN 확인
-4. 등록 위치
+4. `SENTRY_AUTH_TOKEN` 발급: Sentry Settings > Auth Tokens에서 조직 토큰 생성, 소스맵 업로드에 필요한 권한은 Sentry 소스맵 문서의 요구 사항 기준, 생성 직후에만 값이 표시되므로 바로 5번 등록 위치에 입력
+5. 등록 위치
    - 프론트엔드 브라우저 DSN과 소스맵 업로드 토큰: GitHub Actions 시크릿 `SENTRY_DSN`, `SENTRY_AUTH_TOKEN` (1번 절 3항)
    - api DSN: 서버 `.env`의 `SENTRY_DSN`
    - 프론트엔드 서버 DSN: 서버 `frontend/.env`의 `SENTRY_DSN`
-5. `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT` 중 하나라도 없으면 소스맵 업로드만 생략. `SENTRY_DSN`이 없으면 Sentry 초기화 없음
+6. `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT` 중 하나라도 없으면 소스맵 업로드만 생략. `SENTRY_DSN`이 없으면 Sentry 초기화 없음
 
 ## 14. 운영 적용과 확인
 
 단계마다 한 줄에 기재. 앞선 단계가 끝나기 전에 다음 단계 진행 금지
 
-1. 티켓 5 앞 네 PR 병합: 백엔드, 프론트엔드 A, 프론트엔드 B, 인프라 순서 (`main` 병합이 곧 배포)
+1. 티켓 5 앞 네 PR 병합: 백엔드, 프론트엔드 A, 프론트엔드 B, 인프라 순서 (백엔드와 프론트엔드 PR 병합 시 각 배포 실행, 인프라 PR 병합은 배포 없음)
 2. 티켓 4 백엔드 PR 병합 전: Cloudflare 12번 절 1항과 2항의 Turnstile 위젯 등록과 운영 환경 변수(`OPENROUTER_API_KEY`, `TURNSTILE_SECRET_KEY`, `TURNSTILE_SITE_KEY`, `SENTRY_DSN`) 등록
 3. 환경 변수 키 이름 확인 (값은 열람하지 않음): 서버 `/opt/jipsee`에서 실행
 
@@ -207,7 +208,7 @@ grep -oE '^[A-Z_]+' frontend/.env | sort
 
 배포 방법
 
-- `main` 병합 시 `deploy-backend`, `deploy-frontend` 자동 실행. Actions에서 `main`으로 수동 실행 가능
+- `main`의 `backend/**` 변경 시 `deploy-backend`, `frontend/**` 변경 시 `deploy-frontend` 자동 실행. 인프라 파일만 바꾼 PR 병합은 배포 없음. Actions에서 `main`으로 수동 실행 가능
 
 배포 후 확인
 
