@@ -1,7 +1,10 @@
 package kr.jipsee.chat.service;
 
+import java.util.List;
 import kr.jipsee.chat.dto.ChatAnswer;
+import kr.jipsee.chat.dto.ChatDetail;
 import kr.jipsee.chat.dto.ChatMessageView;
+import kr.jipsee.chat.dto.ChatSummary;
 import kr.jipsee.chat.dto.SavedChat;
 import kr.jipsee.chat.entity.Chat;
 import kr.jipsee.chat.entity.ChatMessage;
@@ -10,6 +13,7 @@ import kr.jipsee.chat.repository.ChatRepository;
 import kr.jipsee.global.exception.BusinessException;
 import kr.jipsee.global.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class ChatService {
 
     private static final int TITLE_MAX_LENGTH = 40;
+    private static final int LIST_SIZE = 50;
 
     private final ChatRepository chatRepository;
     private final ChatMessageRepository chatMessageRepository;
@@ -28,14 +33,40 @@ public class ChatService {
         boolean created = chatId == null;
         Chat chat = created
                 ? chatRepository.save(Chat.create(userId, buildingId, toTitle(question)))
-                : chatRepository
-                        .findByIdAndUserId(chatId, userId)
-                        .orElseThrow(() -> new BusinessException(ErrorCode.CHAT_NOT_FOUND));
+                : findOwned(userId, chatId);
 
         chatMessageRepository.save(ChatMessage.question(chat.getId(), question));
         ChatMessage message = chatMessageRepository.save(ChatMessage.answer(chat.getId(), answer));
 
         return new SavedChat(chat.getId(), chat.getTitle(), created, ChatMessageView.from(message));
+    }
+
+    public List<ChatSummary> findRecent(long userId) {
+        return chatRepository.findRecentSummaries(userId, PageRequest.of(0, LIST_SIZE));
+    }
+
+    public ChatDetail find(long userId, long chatId) {
+        Chat chat = findOwned(userId, chatId);
+        List<ChatMessageView> messages = chatMessageRepository.findByChatIdOrderByIdAsc(chatId).stream()
+                .map(ChatMessageView::from)
+                .toList();
+        return new ChatDetail(
+                chat.getId(),
+                chat.getTitle(),
+                chat.getBuildingId(),
+                messages.get(messages.size() - 1).createdAt(),
+                messages);
+    }
+
+    @Transactional
+    public void delete(long userId, long chatId) {
+        chatRepository.delete(findOwned(userId, chatId));
+    }
+
+    private Chat findOwned(long userId, long chatId) {
+        return chatRepository
+                .findByIdAndUserId(chatId, userId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.CHAT_NOT_FOUND));
     }
 
     private String toTitle(String question) {

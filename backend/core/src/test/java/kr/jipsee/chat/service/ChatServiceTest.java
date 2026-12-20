@@ -9,7 +9,10 @@ import java.util.List;
 import kr.jipsee.TestcontainersConfiguration;
 import kr.jipsee.chat.dto.ChatAnswer;
 import kr.jipsee.chat.dto.ChatBuildingLink;
+import kr.jipsee.chat.dto.ChatDetail;
+import kr.jipsee.chat.dto.ChatMessageView;
 import kr.jipsee.chat.dto.ChatSource;
+import kr.jipsee.chat.dto.ChatSummary;
 import kr.jipsee.chat.dto.SavedChat;
 import kr.jipsee.chat.entity.Chat;
 import kr.jipsee.chat.entity.ChatMessage;
@@ -142,6 +145,61 @@ class ChatServiceTest {
         assertThat(thrown).isInstanceOf(DataAccessException.class);
         assertThat(chatRepository.count()).isZero();
         assertThat(chatMessageRepository.count()).isZero();
+    }
+
+    @Test
+    @DisplayName("대화 목록은 마지막 메시지 최근 순 50개이고 대화 51개이면 가장 오래된 1개를 제외하며 남의 대화는 포함하지 않음")
+    void 대화_목록은_마지막_메시지_최근_순_50개() {
+        long otherUserId = userService.loginOrSignUp(Provider.GOOGLE, "g-2").userId();
+        chatService.save(otherUserId, null, null, "남의 질문", answer("답", "m"));
+        for (int i = 1; i <= 51; i++) {
+            chatService.save(userId, null, null, "질문 " + i, answer("답", "m"));
+        }
+
+        List<ChatSummary> chats = chatService.findRecent(userId);
+
+        assertThat(chats).hasSize(50);
+        assertThat(chats.get(0).title()).isEqualTo("질문 51");
+        assertThat(chats.get(49).title()).isEqualTo("질문 2");
+    }
+
+    @Test
+    @DisplayName("이어서 질문한 대화는 마지막 메시지가 최근인 순서로 앞에 오고 조회는 메시지 전체를 id 순으로 반환함")
+    void 이어서_질문한_대화는_앞에_오고_조회는_메시지_전체를_id_순으로_반환함() {
+        SavedChat first = chatService.save(userId, null, "KR-1", "첫 질문", answer("첫 답", "m"));
+        chatService.save(userId, null, null, "다른 질문", answer("다른 답", "m"));
+        chatService.save(userId, first.chatId(), null, "둘째 질문", answer("둘째 답", "m"));
+
+        List<ChatSummary> chats = chatService.findRecent(userId);
+        ChatDetail detail = chatService.find(userId, first.chatId());
+
+        assertThat(chats).extracting(ChatSummary::title).containsExactly("첫 질문", "다른 질문");
+        assertThat(detail.buildingId()).isEqualTo("KR-1");
+        assertThat(detail.messages())
+                .extracting(ChatMessageView::content)
+                .containsExactly("첫 질문", "첫 답", "둘째 질문", "둘째 답");
+    }
+
+    @Test
+    @DisplayName("삭제는 대화와 메시지를 지우고 남의 대화와 없는 대화의 조회와 삭제는 CHAT_NOT_FOUND")
+    void 삭제는_대화와_메시지를_지우고_남의_대화와_없는_대화의_조회와_삭제는_CHAT_NOT_FOUND() {
+        long otherUserId = userService.loginOrSignUp(Provider.GOOGLE, "g-2").userId();
+        SavedChat others = chatService.save(otherUserId, null, null, "남의 질문", answer("답", "m"));
+        SavedChat mine = chatService.save(userId, null, null, "내 질문", answer("답", "m"));
+
+        Throwable foreignFind = catchThrowable(() -> chatService.find(userId, others.chatId()));
+        Throwable foreignDelete = catchThrowable(() -> chatService.delete(userId, others.chatId()));
+        Throwable missing = catchThrowable(() -> chatService.delete(userId, Long.MAX_VALUE));
+        chatService.delete(userId, mine.chatId());
+
+        for (Throwable thrown : List.of(foreignFind, foreignDelete, missing)) {
+            assertThat(thrown)
+                    .isInstanceOfSatisfying(
+                            BusinessException.class,
+                            e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.CHAT_NOT_FOUND));
+        }
+        assertThat(chatRepository.findAll()).extracting(Chat::getUserId).containsExactly(otherUserId);
+        assertThat(chatMessageRepository.count()).isEqualTo(2);
     }
 
     private ChatAnswer answer(String content, String model) {
