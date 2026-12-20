@@ -11,6 +11,8 @@ import { buildingPath } from "./support/buildingId";
 import { caseId } from "./support/caseId";
 import { gotoAndSettle } from "./support/gotoAndSettle";
 import {
+	CHAT_TAB_OFF,
+	CHAT_TAB_SKIP_REASON,
 	isHiddenPolicyPath,
 	PHASE1_BOTTOM_NAV_SKIP_REASON,
 	PHASE1_POLICY_SKIP_REASON,
@@ -78,6 +80,7 @@ for (const { label, viewport, columnWidth, columnX } of SMALL_SCREENS) {
 					page,
 				}) => {
 					test.skip(PHASE2_OFF, PHASE1_BOTTOM_NAV_SKIP_REASON);
+					test.skip(CHAT_TAB_OFF, CHAT_TAB_SKIP_REASON);
 					await gotoAndSettle(page, "/");
 					const nav = page.locator(NAV);
 					await expect.soft(nav).toBeVisible();
@@ -95,6 +98,7 @@ for (const { label, viewport, columnWidth, columnX } of SMALL_SCREENS) {
 					page,
 				}) => {
 					test.skip(PHASE2_OFF, PHASE1_BOTTOM_NAV_SKIP_REASON);
+					test.skip(CHAT_TAB_OFF, CHAT_TAB_SKIP_REASON);
 					await gotoAndSettle(page, "/");
 					const boxes = await Promise.all(
 						["bottom-nav-home", "bottom-nav-chat", "bottom-nav-me"].map(
@@ -117,6 +121,7 @@ for (const { label, viewport, columnWidth, columnX } of SMALL_SCREENS) {
 						page,
 					}) => {
 						test.skip(PHASE2_OFF, PHASE1_BOTTOM_NAV_SKIP_REASON);
+						test.skip(CHAT_TAB_OFF, CHAT_TAB_SKIP_REASON);
 						test.skip(
 							LOGGED_IN && path === "/login",
 							"로그인한 상태에서는 /login이 홈으로 이동함",
@@ -329,6 +334,10 @@ for (const { label, viewport, columnWidth, columnX } of SMALL_SCREENS) {
 					page,
 				}) => {
 					test.skip(PHASE2_OFF, PHASE1_BOTTOM_NAV_SKIP_REASON);
+					test.skip(
+						CHAT_TAB_OFF && area === "bottom-nav-chat",
+						CHAT_TAB_SKIP_REASON,
+					);
 					await gotoAndSettle(page, "/");
 					await expect
 						.soft(page.locator(`[data-area="${area}"]`))
