@@ -6,7 +6,7 @@
 
 1. `production` 환경 생성, Deployment branches를 `main`으로 제한
 2. 시크릿 5개 등록: `VM_HOST`, `VM_USER`, `VM_SSH_KEY`, `VM_SSH_KEY_FRONTEND`, `VM_SSH_HOST_KEY` (`VM_SSH_HOST_KEY`는 `ssh-keyscan -t ed25519 <서버 주소>` 출력)
-3. Sentry 등록(선택): 시크릿 `SENTRY_DSN`(브라우저 오류 전송), `SENTRY_AUTH_TOKEN`(소스맵 업로드), 변수 `SENTRY_ORG`, `SENTRY_PROJECT`(Settings > Secrets and variables > Actions). `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT` 중 하나라도 없으면 소스맵 업로드만 건너뛰고 `SENTRY_DSN`이 없으면 Sentry를 초기화하지 않으며 빌드와 배포는 성공함
+3. Sentry 등록(선택): 시크릿 `SENTRY_DSN`(브라우저 오류 전송), `SENTRY_AUTH_TOKEN`(소스맵 업로드), 변수 `SENTRY_ORG`, `SENTRY_PROJECT`(Settings > Secrets and variables > Actions의 Repository secrets와 Repository variables, Environment `production`이 아님). `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT` 중 하나라도 없으면 소스맵 업로드만 건너뛰고 `SENTRY_DSN`이 없으면 Sentry를 초기화하지 않으며 빌드와 배포는 성공함
 
 ## 2. 배포 키
 
@@ -182,7 +182,7 @@ api와 프론트엔드 오류 수집 설정. 값은 이 문서와 저장소에 �
 3. DSN 확인: 프로젝트 설정의 Client Keys에서 api와 프론트엔드 DSN 확인
 4. `SENTRY_AUTH_TOKEN` 발급: Sentry Settings > Auth Tokens에서 조직 토큰 생성, 조직 토큰의 권한은 `org:ci` 하나이고 소스맵 업로드를 포함함 (https://docs.sentry.io/api/permissions/, https://docs.sentry.io/account/auth-tokens/), 생성 직후에만 값이 표시되므로 바로 5번 등록 위치에 입력
 5. 등록 위치
-   - 프론트엔드 브라우저 DSN과 소스맵 업로드 토큰: GitHub Actions 시크릿 `SENTRY_DSN`, `SENTRY_AUTH_TOKEN` (1번 절 3항)
+   - 프론트엔드 브라우저 DSN과 소스맵 업로드 토큰: GitHub Actions Repository secrets `SENTRY_DSN`, `SENTRY_AUTH_TOKEN` (Environment `production`이 아님, 1번 절 3항)
    - api DSN: 서버 `.env`의 `SENTRY_DSN`
    - 프론트엔드 서버 DSN: 서버 `frontend/.env`의 `SENTRY_DSN`
 6. `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT` 중 하나라도 없으면 소스맵 업로드만 생략. `SENTRY_DSN`이 없으면 Sentry 초기화 없음
