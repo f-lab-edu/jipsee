@@ -7,6 +7,7 @@ import PartialStatus from "@/shared/ui/PartialStatus";
 interface PartialStatusBodyProps {
 	layout: ResponsiveVariant;
 	kind: RetryableStatusKind;
+	onRetry?: () => void;
 }
 
 /**
@@ -18,12 +19,13 @@ interface PartialStatusBodyProps {
 export default function PartialStatusBody({
 	layout,
 	kind,
+	onRetry,
 }: PartialStatusBodyProps) {
 	const style = partialStatusStyles[layout];
 
 	return (
 		<VStack {...style.panel}>
-			<PartialStatus layout={layout} kind={kind} />
+			<PartialStatus layout={layout} kind={kind} onRetry={onRetry} />
 		</VStack>
 	);
 }

@@ -1,3 +1,5 @@
+"use client";
+
 import { Text, VStack } from "@seed-design/react";
 import type { NearbyDealsCondition } from "@/entities/building/model/nearbyDealsCondition";
 import type { NearbyDealsLookupResult } from "@/entities/building/model/nearbyDealsLookupResult";
@@ -5,6 +7,7 @@ import NearbyDealsFilter from "@/features/filterNearbyDeals/ui/NearbyDealsFilter
 import { nearbyDealsCopy } from "@/pages/building/config/nearbyDealsCopy";
 import { nearbyDealsSectionStyles } from "@/pages/building/config/nearbyDealsSectionStyles";
 import { toNearbyNoticeTitle } from "@/pages/building/lib/toNearbyNoticeTitle";
+import { useNearbyDealsInPlaceActions } from "@/pages/building/model/nearbyDealsInPlaceContext";
 import NearbyDealListMore from "@/pages/building/ui/NearbyDealListMore";
 import NearbyDealsNotice from "@/pages/building/ui/NearbyDealsNotice";
 import NearbyDealsSummary from "@/pages/building/ui/NearbyDealsSummary";
@@ -28,6 +31,7 @@ export default function NearbyDealsSection({
 	result,
 	rentDealBaseMonth,
 }: NearbyDealsSectionProps) {
+	const actions = useNearbyDealsInPlaceActions();
 	const style = nearbyDealsSectionStyles[layout];
 	const titleId = `nearby-deals-title-${layout}`;
 
@@ -46,11 +50,15 @@ export default function NearbyDealsSection({
 			</Text>
 			<NearbyDealsFilter
 				layout={layout}
-				buildingId={buildingId}
 				condition={condition}
+				onChange={actions.change}
 			/>
-			{result.kind === "failed" ? (
-				<PartialStatus layout={layout} kind="error" />
+			{result.kind === "failed" || result.kind === "tooManyRequests" ? (
+				<PartialStatus
+					layout={layout}
+					kind={result.kind === "failed" ? "error" : "tooManyRequests"}
+					onRetry={actions.retry}
+				/>
 			) : (
 				<>
 					<NearbyDealsSummary

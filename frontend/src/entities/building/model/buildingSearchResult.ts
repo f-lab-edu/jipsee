@@ -2,5 +2,11 @@ import type { BuildingSearchPage } from "@/entities/building/model/buildingSearc
 
 export type BuildingSearchResult =
 	| { kind: "queryTooShort" }
+	| { kind: "tooManyRequests" }
 	| { kind: "failed" }
 	| ({ kind: "found" } & BuildingSearchPage);
+
+export type BackendBuildingSearchResult = Exclude<
+	BuildingSearchResult,
+	{ kind: "tooManyRequests" }
+>;

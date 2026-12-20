@@ -2,6 +2,10 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { NearbyDeal } from "@/entities/building/model/nearbyDeal";
 import type { NearbyDealsLookupResult } from "@/entities/building/model/nearbyDealsLookupResult";
+import {
+	type NearbyDealsInPlaceActions,
+	NearbyDealsInPlaceContext,
+} from "@/pages/building/model/nearbyDealsInPlaceContext";
 import NearbyDealsSection from "@/pages/building/ui/NearbyDealsSection";
 import type { YearMonth } from "@/shared/lib/dates/yearMonth";
 import type { Nullable } from "@/shared/lib/utilityTypes/nullable";
@@ -52,19 +56,24 @@ function found(
 	return { kind: "found", deals, hasNext, totalCount };
 }
 
+const actions = vi.hoisted(() => ({ change: vi.fn(), retry: undefined }));
+
 function renderSection(
 	layout: "mobile" | "desktop",
 	result: NearbyDealsLookupResult,
 	baseMonth: Nullable<YearMonth> = { year: 2026, month: 9 },
+	contextActions: NearbyDealsInPlaceActions = actions,
 ) {
 	render(
-		<NearbyDealsSection
-			layout={layout}
-			buildingId="11440-망원동-12-3"
-			condition={condition}
-			result={result}
-			rentDealBaseMonth={baseMonth}
-		/>,
+		<NearbyDealsInPlaceContext.Provider value={contextActions}>
+			<NearbyDealsSection
+				layout={layout}
+				buildingId="11440-망원동-12-3"
+				condition={condition}
+				result={result}
+				rentDealBaseMonth={baseMonth}
+			/>
+		</NearbyDealsInPlaceContext.Provider>,
 	);
 }
 
@@ -218,5 +227,66 @@ describe("NearbyDealsSection", () => {
 
 			expect(router.refresh).toHaveBeenCalled();
 		});
+
+		it("제자리 조회의 다시 시도가 있으면 서버 데이터를 요청하지 않고 그 함수만 호출함", () => {
+			const retry = vi.fn();
+			renderSection("mobile", { kind: "failed" }, undefined, {
+				change: vi.fn(),
+				retry,
+			});
+
+			fireEvent.click(screen.getByRole("button", { name: "다시 시도" }));
+
+			expect(retry).toHaveBeenCalledTimes(1);
+			expect(router.refresh).not.toHaveBeenCalled();
+		});
+	});
+
+	describe("요청이 많아 조회가 거절되면", () => {
+		it.each(["mobile", "desktop"] as const)(
+			"%s에서 목록 대신 요청 제한 문구와 다시 시도만 출력하고 제목과 조건은 남김",
+			(layout) => {
+				renderSection(layout, { kind: "tooManyRequests" });
+
+				expect(
+					within(screen.getByRole("alert")).getByText(
+						"요청이 많아요. 잠시 후 다시 시도해 주세요",
+						{ exact: false },
+					),
+				).toBeTruthy();
+				expect(screen.getByRole("button", { name: "다시 시도" })).toBeTruthy();
+				expect(screen.queryByRole("link", { name: "홈으로 가기" })).toBeNull();
+				expect(
+					screen.getByRole("heading", { name: "주변 전월세 거래" }),
+				).toBeTruthy();
+				expect(screen.getByRole("combobox", { name: "기간" })).toBeTruthy();
+				expect(screen.queryByText(/을 찾았어요/)).toBeNull();
+			},
+		);
+
+		it("다시 시도를 누르면 같은 조건의 조회를 다시 요청하는 함수를 호출함", () => {
+			const retry = vi.fn();
+			renderSection("mobile", { kind: "tooManyRequests" }, undefined, {
+				change: vi.fn(),
+				retry,
+			});
+
+			fireEvent.click(screen.getByRole("button", { name: "다시 시도" }));
+
+			expect(retry).toHaveBeenCalledTimes(1);
+		});
+	});
+
+	it("필터를 바꾸면 바뀐 조건 항목을 컨텍스트의 change로 알림", () => {
+		const change = vi.fn();
+		renderSection("mobile", found(threeDeals, 3), undefined, {
+			change,
+			retry: undefined,
+		});
+
+		fireEvent.click(screen.getAllByRole("combobox", { name: "기간" })[0]);
+		fireEvent.click(screen.getByRole("option", { name: "24개월" }));
+
+		expect(change).toHaveBeenCalledWith({ period: 24 });
 	});
 });

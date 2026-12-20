@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { SearchSubmitContext } from "@/features/searchBuildings/model/searchSubmitContext";
 import SearchForm from "@/features/searchBuildings/ui/SearchForm";
 
 function submitWith(value: string) {
@@ -39,5 +40,38 @@ describe("SearchForm", () => {
 		);
 
 		expect(screen.queryByText("검색어를 2자 이상 입력해 주세요")).toBeNull();
+	});
+
+	it("제출 함수가 제공되면 이동을 막고 입력한 검색어를 그 함수에 전달함", () => {
+		const submit = vi.fn();
+		render(
+			<SearchSubmitContext.Provider value={submit}>
+				<SearchForm defaultValue="" variant="intro" invalid={false} />
+			</SearchSubmitContext.Provider>,
+		);
+
+		fireEvent.change(screen.getByLabelText("건물 검색"), {
+			target: { value: " 망원동 " },
+		});
+		const notPrevented = fireEvent.submit(screen.getByRole("search"));
+
+		expect(notPrevented).toBe(false);
+		expect(submit).toHaveBeenCalledWith(" 망원동 ");
+	});
+
+	it("제출 함수가 있어도 공백뿐인 검색어는 전달하지 않음", () => {
+		const submit = vi.fn();
+		render(
+			<SearchSubmitContext.Provider value={submit}>
+				<SearchForm defaultValue="" variant="intro" invalid={false} />
+			</SearchSubmitContext.Provider>,
+		);
+
+		fireEvent.change(screen.getByLabelText("건물 검색"), {
+			target: { value: "   " },
+		});
+		fireEvent.submit(screen.getByRole("search"));
+
+		expect(submit).not.toHaveBeenCalled();
 	});
 });

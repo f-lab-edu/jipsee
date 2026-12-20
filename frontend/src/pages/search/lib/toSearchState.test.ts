@@ -25,6 +25,10 @@ describe("toSearchState", () => {
 		).toBe("noResult");
 	});
 
+	it("요청이 많아 거절됐으면 tooManyRequests를 반환함", () => {
+		expect(toSearchState({ kind: "tooManyRequests" })).toBe("tooManyRequests");
+	});
+
 	it("호출이 실패했으면 error를 반환함", () => {
 		expect(toSearchState({ kind: "failed" })).toBe("error");
 	});

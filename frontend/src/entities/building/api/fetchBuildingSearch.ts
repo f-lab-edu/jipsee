@@ -1,5 +1,5 @@
 import type { BuildingSearchResponse } from "@/entities/building/api/buildingSearchResponse";
-import type { BuildingSearchResult } from "@/entities/building/model/buildingSearchResult";
+import type { BackendBuildingSearchResult } from "@/entities/building/model/buildingSearchResult";
 import type { ApiResponse } from "@/shared/api/apiResponse";
 import { getFromBackend } from "@/shared/api/getFromBackend";
 import type { ProblemDetailResponse } from "@/shared/api/problemDetailResponse";
@@ -17,7 +17,7 @@ import type { ProblemDetailResponse } from "@/shared/api/problemDetailResponse";
 export async function fetchBuildingSearch(
 	keyword: string,
 	page: number,
-): Promise<BuildingSearchResult> {
+): Promise<BackendBuildingSearchResult> {
 	try {
 		const response = await getFromBackend(
 			`/buildings?keyword=${encodeURIComponent(keyword)}&page=${page}`,

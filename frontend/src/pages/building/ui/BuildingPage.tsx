@@ -37,6 +37,7 @@ export default async function BuildingPage({
 
 	return (
 		<BuildingScreen
+			key={`${detailResult.detail.id}-${condition.period}-${condition.type}`}
 			detail={detailResult.detail}
 			condition={condition}
 			nearby={nearby}

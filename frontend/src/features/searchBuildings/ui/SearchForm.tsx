@@ -13,6 +13,7 @@ import Form from "next/form";
 import type { FormEvent } from "react";
 import { searchFormStyles } from "@/features/searchBuildings/config/searchFormStyles";
 import type { SearchFormVariant } from "@/features/searchBuildings/model/searchFormVariant";
+import { useSearchSubmit } from "@/features/searchBuildings/model/searchSubmitContext";
 import SearchFormErrorMessage from "@/features/searchBuildings/ui/SearchFormErrorMessage";
 import SearchIcon from "@/features/searchBuildings/ui/SearchIcon";
 import { paths } from "@/shared/routes/paths";
@@ -30,6 +31,7 @@ interface SearchFormProps {
  * - 모바일은 필드 안 아이콘 버튼, 데스크톱은 필드 안 돋보기와 필드 밖 텍스트 버튼 출력
  * - 검색어가 비었거나 공백뿐이면 제출하지 않음
  * - 검색어가 있으면 제출 시 검색 페이지로 keyword 쿼리 전달
+ * - 제출 함수가 제공되면 이동하지 않고 그 함수에 검색어 전달
  * - invalid일 때만 검색창 아래에 오류 줄 출력
  *
  * @param variant 검색창 모양. 모양별 스타일 값 선택
@@ -40,6 +42,7 @@ export default function SearchForm({
 	variant,
 	invalid,
 }: SearchFormProps) {
+	const submit = useSearchSubmit();
 	const style = searchFormStyles[variant];
 
 	const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -47,6 +50,13 @@ export default function SearchForm({
 
 		if (typeof keyword === "string" && keyword.trim() === "") {
 			event.preventDefault();
+
+			return;
+		}
+
+		if (submit && typeof keyword === "string") {
+			event.preventDefault();
+			submit(keyword);
 		}
 	};
 

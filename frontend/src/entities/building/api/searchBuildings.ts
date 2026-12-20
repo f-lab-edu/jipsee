@@ -1,7 +1,7 @@
 import { buildingSummaryMock } from "@/entities/building/api/buildingSummaryMock";
 import { fetchBuildingSearch } from "@/entities/building/api/fetchBuildingSearch";
 import { readBuildingMockFailure } from "@/entities/building/api/readBuildingMockFailure";
-import type { BuildingSearchResult } from "@/entities/building/model/buildingSearchResult";
+import type { BackendBuildingSearchResult } from "@/entities/building/model/buildingSearchResult";
 import { hasApiUrl } from "@/shared/api/hasApiUrl";
 
 const PAGE_SIZE = 20;
@@ -20,7 +20,7 @@ const PAGE_SIZE = 20;
 export async function searchBuildings(
 	keyword: string,
 	page = 0,
-): Promise<BuildingSearchResult> {
+): Promise<BackendBuildingSearchResult> {
 	if (keyword.length < 2) {
 		return { kind: "queryTooShort" };
 	}

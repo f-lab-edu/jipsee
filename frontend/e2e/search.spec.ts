@@ -4,6 +4,7 @@
 import { expect } from "@playwright/test";
 import { buildingPath } from "./support/buildingId";
 import { caseId } from "./support/caseId";
+import { countPageRequests } from "./support/countPageRequests";
 import { SEARCH_MORE_FAILURE } from "./support/expectedIssues";
 import { expectSingleHeading } from "./support/expectSingleHeading";
 import { gotoAndSettle } from "./support/gotoAndSettle";
@@ -36,6 +37,7 @@ import { itemTitled, searchResult } from "./support/searchResult";
 import { submitSearch } from "./support/submitSearch";
 import { test } from "./support/test";
 import { DESKTOP, MOBILE } from "./support/viewports";
+import { waitForQuiet } from "./support/waitForQuiet";
 
 const EMPTY_KEYWORDS = [
 	{ what: "빈 검색어", value: "" },
@@ -854,6 +856,230 @@ for (const { label, viewport, layout } of MORE_LAYOUTS) {
 			expect
 				.soft(buttonBox?.x ?? 0)
 				.toBeGreaterThan((textBox?.x ?? 0) + (textBox?.width ?? 0));
+		});
+	});
+}
+
+// 검색 화면 안 제자리 조회. 기대값은 plan 커밋 37(D-60부터 D-65)과 AC-109부터 AC-114에서 가져옴
+const IN_PLACE_TITLE = (keyword: string) => `${keyword} 검색 결과 | 집씨`;
+const TOO_MANY_REQUESTS = "요청이 많아요. 잠시 후 다시 시도해 주세요";
+const TEMPORARY_ERROR = "일시적인 오류가 발생했어요";
+
+for (const { label, viewport, layout } of MORE_LAYOUTS) {
+	test.describe(`${label} ${viewport.width}x${viewport.height} light 검색 제자리 조회`, () => {
+		test.use({ viewport, colorScheme: "light" });
+
+		test(`${caseId("S37", 1)} ${label} 검색 화면에서 새 검색어를 제출하면 페이지 요청 없이 결과와 주소, 제목이 바뀌고 스크롤이 맨 위로 이동함`, async ({
+			page,
+		}) => {
+			await gotoAndSettle(page, SEARCH_PATH);
+			const searchRequests: string[] = [];
+			page.on("request", (request) => {
+				if (request.url().includes("/api/buildings/search")) {
+					searchRequests.push(request.url());
+				}
+			});
+			const pageRequests = countPageRequests(page);
+			await page.evaluate(() => window.scrollTo(0, 400));
+
+			await searchForm(page).input.fill(NO_RESULT_KEYWORD);
+			await submitSearch(page, "enter");
+
+			await expect(page).toHaveURL(
+				`/search?keyword=${encodeURIComponent(NO_RESULT_KEYWORD)}`,
+			);
+			await expect(page).toHaveTitle(IN_PLACE_TITLE(NO_RESULT_KEYWORD));
+			await expect(searchResult(page, layout).root).toHaveCount(0);
+			expect(pageRequests()).toBe(0);
+			expect(searchRequests).toHaveLength(1);
+			expect(searchRequests[0]).toContain("page=0");
+			expect(await page.evaluate(() => window.scrollY)).toBe(0);
+		});
+
+		test(`${caseId("S37", 2)} ${label} 같은 검색어를 다시 제출하면 기록 항목이 추가되지 않음`, async ({
+			page,
+		}) => {
+			await gotoAndSettle(page, SEARCH_PATH);
+			const lengthBefore = await page.evaluate(() => window.history.length);
+
+			await submitSearch(page, "enter");
+
+			expect(await page.evaluate(() => window.history.length)).toBe(
+				lengthBefore,
+			);
+			await expect(page).toHaveURL(SEARCH_PATH);
+		});
+
+		test(`${caseId("S37", 3)} ${label} 제출한 요청이 429이면 이전 결과 없이 요청 제한 영역 상태가 되고 다시 시도는 페이지 요청 없이 같은 요청을 보냄`, async ({
+			page,
+			allowedIssues,
+		}) => {
+			allowedIssues.push(...SEARCH_MORE_FAILURE);
+			await gotoAndSettle(page, SEARCH_PATH);
+			let limited = true;
+			const searchKeywords: string[] = [];
+			await page.route(SEARCH_API, async (route) => {
+				searchKeywords.push(
+					new URL(route.request().url()).searchParams.get("keyword") ?? "",
+				);
+				if (limited) {
+					await route.fulfill({ status: 429, body: "x" });
+					return;
+				}
+				await route.continue();
+			});
+			const pageRequests = countPageRequests(page);
+
+			await searchForm(page).input.fill(OTHER_KEYWORD);
+			await submitSearch(page, "enter");
+
+			const area = page
+				.getByTestId(`partial-status-${layout}`)
+				.getByRole("alert");
+			await expect(page).toHaveURL(
+				`/search?keyword=${encodeURIComponent(OTHER_KEYWORD)}`,
+			);
+			await expect(page).toHaveTitle(IN_PLACE_TITLE(OTHER_KEYWORD));
+			await expect(area).toContainText(TOO_MANY_REQUESTS);
+			await expect(searchResult(page, layout).root).toHaveCount(0);
+			await expect(page.getByRole("link", { name: "홈으로 가기" })).toHaveCount(
+				0,
+			);
+			await expect(page.getByRole("banner")).toBeVisible();
+			await expect(page.getByRole("contentinfo")).toBeVisible();
+
+			limited = false;
+			await page.getByRole("button", { name: "다시 시도" }).click();
+
+			await expect(searchResult(page, layout).items.first()).toBeVisible();
+			await expect(area).toHaveCount(0);
+			expect(searchKeywords).toEqual([OTHER_KEYWORD, OTHER_KEYWORD]);
+			expect(pageRequests()).toBe(0);
+		});
+
+		test(`${caseId("S37", 4)} ${label} 제출한 요청이 502이면 영역 오류 상태가 되고 다시 시도는 페이지 요청 없이 같은 요청을 보냄`, async ({
+			page,
+			allowedIssues,
+		}) => {
+			allowedIssues.push(...SEARCH_MORE_FAILURE);
+			await gotoAndSettle(page, SEARCH_PATH);
+			await page.route(SEARCH_API, async (route) => {
+				await route.fulfill({ status: 502, json: { code: "SEARCH_FAILED" } });
+			});
+			const pageRequests = countPageRequests(page);
+
+			await searchForm(page).input.fill(OTHER_KEYWORD);
+			await submitSearch(page, "enter");
+			await expect(
+				page.getByTestId(`partial-status-${layout}`).getByRole("alert"),
+			).toContainText(TEMPORARY_ERROR);
+
+			const retried = page.waitForRequest(SEARCH_API);
+			await page.getByRole("button", { name: "다시 시도" }).click();
+			await retried;
+
+			await expect(
+				page.getByTestId(`partial-status-${layout}`).getByRole("alert"),
+			).toContainText(TEMPORARY_ERROR);
+			expect(pageRequests()).toBe(0);
+		});
+
+		test(`${caseId("S37", 5)} ${label} 뒤로 가기와 앞으로 가기는 페이지 요청 없이 그 주소의 검색어로 결과와 제목을 바꿈`, async ({
+			page,
+		}) => {
+			await gotoAndSettle(page, SEARCH_PATH);
+			const { items } = searchResult(page, layout);
+			await searchForm(page).input.fill(NO_RESULT_KEYWORD);
+			await submitSearch(page, "enter");
+			await expect(page).toHaveTitle(IN_PLACE_TITLE(NO_RESULT_KEYWORD));
+			const pageRequests = countPageRequests(page);
+
+			await page.goBack();
+			await expect(page).toHaveURL(SEARCH_PATH);
+			await expect(page).toHaveTitle(SEARCH_TITLE);
+			await expect(items).toHaveCount(PAGE_SIZE);
+
+			await page.goForward();
+			await expect(page).toHaveTitle(IN_PLACE_TITLE(NO_RESULT_KEYWORD));
+			await expect(items).toHaveCount(0);
+			expect(pageRequests()).toBe(0);
+		});
+
+		test(`${caseId("S37", 6)} ${label} 뒤로 가기 때 요청이 429이면 영역이 요청 제한 상태가 되고 다시 시도하면 그 주소의 결과로 바뀜`, async ({
+			page,
+			allowedIssues,
+		}) => {
+			allowedIssues.push(...SEARCH_MORE_FAILURE);
+			await gotoAndSettle(page, SEARCH_PATH);
+			await searchForm(page).input.fill(NO_RESULT_KEYWORD);
+			await submitSearch(page, "enter");
+			let limited = true;
+			await page.route(SEARCH_API, async (route) => {
+				if (limited) {
+					await route.fulfill({ status: 429, body: "x" });
+					return;
+				}
+				await route.continue();
+			});
+			const pageRequests = countPageRequests(page);
+
+			await page.goBack();
+			await expect(
+				page.getByTestId(`partial-status-${layout}`).getByRole("alert"),
+			).toContainText(TOO_MANY_REQUESTS);
+
+			limited = false;
+			await page.getByRole("button", { name: "다시 시도" }).click();
+			await expect(searchResult(page, layout).items).toHaveCount(PAGE_SIZE);
+			await expect(page).toHaveTitle(SEARCH_TITLE);
+			expect(pageRequests()).toBe(0);
+		});
+
+		test(`${caseId("S37", 7)} ${label} 검색을 연달아 제출하고 첫 응답이 늦게 도착해도 마지막 요청의 결과와 주소, 제목을 유지함`, async ({
+			page,
+		}) => {
+			await gotoAndSettle(page, SEARCH_PATH);
+			let release: () => void = () => undefined;
+			const gate = new Promise<void>((resolve) => {
+				release = resolve;
+			});
+			let calls = 0;
+			await page.route(SEARCH_API, async (route) => {
+				calls += 1;
+				if (calls === 1) {
+					await gate;
+					await route.continue().catch(() => undefined);
+					return;
+				}
+				await route.continue();
+			});
+
+			await searchForm(page).input.fill(OTHER_KEYWORD);
+			await searchForm(page).input.press("Enter");
+			await searchForm(page).input.fill(NO_RESULT_KEYWORD);
+			await searchForm(page).input.press("Enter");
+			await expect(page).toHaveTitle(IN_PLACE_TITLE(NO_RESULT_KEYWORD));
+			await expect(searchResult(page, layout).root).toHaveCount(0);
+
+			release();
+			await waitForQuiet(page);
+
+			await expect(searchResult(page, layout).root).toHaveCount(0);
+			await expect(page).toHaveURL(
+				`/search?keyword=${encodeURIComponent(NO_RESULT_KEYWORD)}`,
+			);
+			await expect(page).toHaveTitle(IN_PLACE_TITLE(NO_RESULT_KEYWORD));
+		});
+
+		test(`${caseId("S37", 8)} ${label} 홈 검색창 제출은 검색 화면으로 이동함`, async ({
+			page,
+		}) => {
+			await gotoAndSettle(page, "/");
+			await searchForm(page).input.fill(KEYWORD);
+			await submitSearch(page, "enter");
+
+			await expect(page).toHaveURL(SEARCH_PATH);
+			await expect(searchResult(page, layout).items.first()).toBeVisible();
 		});
 	});
 }

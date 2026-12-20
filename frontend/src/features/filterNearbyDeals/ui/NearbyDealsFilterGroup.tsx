@@ -15,20 +15,18 @@ import {
 	SelectValue,
 	Text,
 } from "@seed-design/react";
-import { useRouter, useSearchParams } from "next/navigation";
 import type { NearbyDealsCondition } from "@/entities/building/model/nearbyDealsCondition";
 import { nearbyDealsFilterStyles } from "@/features/filterNearbyDeals/config/nearbyDealsFilterStyles";
-import { toNearbyFilterHref } from "@/features/filterNearbyDeals/lib/toNearbyFilterHref";
 import type { ResponsiveVariant } from "@/shared/model/responsiveVariant";
 
 interface NearbyDealsFilterGroupProps<Name extends keyof NearbyDealsCondition> {
 	layout: ResponsiveVariant;
-	buildingId: string;
 	condition: NearbyDealsCondition;
 	name: Name;
 	label: string;
 	options: readonly NearbyDealsCondition[Name][];
 	optionLabels: Record<NearbyDealsCondition[Name], string>;
+	onChange: (change: Partial<NearbyDealsCondition>) => void;
 }
 
 /**
@@ -37,23 +35,22 @@ interface NearbyDealsFilterGroupProps<Name extends keyof NearbyDealsCondition> {
  * - 라벨과 선택 상자를 한 줄로 출력
  * - 라벨과 선택 상자를 `role="group"`으로 두고 라벨 이름을 연결
  * - 선택 상자는 현재 조건 값을 보여 주고, 누르면 선택지 목록을 출력
- * - 다른 값을 고르면 스크롤 위치를 유지한 채 쿼리가 바뀐 주소로 이동
+ * - 다른 값을 고르면 바뀐 조건을 onChange로 알림
  *
  * @param name 이 그룹이 바꾸는 조건 항목
+ * @param onChange 바뀐 조건 항목을 받는 함수
  */
 export default function NearbyDealsFilterGroup<
 	Name extends keyof NearbyDealsCondition,
 >({
 	layout,
-	buildingId,
 	condition,
 	name,
 	label,
 	options,
 	optionLabels,
+	onChange,
 }: NearbyDealsFilterGroupProps<Name>) {
-	const router = useRouter();
-	const searchParams = useSearchParams();
 	const style = nearbyDealsFilterStyles[layout];
 	const labelId = `nearby-filter-${name}-${layout}`;
 
@@ -64,15 +61,7 @@ export default function NearbyDealsFilterGroup<
 			return;
 		}
 
-		router.push(
-			toNearbyFilterHref(
-				buildingId,
-				condition,
-				{ [name]: option },
-				new URLSearchParams(searchParams?.toString()),
-			),
-			{ scroll: false },
-		);
+		onChange({ [name]: option });
 	};
 
 	return (

@@ -9,8 +9,8 @@ import type { ResponsiveVariant } from "@/shared/model/responsiveVariant";
 
 interface NearbyDealsFilterProps {
 	layout: ResponsiveVariant;
-	buildingId: string;
 	condition: NearbyDealsCondition;
+	onChange: (change: Partial<NearbyDealsCondition>) => void;
 	children?: ReactNode;
 }
 
@@ -22,12 +22,13 @@ interface NearbyDealsFilterProps {
  * - 그룹을 가로로 출력하고 넘치면 줄바꿈
  * - 데스크톱은 배경 상자 안에 출력
  *
+ * @param onChange 그룹에서 바뀐 조건 항목을 받는 함수
  * @param children 필터 상자 안 마지막 줄에 출력할 내용
  */
 export default function NearbyDealsFilter({
 	layout,
-	buildingId,
 	condition,
+	onChange,
 	children,
 }: NearbyDealsFilterProps) {
 	const style = nearbyDealsFilterStyles[layout];
@@ -37,8 +38,8 @@ export default function NearbyDealsFilter({
 		<Box data-area={`nearby-filter-${layout}`} {...style.container}>
 			<NearbyDealsFilterGroup
 				layout={layout}
-				buildingId={buildingId}
 				condition={condition}
+				onChange={onChange}
 				name="period"
 				label={groups.period}
 				options={nearbyDealsOptions.periods}
@@ -46,8 +47,8 @@ export default function NearbyDealsFilter({
 			/>
 			<NearbyDealsFilterGroup
 				layout={layout}
-				buildingId={buildingId}
 				condition={condition}
+				onChange={onChange}
 				name="type"
 				label={groups.type}
 				options={nearbyDealsOptions.types}

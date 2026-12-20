@@ -1,3 +1,5 @@
+"use client";
+
 import { VStack } from "@seed-design/react";
 import type { BuildingDetail } from "@/entities/building/model/buildingDetail";
 import type { NearbyDealsCondition } from "@/entities/building/model/nearbyDealsCondition";
@@ -5,6 +7,8 @@ import type { NearbyDealsLookupResult } from "@/entities/building/model/nearbyDe
 import type { Session } from "@/entities/session/model/session";
 import { toNearbyFilterHref } from "@/features/filterNearbyDeals/lib/toNearbyFilterHref";
 import { buildingScreenStyles } from "@/pages/building/config/buildingScreenStyles";
+import { NearbyDealsInPlaceContext } from "@/pages/building/model/nearbyDealsInPlaceContext";
+import { useNearbyDealsInPlace } from "@/pages/building/model/useNearbyDealsInPlace";
 import BuildingTitle from "@/pages/building/ui/BuildingTitle";
 import DesktopBuildingBody from "@/pages/building/ui/DesktopBuildingBody";
 import MobileBuildingBody from "@/pages/building/ui/MobileBuildingBody";
@@ -30,52 +34,60 @@ interface BuildingScreenProps {
  * - 헤더, 본문, 푸터 순서로 열 안에 출력
  * - 본문은 제목 하나와 모바일, 데스크톱 본문 순서로 출력
  * - 1280 미만에서 열은 흰색이고, 열의 마지막 자식으로 하단 내비게이션 출력
- * - 주변 거래 조건과 결과를 모바일, 데스크톱 본문에 전달
+ * - 서버가 조회한 주변 거래 조건과 결과로 시작해 조건 변경과 뒤로 가기, 앞으로 가기를 페이지 요청 없이 BFF로 조회
+ * - 현재 주변 거래 조건과 결과를 모바일, 데스크톱 본문에 전달하고 조건 변경과 다시 시도 함수를 컨텍스트로 제공
  */
 export default function BuildingScreen({
 	detail,
-	condition,
-	nearby,
+	condition: initialCondition,
+	nearby: initialNearby,
 	rentDealBaseMonth,
 	session,
 }: BuildingScreenProps) {
+	const { condition, result, change, retry } = useNearbyDealsInPlace({
+		buildingId: detail.id,
+		initialCondition,
+		initialResult: initialNearby,
+	});
 	const style = buildingScreenStyles;
 
 	return (
-		<PageColumn>
-			<BuildingHeader
-				session={session}
-				currentPath={toNearbyFilterHref(
-					detail.id,
-					condition,
-					{},
-					new URLSearchParams(),
-				)}
-			/>
-			<VStack as="main" data-area="main" {...style.main}>
-				<BuildingTitle name={detail.name} address={detail.address} />
-				<ResponsiveLayout
-					testId="building-body"
-					mobile={
-						<MobileBuildingBody
-							detail={detail}
-							condition={condition}
-							nearby={nearby}
-							rentDealBaseMonth={rentDealBaseMonth}
-						/>
-					}
-					desktop={
-						<DesktopBuildingBody
-							detail={detail}
-							condition={condition}
-							nearby={nearby}
-							rentDealBaseMonth={rentDealBaseMonth}
-						/>
-					}
+		<NearbyDealsInPlaceContext.Provider value={{ change, retry }}>
+			<PageColumn>
+				<BuildingHeader
+					session={session}
+					currentPath={toNearbyFilterHref(
+						detail.id,
+						condition,
+						{},
+						new URLSearchParams(),
+					)}
 				/>
-			</VStack>
-			<Footer />
-			<BottomNav session={session} />
-		</PageColumn>
+				<VStack as="main" data-area="main" {...style.main}>
+					<BuildingTitle name={detail.name} address={detail.address} />
+					<ResponsiveLayout
+						testId="building-body"
+						mobile={
+							<MobileBuildingBody
+								detail={detail}
+								condition={condition}
+								nearby={result}
+								rentDealBaseMonth={rentDealBaseMonth}
+							/>
+						}
+						desktop={
+							<DesktopBuildingBody
+								detail={detail}
+								condition={condition}
+								nearby={result}
+								rentDealBaseMonth={rentDealBaseMonth}
+							/>
+						}
+					/>
+				</VStack>
+				<Footer />
+				<BottomNav session={session} />
+			</PageColumn>
+		</NearbyDealsInPlaceContext.Provider>
 	);
 }

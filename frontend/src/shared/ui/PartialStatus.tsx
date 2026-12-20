@@ -11,6 +11,7 @@ import StatusTitleLines from "@/shared/ui/StatusTitleLines";
 interface PartialStatusProps {
 	layout: ResponsiveVariant;
 	kind: RetryableStatusKind;
+	onRetry?: () => void;
 }
 
 /**
@@ -19,8 +20,13 @@ interface PartialStatusProps {
  * - 화면 일부만 실패했을 때 그 영역 안에 아이콘, 제목, 다시 시도 버튼 출력
  * - 제목은 role="alert"로 안내
  * - 다시 시도는 서버 데이터를 다시 요청해 영역 새로 그리기
+ * - onRetry가 있으면 다시 시도는 onRetry만 호출
  */
-export default function PartialStatus({ layout, kind }: PartialStatusProps) {
+export default function PartialStatus({
+	layout,
+	kind,
+	onRetry,
+}: PartialStatusProps) {
 	const style = partialStatusStyles[layout];
 
 	return (
@@ -31,7 +37,11 @@ export default function PartialStatus({ layout, kind }: PartialStatusProps) {
 			<Text as="p" role="alert" {...style.title}>
 				<StatusTitleLines lines={statusCopy[kind].titleLines} />
 			</Text>
-			<RetryButton style={style.retryButton} textStyle={style.retryText} />
+			<RetryButton
+				style={style.retryButton}
+				textStyle={style.retryText}
+				onRetry={onRetry}
+			/>
 		</VStack>
 	);
 }
