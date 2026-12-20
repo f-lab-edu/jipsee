@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import io.sentry.SentryEvent;
 import io.sentry.protocol.User;
@@ -60,6 +61,15 @@ class SentryEnabledTest {
             assertThat(event.getRelease()).isEqualTo("release-1");
         });
         assertThat(transport.transactionCount()).isZero();
+    }
+
+    @Test
+    @DisplayName("업무 예외로 4xx를 응답하는 요청은 이벤트가 전송되지 않는다")
+    void sendsNothingForBusinessException() throws Exception {
+        mockMvc.perform(get("/test/sentry/business").with(authentication(loggedIn())))
+                .andExpect(status().isNotFound());
+
+        assertThat(transport.events()).isEmpty();
     }
 
     @Test
