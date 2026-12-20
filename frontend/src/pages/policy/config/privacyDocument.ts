@@ -178,7 +178,11 @@ export const privacyDocument: PolicyDocument = {
 							heading: "Functional Software, Inc.(Sentry)",
 							rows: [
 								{ label: "위탁 업무", value: "오류 추적" },
-								{ label: "위탁 항목", value: "오류 발생 정보" },
+								{
+									label: "위탁 항목",
+									value:
+										"오류 발생 정보. 오류 기록에 접속 IP와 요청 주소가 포함될 수 있음",
+								},
 								{ label: "보유 기간", value: "각 사의 보관 정책에 따름" },
 							],
 						},
@@ -324,7 +328,11 @@ export const privacyDocument: PolicyDocument = {
 							value: "Functional Software, Inc.(Sentry) (compliance@sentry.io)",
 						},
 						{ label: "이전 국가", value: "미국" },
-						{ label: "항목", value: "오류 발생 정보" },
+						{
+							label: "항목",
+							value:
+								"오류 발생 정보. 오류 기록에 접속 IP와 요청 주소가 포함될 수 있음",
+						},
 						{
 							label: "시기, 방법",
 							value: "오류가 발생할 때 네트워크 전송",
