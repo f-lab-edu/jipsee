@@ -72,7 +72,14 @@ const CARDS = [
 		update: "매일 갱신, 2026.09 기준",
 		href: "https://www.data.go.kr/data/15126467/openapi.do",
 	},
+	{
+		name: "법령",
+		provider: "법제처",
+		update: "개정 시 갱신, 2026.09 기준",
+		href: "https://www.law.go.kr",
+	},
 ];
+const LAW_NOTE = "부칙과 별표는 수집하지 않아 답변에 반영되지 않아요.";
 const PRICE_LINK_LABEL = "부동산공시가격 알리미";
 const PRICE_HREF = "https://www.realtyprice.kr";
 const LIMIT_LINES = [
@@ -354,17 +361,15 @@ for (const { label, viewport, layout } of SCREENS) {
 				}
 
 				// P4 데이터 출처 화면
-				test(`${caseId("P4", 1)} ${label} 카드가 전월세, 매매 순서로 두 장이고 다른 출처 카드는 없음`, async ({
+				test(`${caseId("P4", 1)} ${label} 카드가 전월세, 매매, 법령 순서로 세 장이고 다른 출처 카드는 없음`, async ({
 					page,
 				}) => {
 					await gotoAndSettle(page, DATA_SOURCES.path);
-					await expect(cards(page)).toHaveCount(2);
+					await expect(cards(page)).toHaveCount(3);
 					await expect(
 						cards(page).getByRole("heading", { level: 2 }),
 					).toHaveText(CARDS.map((card) => card.name));
-					await expect(
-						dataSourcesBody(page).getByText(/법령|좌표/),
-					).toHaveCount(0);
+					await expect(dataSourcesBody(page).getByText(/좌표/)).toHaveCount(0);
 				});
 
 				test(`${caseId("P4", 2)} ${label} 카드의 데이터명과 제공 기관이 화면 기획서와 같음`, async ({
@@ -385,6 +390,21 @@ for (const { label, viewport, layout } of SCREENS) {
 					for (const card of CARDS) {
 						await expect(cardOf(page, card.name)).toContainText(card.update);
 					}
+				});
+
+				test(`${caseId("P4", 4)} ${label} 법령 카드에 부칙과 별표 미수집 안내가 갱신 줄 아래에 나옴`, async ({
+					page,
+				}) => {
+					await gotoAndSettle(page, DATA_SOURCES.path);
+					const card = cardOf(page, CARDS[2].name);
+					const updateBox = await readBox(card.getByText(CARDS[2].update));
+					const noteBox = await readBox(card.getByText(LAW_NOTE));
+					expect(noteBox.y).toBeGreaterThanOrEqual(
+						updateBox.y + updateBox.height,
+					);
+					await expect(
+						cardOf(page, CARDS[0].name).getByText(LAW_NOTE),
+					).toHaveCount(0);
 				});
 
 				test(`${caseId("P4", 5)} ${label} 카드마다 원본 링크가 새 탭 속성과 원본 주소로 걸림`, async ({

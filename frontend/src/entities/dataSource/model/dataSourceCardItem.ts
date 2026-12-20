@@ -8,4 +8,5 @@ export interface DataSourceCardItem {
 	updateCycle: string;
 	baseMonth: Nullable<YearMonth>;
 	originalUrl: string;
+	note?: string;
 }

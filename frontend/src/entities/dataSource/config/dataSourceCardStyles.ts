@@ -100,3 +100,8 @@ export const dataSourceCardStyles = defineResponsiveStyles<DataSourceCardStyle>(
 		},
 	},
 );
+
+export const dataSourceCardNoteStyle: TextProps = {
+	...typography.size14,
+	color: "fg.neutralMuted",
+};

@@ -2,7 +2,7 @@ import type { DataSourceInfo } from "@/entities/dataSource/model/dataSourceInfo"
 
 const dealProvider = "국토교통부, 공공데이터포털";
 
-// 데이터명, 제공 기관, 갱신 주기, 원본 링크는 백엔드가 저장하지 않는 고정 값임. 법령은 2단계에서 hidden을 풀어 켬
+// 데이터명, 제공 기관, 갱신 주기, 원본 링크는 백엔드가 저장하지 않는 고정 값임
 export const dataSourceInfos: readonly DataSourceInfo[] = [
 	{
 		source: "RENT_DEAL",
@@ -26,6 +26,7 @@ export const dataSourceInfos: readonly DataSourceInfo[] = [
 		provider: "법제처",
 		updateCycle: "개정 시",
 		originalUrl: "https://www.law.go.kr",
-		hidden: true,
+		hidden: false,
+		note: "부칙과 별표는 수집하지 않아 답변에 반영되지 않아요.",
 	},
 ];
