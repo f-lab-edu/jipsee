@@ -298,7 +298,7 @@ export const privacyDocument: PolicyDocument = {
 							label: "이전받는 자",
 							value: "Cloudflare, Inc. (privacyquestions@cloudflare.com)",
 						},
-						{ label: "이전 국가", value: "미국 등 각 사 서버 소재 국가" },
+						{ label: "이전 국가", value: "미국 등 서버 소재 국가" },
 						{ label: "항목", value: "접속 IP, 요청 정보" },
 						{ label: "시기, 방법", value: "서비스 이용 시 네트워크 전송" },
 						{
