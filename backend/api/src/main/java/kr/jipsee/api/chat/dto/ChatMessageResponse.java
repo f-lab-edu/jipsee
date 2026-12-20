@@ -3,8 +3,8 @@ package kr.jipsee.api.chat.dto;
 import java.time.OffsetDateTime;
 import java.util.List;
 import kr.jipsee.chat.dto.ChatBuildingLink;
+import kr.jipsee.chat.dto.ChatMessageView;
 import kr.jipsee.chat.dto.ChatSource;
-import kr.jipsee.chat.entity.ChatMessage;
 import kr.jipsee.chat.entity.ChatRole;
 import kr.jipsee.global.TimeZones;
 
@@ -16,13 +16,13 @@ public record ChatMessageResponse(
         List<ChatBuildingLink> buildings,
         OffsetDateTime createdAt) {
 
-    public static ChatMessageResponse from(ChatMessage message) {
+    public static ChatMessageResponse from(ChatMessageView message) {
         return new ChatMessageResponse(
-                message.getId(),
-                message.getRole(),
-                message.getContent(),
-                message.getSources() == null ? List.of() : message.getSources(),
-                message.getBuildings() == null ? List.of() : message.getBuildings(),
-                message.getCreatedAt().atZone(TimeZones.SEOUL).toOffsetDateTime());
+                message.id(),
+                message.role(),
+                message.content(),
+                message.sources(),
+                message.buildings(),
+                message.createdAt().atZone(TimeZones.SEOUL).toOffsetDateTime());
     }
 }

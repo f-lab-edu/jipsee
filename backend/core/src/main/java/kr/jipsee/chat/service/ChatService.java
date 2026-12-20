@@ -1,6 +1,7 @@
 package kr.jipsee.chat.service;
 
 import kr.jipsee.chat.dto.ChatAnswer;
+import kr.jipsee.chat.dto.ChatMessageView;
 import kr.jipsee.chat.dto.SavedChat;
 import kr.jipsee.chat.entity.Chat;
 import kr.jipsee.chat.entity.ChatMessage;
@@ -34,7 +35,7 @@ public class ChatService {
         chatMessageRepository.save(ChatMessage.question(chat.getId(), question));
         ChatMessage message = chatMessageRepository.save(ChatMessage.answer(chat.getId(), answer));
 
-        return new SavedChat(chat.getId(), chat.getTitle(), created, message);
+        return new SavedChat(chat.getId(), chat.getTitle(), created, ChatMessageView.from(message));
     }
 
     private String toTitle(String question) {

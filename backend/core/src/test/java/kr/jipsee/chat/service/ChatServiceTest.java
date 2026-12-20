@@ -65,6 +65,9 @@ class ChatServiceTest {
                 chatService.save(userId, null, "KR-1", "전세 계약 전에 확인할 것", answer("답변 본문", "anthropic/claude-haiku-5.5"));
 
         assertThat(saved.created()).isTrue();
+        assertThat(saved.message().role()).isEqualTo(ChatRole.ASSISTANT);
+        assertThat(saved.message().content()).isEqualTo("답변 본문");
+        assertThat(saved.message().sources()).containsExactly(new ChatSource("출처: 국토교통부 실거래가", "2026년 11월 기준", null));
         assertThat(saved.title()).isEqualTo("전세 계약 전에 확인할 것");
         assertThat(chatRepository.findAll())
                 .extracting(Chat::getUserId, Chat::getBuildingId, Chat::getTitle)
