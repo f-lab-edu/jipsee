@@ -152,18 +152,15 @@ class BuildingServiceTest {
         @Test
         @DisplayName("건물 id가 같은 표제부 동을 register에 담고 없으면 빈 목록임")
         void 건물_id가_같은_표제부_동을_register에_담고_없으면_빈_목록임() {
-            // given
             insertRent(1, MAPO, MANGWON, "519", "망원 OO빌라", SEP_15, "59.99", 0);
             jdbcTemplate.update("insert into building_register (management_register_key, building_id, sigungu_code,"
                     + " legal_dong_code, plat_gb_cd, bun, ji, dong_name, household_count)"
                     + " values ('K1', '11440-망원동-519', '11440', '10100', '0', '0519', '0000', '101동', 12)");
 
-            // when
             BuildingInfo linked = buildingService.find(KEY);
             jdbcTemplate.update("delete from building_register");
             BuildingInfo unlinked = buildingService.find(KEY);
 
-            // then
             assertThat(linked.register())
                     .extracting(BuildingRegisterInfo::dongName, BuildingRegisterInfo::householdCount)
                     .containsExactly(tuple("101동", 12));
@@ -173,28 +170,22 @@ class BuildingServiceTest {
         @Test
         @DisplayName("거래 건물명이 없으면 deal_group의 display_name을 이름으로 씀")
         void 거래_건물명이_없으면_deal_group의_display_name을_이름으로_씀() {
-            // given
             insertRent(1, MAPO, MANGWON, "519", null, SEP_15, "59.99", 0);
             insertDealGroup("519", "대장 빌라");
 
-            // when
             BuildingInfo info = buildingService.find(KEY);
 
-            // then
             assertThat(info.name()).isEqualTo("대장 빌라");
         }
 
         @Test
         @DisplayName("거래 건물명이 있으면 deal_group의 display_name보다 우선함")
         void 거래_건물명이_있으면_deal_group의_display_name보다_우선함() {
-            // given
             insertRent(1, MAPO, MANGWON, "519", "망원 OO빌라", SEP_15, "59.99", 0);
             insertDealGroup("519", "대장 빌라");
 
-            // when
             BuildingInfo info = buildingService.find(KEY);
 
-            // then
             assertThat(info.name()).isEqualTo("망원 OO빌라");
         }
 
@@ -381,7 +372,6 @@ class BuildingServiceTest {
         @Test
         @DisplayName("거래 건물명이 없으면 display_name, 그것도 없으면 지번 주소 순으로 대체함")
         void 거래_건물명이_없으면_display_name_그것도_없으면_지번_주소_순으로_대체함() {
-            // given
             loadedAt("RENT_DEAL", LOADED_AT);
             insertBase();
             insertRent(1, MAPO, MANGWON, "600", null, SEP_15, "35.00", 0);
@@ -390,10 +380,8 @@ class BuildingServiceTest {
             insertDealGroup("600", "대장 빌라");
             insertDealGroup("800", "대장 빌라");
 
-            // when
             NearbyDeals result = buildingService.findNearbyDeals(KEY, 12, true, 0);
 
-            // then
             assertThat(result.deals())
                     .extracting(NearbyDealItem::id, NearbyDealItem::buildingName)
                     .containsExactlyInAnyOrder(tuple(1L, "대장 빌라"), tuple(2L, "마포구 망원동 700"), tuple(3L, "이웃빌라"));

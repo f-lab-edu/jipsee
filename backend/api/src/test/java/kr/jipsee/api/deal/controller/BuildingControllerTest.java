@@ -94,7 +94,6 @@ class BuildingControllerTest {
         @Test
         @DisplayName("연결된 표제부가 있으면 register에 dongs만 담고 없으면 null임")
         void 연결된_표제부가_있으면_register에_dongs만_담고_없으면_null임() throws Exception {
-            // given
             BuildingKey key = new BuildingKey("11440", "망원동", "519");
             BuildingKey other = new BuildingKey("11440", "망원동", "520");
             BuildingRegisterInfo dong = new BuildingRegisterInfo("101동", "20150101", 12, 5, 0, "철근콘크리트구조", 1, 8, "1");
@@ -102,11 +101,9 @@ class BuildingControllerTest {
                     .willReturn(new BuildingInfo(key, "망원 OO빌라", "마포구 망원동 519", List.of(), List.of(dong)));
             given(buildingService.find(other)).willReturn(info(other, null));
 
-            // when
             ResultActions linked = mockMvc.perform(get("/buildings/{id}", "11440-망원동-519"));
             ResultActions unlinked = mockMvc.perform(get("/buildings/{id}", "11440-망원동-520"));
 
-            // then
             linked.andExpect(jsonPath("$.data.register.dongs[0].dongName").value("101동"))
                     .andExpect(
                             jsonPath("$.data.register.dongs[0].useApprovalDate").value("20150101"))
