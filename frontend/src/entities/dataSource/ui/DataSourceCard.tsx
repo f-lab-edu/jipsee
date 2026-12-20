@@ -42,9 +42,16 @@ export default function DataSourceCard({
 				</Text>
 			</Box>
 			<HStack {...style.footer}>
-				<Text as="p" {...style.updateLine}>
-					{toUpdateLine(item.updateCycle, item.baseMonth)}
-				</Text>
+				<VStack>
+					<Text as="p" {...style.updateLine}>
+						{toUpdateLine(item.updateCycle, item.baseMonth)}
+					</Text>
+					{item.note && (
+						<Text as="p" {...style.note}>
+							{item.note}
+						</Text>
+					)}
+				</VStack>
 				<Box asChild {...style.originalLink}>
 					<a href={item.originalUrl} target="_blank" rel="noopener noreferrer">
 						<Text {...style.originalLinkText}>
