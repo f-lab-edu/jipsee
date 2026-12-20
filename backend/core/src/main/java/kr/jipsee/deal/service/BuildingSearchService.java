@@ -3,6 +3,8 @@ package kr.jipsee.deal.service;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 import kr.jipsee.deal.dto.BuildingKey;
 import kr.jipsee.deal.dto.CollectSource;
 import kr.jipsee.deal.dto.DealGroupRow;
@@ -28,6 +30,12 @@ public class BuildingSearchService {
     private final DealGroupSearchRepository dealGroupSearchRepository;
     private final CollectStatusService collectStatusService;
     private final RegionService regionService;
+
+    public Set<String> findBuildingIds(String sigunguCode, String legalDongName) {
+        return dealGroupSearchRepository.findLotNumbers(sigunguCode, legalDongName).stream()
+                .map(lotNumber -> new BuildingKey(sigunguCode, legalDongName, lotNumber).id())
+                .collect(Collectors.toSet());
+    }
 
     /**
      * 검색어와 page(0부터)로 건물 한 페이지 조회

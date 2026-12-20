@@ -92,6 +92,40 @@ class BuildingRegisterServiceTest {
     }
 
     @Test
+    @DisplayName("값이 없는 정수와 연면적 컬럼은 null로 저장함")
+    void 값이_없는_정수와_연면적_컬럼은_null로_저장함() {
+        BuildingRegisterRow rowWithoutValues = new BuildingRegisterRow(
+                "NULLS",
+                SIGUNGU_CODE,
+                BJDONG_CODE,
+                "0",
+                "0012",
+                "0003",
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null);
+
+        buildingRegisterService.replaceByDong(SIGUNGU_CODE, BJDONG_CODE, List.of(rowWithoutValues));
+
+        assertThat(jdbcTemplate.queryForObject(
+                        "select count(*) from building_register where management_register_key = 'NULLS'"
+                                + " and household_count is null and above_ground_floor_count is null"
+                                + " and underground_floor_count is null and passenger_elevator_count is null"
+                                + " and indoor_self_propelled_parking_count is null and total_floor_area is null",
+                        Integer.class))
+                .isEqualTo(1);
+    }
+
+    @Test
     @DisplayName("삽입 중 실패하면 기존 행이 유지됨")
     void 삽입_중_실패하면_기존_행이_유지됨() {
         insertRegister("OLD-1", BJDONG_CODE);

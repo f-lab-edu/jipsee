@@ -70,6 +70,14 @@ public class DealGroupSearchRepository {
                         rs.getObject("latest_new_jeonse_date", LocalDate.class)));
     }
 
+    public List<String> findLotNumbers(String sigunguCode, String legalDongName) {
+        return namedParameterJdbcTemplate.queryForList(
+                "select lot_number from deal_group where sigungu_code = :sigunguCode"
+                        + " and legal_dong_name = :legalDongName",
+                new MapSqlParameterSource("sigunguCode", sigunguCode).addValue("legalDongName", legalDongName),
+                String.class);
+    }
+
     private void addNameConditions(List<String> nameWords, List<String> conditions, MapSqlParameterSource params) {
         IntStream.range(0, nameWords.size()).forEach(i -> {
             conditions.add("locate(:name" + i + ", name) > 0");

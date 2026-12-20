@@ -1,8 +1,6 @@
 package kr.jipsee.buildingregister.repository;
 
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 import kr.jipsee.buildingregister.entity.BuildingRegister;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -51,14 +49,5 @@ public class BuildingRegisterBulkRepository {
             statement.setBigDecimal(18, register.getTotalFloorArea());
             statement.setString(19, register.getSeismicDesignApplied());
         });
-    }
-
-    public Set<String> findDealGroupBuildingIds(String sigunguCode, String legalDongName) {
-        return new HashSet<>(jdbcTemplate.queryForList(
-                "select concat(sigungu_code, '-', legal_dong_name, '-', lot_number) from deal_group"
-                        + " where sigungu_code = ? and legal_dong_name = ?",
-                String.class,
-                sigunguCode,
-                legalDongName));
     }
 }

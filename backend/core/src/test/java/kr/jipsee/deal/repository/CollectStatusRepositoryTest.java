@@ -88,8 +88,7 @@ class CollectStatusRepositoryTest {
         }
 
         @Test
-        @DisplayName(
-                "LAW와 BUILDING_REGISTER 행을 포함하고 RENT_DEAL, SALE_DEAL, LAW, BUILDING_REGISTER 순서로 조회하며 그 밖의 출처는 제외함")
+        @DisplayName("LAW와 BUILDING_REGISTER 행을 포함하고 출처 순서로 조회하며 그 밖의 출처는 제외함")
         void LAW와_BUILDING_REGISTER_행을_포함하고_출처_순서로_조회하며_그_밖의_출처는_제외함() {
             insert("LAW", LocalDateTime.of(2026, 11, 19, 4, 5));
             insert("BUILDING_REGISTER", LocalDateTime.of(2026, 11, 19, 4, 3));
