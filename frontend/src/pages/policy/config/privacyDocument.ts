@@ -167,14 +167,6 @@ export const privacyDocument: PolicyDocument = {
 							],
 						},
 						{
-							heading: "Cloudflare, Inc.",
-							rows: [
-								{ label: "위탁 업무", value: "CDN, 봇 차단" },
-								{ label: "위탁 항목", value: "접속 IP, 요청 정보" },
-								{ label: "보유 기간", value: "각 사의 보관 정책에 따름" },
-							],
-						},
-						{
 							heading: "Functional Software, Inc.(Sentry)",
 							rows: [
 								{ label: "위탁 업무", value: "오류 추적" },
@@ -183,7 +175,10 @@ export const privacyDocument: PolicyDocument = {
 									value:
 										"오류 발생 정보. 오류 기록에 접속 IP와 요청 주소가 포함될 수 있음",
 								},
-								{ label: "보유 기간", value: "각 사의 보관 정책에 따름" },
+								{
+									label: "보유 기간",
+									value: "오류 기록은 30일 동안 보관한 뒤 삭제함",
+								},
 							],
 						},
 					],
@@ -221,7 +216,7 @@ export const privacyDocument: PolicyDocument = {
 						},
 						{
 							label: "이전 국가",
-							value: "Oracle Cloud Infrastructure",
+							value: "일본(Oracle Cloud Infrastructure 오사카 리전)",
 						},
 						{ label: "항목", value: "계정, 대화 기록, 접속 기록" },
 						{ label: "시기, 방법", value: "서비스 이용 시 네트워크 전송" },
@@ -274,7 +269,7 @@ export const privacyDocument: PolicyDocument = {
 							label: "이전받는 자",
 							value: "OpenRouter, Inc. (support@openrouter.ai)",
 						},
-						{ label: "이전 국가", value: "미국" },
+						{ label: "이전 국가", value: "미국(OpenRouter, Inc.)" },
 						{ label: "항목", value: "챗봇에 입력한 질문과 대화 내용" },
 						{
 							label: "시기, 방법",
@@ -282,36 +277,11 @@ export const privacyDocument: PolicyDocument = {
 						},
 						{
 							label: "목적, 기간",
-							value: "챗봇 질문을 LLM 제공사로 중계. OpenRouter 정책에 따름",
+							value: "챗봇 질문을 Anthropic으로만 중계. OpenRouter 정책에 따름",
 						},
 						{
 							label: "거부 방법",
 							value: "챗봇을 이용하지 않거나 탈퇴. 거부 시 챗봇 이용 불가",
-						},
-					],
-				},
-				{
-					kind: "rows",
-					heading: "Cloudflare, Inc.",
-					rows: [
-						{
-							label: "법적 근거",
-							value: "「개인정보 보호법」 제28조의8 제1항 제3호 가목(처리위탁)",
-						},
-						{
-							label: "이전받는 자",
-							value: "Cloudflare, Inc. (privacyquestions@cloudflare.com)",
-						},
-						{ label: "이전 국가", value: "미국 등 서버 소재 국가" },
-						{ label: "항목", value: "접속 IP, 요청 정보" },
-						{ label: "시기, 방법", value: "서비스 이용 시 네트워크 전송" },
-						{
-							label: "목적, 기간",
-							value: "CDN, 봇 차단. 각 사의 보관 정책에 따름",
-						},
-						{
-							label: "거부 방법",
-							value: "서비스를 이용하지 않거나 탈퇴. 거부 시 서비스 이용 불가",
 						},
 					],
 				},
@@ -327,7 +297,7 @@ export const privacyDocument: PolicyDocument = {
 							label: "이전받는 자",
 							value: "Functional Software, Inc.(Sentry) (compliance@sentry.io)",
 						},
-						{ label: "이전 국가", value: "미국" },
+						{ label: "이전 국가", value: "미국(데이터 저장 지역 US)" },
 						{
 							label: "항목",
 							value:
@@ -339,7 +309,7 @@ export const privacyDocument: PolicyDocument = {
 						},
 						{
 							label: "목적, 기간",
-							value: "오류 추적. 각 사의 보관 정책에 따름",
+							value: "오류 추적. 오류 기록은 30일 동안 보관한 뒤 삭제함",
 						},
 						{
 							label: "거부 방법",
