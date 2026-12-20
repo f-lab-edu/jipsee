@@ -25,5 +25,5 @@ create table building_register (
 ) comment "건축물대장 표제부 동";
 
 alter table deal_group
-    add column display_name varchar(100) comment "표시 이름. 거래 이름(name)이 없고 건물 id가 일치하는 건축물대장 동들에서 비어 있지 않은 건물명이 한 가지일 때만 그 값. 그 외에는 null"
+    add column display_name varchar(200) comment "표시 이름. 거래 이름(name)이 없고 건물 id가 일치하는 건축물대장 동들에서 비어 있지 않은 건물명이 한 가지일 때만 그 값. 그 외에는 null"
     after name;

@@ -152,6 +152,10 @@ class DealGroupRefreshRepositoryTest {
         insertRegister("R8", "5", "");
         insertRegister("R9", "5", "다복빌라");
 
+        String longName = "가".repeat(200);
+        insertRent("6", null, LocalDate.of(2026, 1, 1));
+        insertRegister("R10", "6", longName);
+
         dealGroupRefreshRepository.rebuild();
 
         assertThat(displayName("1")).isEqualTo("행복빌라");
@@ -159,6 +163,7 @@ class DealGroupRefreshRepositoryTest {
         assertThat(displayName("3")).isNull();
         assertThat(displayName("4")).isNull();
         assertThat(displayName("5")).isEqualTo("다복빌라");
+        assertThat(displayName("6")).isEqualTo(longName);
     }
 
     @Test
