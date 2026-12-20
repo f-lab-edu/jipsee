@@ -28,7 +28,7 @@ export const C12_ID2_WOLSE: C12State = {
 	id: 2,
 	q: "?type=wolse",
 	title: C12_NONE,
-	secM: 282,
+	secM: 264,
 	secD: 311,
 	label: "id 2 월세",
 };
@@ -39,7 +39,7 @@ export const C12_STATES: C12State[] = [
 		id: 2,
 		q: "",
 		title: C12_NONE,
-		secM: 282,
+		secM: 264,
 		secD: 311,
 		label: "id 2 전세",
 	},
