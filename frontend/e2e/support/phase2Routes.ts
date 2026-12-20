@@ -23,10 +23,3 @@ export const PHASE1_BOTTOM_NAV_SKIP_REASON =
 	"1단계에서는 하단 내비게이션이 없음(src/shared/config/phase2Routes.ts)";
 
 export const CHAT_TAB_OFF = !chatRoutesEnabled;
-export const CHAT_TAB_SKIP_REASON =
-	"chatRoutesEnabled가 false인 동안 하단 내비게이션에 집사 탭이 없음(src/shared/config/chatRoutes.ts)";
-
-export const CHAT_OFF =
-	!chatRoutesEnabled && process.env.CHAT_ROUTES_FORCE_ENABLED !== "true";
-export const CHAT_SKIP_REASON =
-	"chatRoutesEnabled가 false이고 CHAT_ROUTES_FORCE_ENABLED가 true가 아니면 챗봇 경로가 404임(src/shared/config/chatRoutes.ts)";

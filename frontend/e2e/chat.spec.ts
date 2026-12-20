@@ -14,13 +14,13 @@ import { caseId } from "./support/caseId";
 import { CHAT_SCENARIO, LOGGED_IN } from "./support/chat/chatScenario";
 import { CHAT_COLORS, CHAT_TEXT } from "./support/chat/chatTexts";
 import { expectedHistoryTimes } from "./support/chat/historyTimes";
+import { isChatRouteServed } from "./support/chat/isChatRouteServed";
 import { readChatBubble } from "./support/chat/readChatBubble";
 import { sendQuestion } from "./support/chat/sendQuestion";
 import { isDimmedAt } from "./support/dialog/isDimmedAt";
 import { gotoAndSettle } from "./support/gotoAndSettle";
 import {
-	CHAT_OFF,
-	CHAT_SKIP_REASON,
+	CHAT_TAB_OFF,
 	PHASE2_OFF,
 	PHASE2_SKIP_REASON,
 } from "./support/phase2Routes";
@@ -32,7 +32,13 @@ import { waitForFrames } from "./support/waitForFrames";
 import { waitForQuiet } from "./support/waitForQuiet";
 
 test.skip(PHASE2_OFF, PHASE2_SKIP_REASON);
-test.skip(CHAT_OFF, CHAT_SKIP_REASON);
+
+test.beforeEach(async ({ request }) => {
+	test.skip(
+		!(await isChatRouteServed(request)),
+		"서버가 챗봇 경로를 404로 응답함(서버의 chatRoutesEnabled와 CHAT_ROUTES_FORCE_ENABLED 확인)",
+	);
+});
 
 const TABLET = { width: 768, height: 1024 };
 const THEMES = ["light", "dark"] as const;
@@ -124,6 +130,10 @@ test.describe("라우트와 하단 내비게이션", () => {
 		test(`${caseId("CH1", 9 + index)} ${viewport.width}에서 집사 탭은 /chat에서 page, /chat/history와 /chat/1에서 true이고 href가 /chat임`, async ({
 			page,
 		}) => {
+			test.skip(
+				CHAT_TAB_OFF,
+				"chatRoutesEnabled가 false인 동안 하단 내비게이션에 집사 탭이 없음",
+			);
 			await page.setViewportSize(viewport);
 			const tab = page.locator('[data-area="bottom-nav-chat"]');
 			await gotoAndSettle(page, "/chat");

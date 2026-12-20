@@ -1,8 +1,8 @@
 import { postChatMessage } from "@/entities/chat/api/postChatMessage";
 import { getSession } from "@/entities/session/api/getSession";
 import { rejectForeignOrigin } from "@/shared/api/rejectForeignOrigin";
-import { isChatRoutesEnabled } from "@/shared/config/chatRoutes";
 import { phase2RoutesEnabled } from "@/shared/config/phase2Routes";
+import { isChatRoutesEnabled } from "@/shared/lib/chatRoutes/isChatRoutesEnabled";
 
 export const dynamic = "force-dynamic";
 

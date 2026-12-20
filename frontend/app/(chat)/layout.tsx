@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { getSession } from "@/entities/session/api/getSession";
-import { isChatRoutesEnabled } from "@/shared/config/chatRoutes";
 import { phase2RoutesEnabled } from "@/shared/config/phase2Routes";
+import { isChatRoutesEnabled } from "@/shared/lib/chatRoutes/isChatRoutesEnabled";
 import PageColumn from "@/shared/ui/PageColumn";
 import BottomNav from "@/widgets/bottomNav/ui/BottomNav";
 import Footer from "@/widgets/footer/ui/Footer";
