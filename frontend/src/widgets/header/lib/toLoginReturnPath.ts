@@ -11,8 +11,16 @@ export function toLoginReturnPath(
 
 	const [currentRoute] = currentPath.split("?");
 
-	if (decodeURIComponent(currentRoute) !== decodeURIComponent(pathname)) {
-		return currentPath;
+	try {
+		if (decodeURIComponent(currentRoute) !== decodeURIComponent(pathname)) {
+			return currentPath;
+		}
+	} catch (error) {
+		if (error instanceof URIError) {
+			return currentPath;
+		}
+
+		throw error;
 	}
 
 	if (search === "") {

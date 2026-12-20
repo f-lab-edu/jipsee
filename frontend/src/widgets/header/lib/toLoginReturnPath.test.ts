@@ -32,6 +32,10 @@ describe("toLoginReturnPath", () => {
 		expect(toLoginReturnPath("/", "/buildings/없는-건물", "a=1")).toBe("/");
 	});
 
+	it("경로의 퍼센트 인코딩이 잘못되면 예외 없이 화면이 넘긴 경로를 반환함", () => {
+		expect(toLoginReturnPath("/", "/%E0%A4%A", "a=1")).toBe("/");
+	});
+
 	it("훅 값이 null이면 화면이 넘긴 경로를 반환함", () => {
 		expect(toLoginReturnPath("/search?keyword=노원", null, null)).toBe(
 			"/search?keyword=노원",
