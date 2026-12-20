@@ -67,7 +67,6 @@ public final class PublicDataItem {
         return value;
     }
 
-    /** BigDecimal 반환. 값이 없으면 null */
     public BigDecimal optionalDecimal(String field) {
         String text = optionalText(field);
         if (text == null) {
