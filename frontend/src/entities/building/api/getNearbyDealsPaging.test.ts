@@ -5,6 +5,7 @@ import type { NearbyDeal } from "@/entities/building/model/nearbyDeal";
 vi.mock("@/entities/building/api/nearbyDealsMock", () => {
 	const deals: NearbyDeal[] = Array.from({ length: 45 }, (_, index) => ({
 		id: index + 1,
+		buildingId: `11440-망원동-${index + 100}-1`,
 		type: "jeonse",
 		buildingName: "한강빌라",
 		month: { year: 2026, month: 7 },

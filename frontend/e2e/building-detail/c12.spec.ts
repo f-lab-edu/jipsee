@@ -64,9 +64,9 @@ for (const layout of LAYOUTS) {
 					st.title ? 1 : 0,
 				);
 				t.eq(
-					`${l} 섹션 안 note 개수(확정일자 포함)`,
+					`${l} 섹션 안 note 개수(조건 확장만)`,
 					await parts.notes.count(),
-					st.title ? 2 : 1,
+					st.title ? 1 : 0,
 				);
 				if (st.title) {
 					t.eq(

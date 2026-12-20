@@ -3,6 +3,7 @@ import type { NearbyDeal } from "@/entities/building/model/nearbyDeal";
 const jeonseDeals: NearbyDeal[] = [
 	{
 		id: 1,
+		buildingId: "11440-망원동-101-1",
 		type: "jeonse",
 		buildingName: "한강빌라",
 		month: { year: 2026, month: 7 },
@@ -13,6 +14,7 @@ const jeonseDeals: NearbyDeal[] = [
 	},
 	{
 		id: 2,
+		buildingId: "11440-망원동-102-1",
 		type: "jeonse",
 		buildingName: "성산빌라",
 		month: { year: 2026, month: 5 },
@@ -23,6 +25,7 @@ const jeonseDeals: NearbyDeal[] = [
 	},
 	{
 		id: 3,
+		buildingId: "11440-망원동-103-1",
 		type: "jeonse",
 		buildingName: "서교맨션",
 		month: { year: 2026, month: 3 },
@@ -33,6 +36,7 @@ const jeonseDeals: NearbyDeal[] = [
 	},
 	{
 		id: 4,
+		buildingId: "11440-망원동-104-1",
 		type: "jeonse",
 		buildingName: "합정하우스",
 		month: { year: 2026, month: 1 },
@@ -43,6 +47,7 @@ const jeonseDeals: NearbyDeal[] = [
 	},
 	{
 		id: 5,
+		buildingId: "11440-망원동-105-1",
 		type: "jeonse",
 		buildingName: "한강빌라 2차",
 		month: { year: 2025, month: 11 },
@@ -53,6 +58,7 @@ const jeonseDeals: NearbyDeal[] = [
 	},
 	{
 		id: 6,
+		buildingId: "11440-망원동-106-1",
 		type: "jeonse",
 		buildingName: "연남빌라",
 		month: { year: 2025, month: 11 },
@@ -63,6 +69,7 @@ const jeonseDeals: NearbyDeal[] = [
 	},
 	{
 		id: 7,
+		buildingId: "11440-망원동-107-1",
 		type: "jeonse",
 		buildingName: "한강맨션",
 		month: { year: 2025, month: 10 },
@@ -73,6 +80,7 @@ const jeonseDeals: NearbyDeal[] = [
 	},
 	{
 		id: 8,
+		buildingId: "11440-망원동-108-1",
 		type: "jeonse",
 		buildingName: "성산하우스",
 		month: { year: 2025, month: 9 },
@@ -83,6 +91,7 @@ const jeonseDeals: NearbyDeal[] = [
 	},
 	{
 		id: 9,
+		buildingId: "11440-망원동-109-1",
 		type: "jeonse",
 		buildingName: "서교빌라",
 		month: { year: 2025, month: 8 },
@@ -93,6 +102,7 @@ const jeonseDeals: NearbyDeal[] = [
 	},
 	{
 		id: 10,
+		buildingId: "11440-망원동-110-1",
 		type: "jeonse",
 		buildingName: "합정빌라",
 		month: { year: 2025, month: 7 },
@@ -103,6 +113,7 @@ const jeonseDeals: NearbyDeal[] = [
 	},
 	{
 		id: 11,
+		buildingId: "11440-망원동-111-1",
 		type: "jeonse",
 		buildingName: "상암빌라",
 		month: { year: 2025, month: 6 },
@@ -113,6 +124,7 @@ const jeonseDeals: NearbyDeal[] = [
 	},
 	{
 		id: 12,
+		buildingId: "11440-망원동-112-1",
 		type: "jeonse",
 		buildingName: "당인맨션",
 		month: { year: 2025, month: 5 },
@@ -123,6 +135,7 @@ const jeonseDeals: NearbyDeal[] = [
 	},
 	{
 		id: 13,
+		buildingId: "11440-망원동-113-1",
 		type: "jeonse",
 		buildingName: "도화하우스",
 		month: { year: 2025, month: 4 },
@@ -133,6 +146,7 @@ const jeonseDeals: NearbyDeal[] = [
 	},
 	{
 		id: 14,
+		buildingId: "11440-망원동-114-1",
 		type: "jeonse",
 		buildingName: "신수빌라",
 		month: { year: 2025, month: 3 },
@@ -146,6 +160,7 @@ const jeonseDeals: NearbyDeal[] = [
 const wolseDeals: NearbyDeal[] = [
 	{
 		id: 1,
+		buildingId: "11440-망원동-201-1",
 		type: "wolse",
 		buildingName: "한강빌라",
 		month: { year: 2026, month: 8 },
@@ -156,6 +171,7 @@ const wolseDeals: NearbyDeal[] = [
 	},
 	{
 		id: 2,
+		buildingId: "11440-망원동-202-1",
 		type: "wolse",
 		buildingName: "성산빌라",
 		month: { year: 2026, month: 6 },
@@ -166,6 +182,7 @@ const wolseDeals: NearbyDeal[] = [
 	},
 	{
 		id: 3,
+		buildingId: "11440-망원동-203-1",
 		type: "wolse",
 		buildingName: "서교맨션",
 		month: { year: 2026, month: 4 },
@@ -176,6 +193,7 @@ const wolseDeals: NearbyDeal[] = [
 	},
 	{
 		id: 4,
+		buildingId: "11440-망원동-204-1",
 		type: "wolse",
 		buildingName: "합정하우스",
 		month: { year: 2026, month: 2 },
@@ -186,6 +204,7 @@ const wolseDeals: NearbyDeal[] = [
 	},
 	{
 		id: 5,
+		buildingId: "11440-망원동-205-1",
 		type: "wolse",
 		buildingName: "한강빌라 2차",
 		month: { year: 2025, month: 12 },
@@ -196,6 +215,7 @@ const wolseDeals: NearbyDeal[] = [
 	},
 	{
 		id: 6,
+		buildingId: "11440-망원동-206-1",
 		type: "wolse",
 		buildingName: "연남빌라",
 		month: { year: 2025, month: 11 },
@@ -206,6 +226,7 @@ const wolseDeals: NearbyDeal[] = [
 	},
 	{
 		id: 7,
+		buildingId: "11440-망원동-207-1",
 		type: "wolse",
 		buildingName: "한강맨션",
 		month: { year: 2025, month: 10 },
@@ -216,6 +237,7 @@ const wolseDeals: NearbyDeal[] = [
 	},
 	{
 		id: 8,
+		buildingId: "11440-망원동-208-1",
 		type: "wolse",
 		buildingName: "성산하우스",
 		month: { year: 2025, month: 9 },
@@ -226,6 +248,7 @@ const wolseDeals: NearbyDeal[] = [
 	},
 	{
 		id: 9,
+		buildingId: "11440-망원동-209-1",
 		type: "wolse",
 		buildingName: "서교빌라",
 		month: { year: 2025, month: 8 },
@@ -236,13 +259,13 @@ const wolseDeals: NearbyDeal[] = [
 	},
 ];
 
-// 더 보기 확인용 거래. 전세 45건은 20건씩 3페이지, 월세 21건은 2페이지
 function createPagingDeals(
 	type: NearbyDeal["type"],
 	length: number,
 ): NearbyDeal[] {
 	return Array.from({ length }, (_, index) => ({
 		id: index + 1,
+		buildingId: `11440-망원동-${(type === "jeonse" ? 300 : 400) + index + 1}-1`,
 		type,
 		buildingName: `망원마을 ${index + 1}차`,
 		month: { year: 2026, month: (index % 12) + 1 },

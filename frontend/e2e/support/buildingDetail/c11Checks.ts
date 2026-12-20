@@ -6,12 +6,12 @@ import {
 	C11_HEADS,
 	C11_NOTICE,
 	C11_SUMMARY,
-	C11_TOKENS,
 	type C11Row,
 } from "./c11Fixtures";
 import { hexToRgb } from "./hexToRgb";
 import type { T } from "./makeT";
 import { readTextMetrics, rectOf } from "./measure";
+import { seedBadgeStyle } from "./seedBadgeStyle";
 
 type Layout = "mobile" | "desktop";
 
@@ -24,6 +24,7 @@ export function c11Parts(page: Page, layout: Layout) {
 		summary: section.getByText(/^조건에 맞는 거래 .*건을 찾았어요/),
 		count: section.getByText(/^\d+건$/),
 		base: section.getByText(C11_BASE, { exact: true }),
+		filter: section.locator(`[data-area="nearby-filter-${layout}"]`),
 		area: section.getByText("이 건물 거래 면적 ±10㎡로 고정돼요", {
 			exact: true,
 		}),
@@ -140,13 +141,13 @@ export async function c11CheckSummary(
 	);
 	const summaryBox = await rectOf(p.summary);
 	const baseBox = await rectOf(p.base);
-	const areaBox = await rectOf(p.area);
+	const filterBox = await rectOf(p.filter);
 	t.near(`${label} 문구 x가 안쪽 왼쪽 끝`, summaryBox.x, b.l, 1);
 	t.near(`${label} 기준 월 오른쪽 끝이 안쪽 오른쪽 끝`, baseBox.r, b.r, 1);
-	// 모바일 건수 줄은 위 padding 4가 있어 글자 상자 위에서 4 더 올라감. 데스크톱 필터 상자는 아래 padding 16이 있음
+	// 모바일 건수 줄은 위 padding 4가 있어 글자 상자 위에서 4 더 올라감
 	t.near(
 		`${label} 줄이 필터 바로 아래 ${mob ? 16 : 20}`,
-		summaryBox.y - (mob ? 4 : 0) - (areaBox.b + (mob ? 0 : 16)),
+		summaryBox.y - (mob ? 4 : 0) - filterBox.b,
 		mob ? 16 : 20,
 		1.5,
 	);
@@ -160,6 +161,7 @@ export async function c11CheckRows(
 	label: string,
 ) {
 	const p = c11Parts(t.page, layout);
+	const isWolse = t.page.url().includes("type=wolse");
 	t.eq(`${label} 행 개수`, await p.rows.count(), rows.length);
 	if (layout === "desktop" && rows.length > 0) {
 		t.eq(
@@ -186,8 +188,33 @@ export async function c11CheckRows(
 				1,
 			);
 		}
+		const links = row.getByRole("link");
+		t.eq(`${prefix} 링크 개수`, await links.count(), 1);
+		t.eq(
+			`${prefix} 링크 주소가 그 거래 건물 상세`,
+			await links.first().getAttribute("href"),
+			`/buildings/${encodeURIComponent(`11440-망원동-${(isWolse ? 200 : 100) + index + 1}-1`)}`,
+		);
+		const chipStyle = await readStyle(row.getByText(chip, { exact: true }), [
+			"color",
+		]);
+		t.color(
+			`${prefix} 구분 칩 글자 색이 거래 이력 ${isWolse ? "월세" : "전세"} 구분 뱃지와 같음`,
+			chipStyle.color,
+			(await seedBadgeStyle(t.page, isWolse ? "wolse" : "jeonse")).color,
+		);
 		if (layout === "desktop") {
-			t.eq(`${prefix} cell 개수`, await row.getByRole("cell").count(), 5);
+			const cells = row.getByRole("cell");
+			t.eq(`${prefix} cell 개수`, await cells.count(), 5);
+			const widths: number[] = [];
+			for (let k = 1; k < 5; k++) {
+				widths.push((await rectOf(cells.nth(k))).w);
+			}
+			t.eq(
+				`${prefix} 구분 80, 계약 110, 면적 90, 금액 200 열 너비`,
+				widths.map(Math.round),
+				[80, 110, 90, 200],
+			);
 			const order: number[] = [];
 			for (const value of [chip, month, area, amount]) {
 				order.push((await rectOf(row.getByText(value, { exact: true }))).x);
@@ -223,137 +250,14 @@ export async function c11CheckStructure(
 	);
 }
 
-/** 확정일자 안내 상자 */
-export async function c11CheckNotice(t: T, layout: Layout, label: string) {
-	const k = C11_TOKENS[t.theme];
-	const mob = layout === "mobile";
+/** 주변 전월세 거래 영역에 확정일자 안내와 면적 고정 문구가 없음 */
+export async function c11CheckNoNotice(t: T, layout: Layout, label: string) {
 	const p = c11Parts(t.page, layout);
-	t.eq(`${label} 확정일자 안내 개수`, await p.confirmed.count(), 1);
-	const note = p.confirmed;
-	const text = note.getByText(C11_NOTICE, { exact: true });
-	t.eq(`${label} 안내 문구`, await text.count(), 1);
-	const noteBox = await rectOf(note);
-	const textBox = await rectOf(text);
-	const textStyle = await readStyle(text, [
-		"font-size",
-		"line-height",
-		"font-weight",
-		"color",
-	]);
-	const noteStyle = await readStyle(note, [
-		"background-color",
-		"border-top-left-radius",
-		"padding-top",
-		"padding-right",
-		"padding-bottom",
-		"padding-left",
-	]);
+	t.eq(`${label} 확정일자 안내 개수`, await p.confirmed.count(), 0);
 	t.eq(
-		`${label} 안내 글자 14/20 regular`,
-		[
-			textStyle["font-size"],
-			textStyle["line-height"],
-			textStyle["font-weight"],
-		],
-		["14px", "20px", "400"],
+		`${label} 확정일자 안내 문구 개수`,
+		await p.section.getByText(C11_NOTICE, { exact: true }).count(),
+		0,
 	);
-	t.color(
-		`${label} 안내 배경 bg.informativeWeak`,
-		noteStyle["background-color"],
-		hexToRgb(k.informativeWeak),
-	);
-	t.color(
-		`${label} 안내 글자색 fg.informativeContrast`,
-		textStyle.color,
-		hexToRgb(k.informativeContrast),
-	);
-	t.eq(`${label} 안내 둥글기 12`, noteStyle["border-top-left-radius"], "12px");
-	t.ok(`${label} 안내 높이 50 이상`, noteBox.h >= 49.5, noteBox.h, "≥ 50");
-	const icon = note.locator("svg");
-	const iconBox = await rectOf(icon);
-	t.eq(
-		`${label} 아이콘 aria-hidden`,
-		await icon.getAttribute("aria-hidden"),
-		"true",
-	);
-	t.color(
-		`${label} 안내 아이콘색 fg.informativeContrast`,
-		(await readStyle(icon, ["color"])).color,
-		hexToRgb(k.informativeContrast),
-	);
-	const section = await rectOf(p.section);
-	if (mob) {
-		t.eq(
-			`${label} 안내 padding 14/16`,
-			[
-				noteStyle["padding-top"],
-				noteStyle["padding-right"],
-				noteStyle["padding-bottom"],
-				noteStyle["padding-left"],
-			],
-			["14px", "16px", "14px", "16px"],
-		);
-		t.near(`${label} 아이콘 크기 18`, iconBox.w, 18, 0.5);
-		t.near(
-			`${label} 아이콘 y(상자 위 + 14 + 1)`,
-			iconBox.y,
-			noteBox.y + 15,
-			0.5,
-		);
-		t.near(`${label} 아이콘 x(상자 x + 16)`, iconBox.x, noteBox.x + 16, 0.5);
-		t.near(
-			`${label} 문구 x(상자 x + 16 + 18 + 10)`,
-			textBox.x,
-			noteBox.x + 44,
-			1,
-		);
-		t.near(`${label} 상자 x`, noteBox.x, section.x + 16, 0.5);
-		t.near(`${label} 상자 w`, noteBox.w, section.w - 32, 0.5);
-		t.near(`${label} 섹션 아래 padding 24`, section.b - noteBox.b, 24, 0.5);
-	} else {
-		t.eq(
-			`${label} 안내 padding 14/18`,
-			[
-				noteStyle["padding-top"],
-				noteStyle["padding-right"],
-				noteStyle["padding-bottom"],
-				noteStyle["padding-left"],
-			],
-			["14px", "18px", "14px", "18px"],
-		);
-		t.near(`${label} 아이콘 크기 20`, iconBox.w, 20, 0.5);
-		t.near(
-			`${label} 아이콘 세로 가운데`,
-			iconBox.y + 10,
-			noteBox.y + noteBox.h / 2,
-			1,
-		);
-		t.near(`${label} 아이콘 x(상자 x + 18)`, iconBox.x, noteBox.x + 18, 0.5);
-		t.near(
-			`${label} 문구 x(상자 x + 18 + 20 + 10)`,
-			textBox.x,
-			noteBox.x + 48,
-			1,
-		);
-		t.near(
-			`${label} 문구 세로 가운데`,
-			textBox.y + textBox.h / 2,
-			noteBox.y + noteBox.h / 2,
-			1.5,
-		);
-		t.near(`${label} 안내 높이 50(한 줄)`, noteBox.h, 50, 0.5);
-		t.near(
-			`${label} 상자 x(카드 x + border 1 + padding 32)`,
-			noteBox.x,
-			section.x + 33,
-			0.5,
-		);
-		t.near(`${label} 상자 w`, noteBox.w, section.w - 66, 0.5);
-		t.near(
-			`${label} 섹션 아래(padding 28 + border 1)`,
-			section.b - noteBox.b,
-			29,
-			0.5,
-		);
-	}
+	t.eq(`${label} 면적 고정 문구 개수`, await p.area.count(), 0);
 }

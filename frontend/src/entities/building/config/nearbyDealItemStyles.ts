@@ -9,7 +9,6 @@ import { typography } from "@/shared/config/typography";
 export interface NearbyDealItemStyle {
 	item: HStackProps;
 	body: VStackProps;
-	name: TextProps;
 	meta: HStackProps;
 	metaText: TextProps;
 	amountBox: BoxProps;
@@ -18,6 +17,7 @@ export interface NearbyDealItemStyle {
 
 export const nearbyDealItemStyles: NearbyDealItemStyle = {
 	item: {
+		position: "relative",
 		alignItems: "center",
 		justifyContent: "space-between",
 		gap: "x3",
@@ -26,19 +26,13 @@ export const nearbyDealItemStyles: NearbyDealItemStyle = {
 		borderColor: "stroke.neutralMuted",
 	},
 	body: { gap: "x1", minWidth: "0px" },
-	name: {
-		...typography.size15,
-		fontWeight: "bold",
-		color: "fg.neutral",
-		maxLines: 1,
-	},
 	meta: { gap: "x2" },
 	metaText: { ...typography.size13, color: "fg.neutralMuted" },
 	amountBox: {
 		display: "flex",
 		justifyContent: "flex-end",
 		flexShrink: 0,
-		maxWidth: "55%",
+		maxWidth: "45%",
 	},
 	amount: {
 		...typography.size15,

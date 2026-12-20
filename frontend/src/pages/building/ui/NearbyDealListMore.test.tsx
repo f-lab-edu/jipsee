@@ -12,6 +12,7 @@ import NearbyDealListMore from "@/pages/building/ui/NearbyDealListMore";
 function createDeals(from: number, to: number): NearbyDeal[] {
 	return Array.from({ length: to - from + 1 }, (_, index) => ({
 		id: from + index,
+		buildingId: `11440-망원동-${from + index + 100}-1`,
 		type: "jeonse",
 		buildingName: `건물 ${from + index}`,
 		month: { year: 2026, month: 7 },
