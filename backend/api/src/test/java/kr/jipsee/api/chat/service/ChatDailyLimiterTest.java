@@ -9,42 +9,32 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.stream.IntStream;
+import kr.jipsee.RedisTestcontainersConfiguration;
 import kr.jipsee.global.TimeZones;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.data.redis.connection.RedisStandaloneConfiguration;
-import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
+import org.springframework.boot.data.redis.autoconfigure.DataRedisAutoConfiguration;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnectionAutoConfiguration;
+import org.springframework.context.annotation.Import;
 import org.springframework.data.redis.core.StringRedisTemplate;
-import org.testcontainers.containers.GenericContainer;
 
+@SpringBootTest(classes = ChatDailyLimiterTest.RedisOnly.class)
+@Import(RedisTestcontainersConfiguration.class)
 class ChatDailyLimiterTest {
 
-    private static final GenericContainer<?> REDIS = new GenericContainer<>("redis:8.2.11").withExposedPorts(6379);
-    private static LettuceConnectionFactory connectionFactory;
-    private static StringRedisTemplate redisTemplate;
+    @ImportAutoConfiguration({DataRedisAutoConfiguration.class, ServiceConnectionAutoConfiguration.class})
+    static class RedisOnly {}
 
-    @BeforeAll
-    static void startRedis() {
-        REDIS.start();
-        connectionFactory = new LettuceConnectionFactory(
-                new RedisStandaloneConfiguration(REDIS.getHost(), REDIS.getFirstMappedPort()));
-        connectionFactory.afterPropertiesSet();
-        redisTemplate = new StringRedisTemplate(connectionFactory);
-        redisTemplate.afterPropertiesSet();
-    }
-
-    @AfterAll
-    static void stopRedis() {
-        connectionFactory.destroy();
-        REDIS.stop();
-    }
+    @Autowired
+    StringRedisTemplate redisTemplate;
 
     @BeforeEach
     void flush() {
-        redisTemplate.getConnectionFactory().getConnection().serverCommands().flushAll();
+        redisTemplate.delete(redisTemplate.keys("chat:daily:*"));
     }
 
     private ChatDailyLimiter limiterAt(String instant) {

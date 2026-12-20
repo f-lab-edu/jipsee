@@ -79,8 +79,8 @@ class TurnstileClientTest {
     }
 
     @Test
-    @DisplayName("토큰이 없거나 빈 값이면 호출하지 않고 REJECTED")
-    void 토큰이_없거나_빈_값이면_호출하지_않고_REJECTED() {
+    @DisplayName("토큰이 없거나 빈 값이면 호출하지 않고 REJECTED를 반환함")
+    void 토큰이_없거나_빈_값이면_호출하지_않고_REJECTED를_반환함() {
         TurnstileClient client = client();
 
         assertThat(client.verify(null)).isEqualTo(TurnstileResult.REJECTED);
@@ -89,16 +89,16 @@ class TurnstileClientTest {
     }
 
     @Test
-    @DisplayName("실패 응답이면 REJECTED")
-    void 실패_응답이면_REJECTED() {
+    @DisplayName("실패 응답이면 REJECTED를 반환함")
+    void 실패_응답이면_REJECTED를_반환함() {
         responseBody = FAILED_BODY;
 
         assertThat(client().verify("fake")).isEqualTo(TurnstileResult.REJECTED);
     }
 
     @Test
-    @DisplayName("5xx 응답이면 UNAVAILABLE")
-    void 오백번대_응답이면_UNAVAILABLE() {
+    @DisplayName("5xx 응답이면 UNAVAILABLE을 반환함")
+    void 서버_오류_5xx_응답이면_UNAVAILABLE을_반환함() {
         status = 503;
         responseBody = "unavailable";
 
@@ -106,8 +106,8 @@ class TurnstileClientTest {
     }
 
     @Test
-    @DisplayName("읽기 시간 초과면 UNAVAILABLE")
-    void 읽기_시간_초과면_UNAVAILABLE() {
+    @DisplayName("읽기 시간 초과면 UNAVAILABLE을 반환함")
+    void 읽기_시간_초과면_UNAVAILABLE을_반환함() {
         delayMillis = 1500;
         TurnstileClient client =
                 client("http://127.0.0.1:" + server.getAddress().getPort(), Duration.ofMillis(200));
@@ -116,12 +116,21 @@ class TurnstileClientTest {
     }
 
     @Test
-    @DisplayName("연결에 실패하면 UNAVAILABLE")
-    void 연결에_실패하면_UNAVAILABLE() {
+    @DisplayName("연결에 실패하면 UNAVAILABLE을 반환함")
+    void 연결에_실패하면_UNAVAILABLE을_반환함() {
         int port = server.getAddress().getPort();
         server.stop(0);
 
         assertThat(client("http://127.0.0.1:" + port, Duration.ofSeconds(2)).verify("token-1"))
                 .isEqualTo(TurnstileResult.UNAVAILABLE);
+    }
+
+    @Test
+    @DisplayName("설정의 문자열 표현에 비밀 키가 나타나지 않음")
+    void 설정의_문자열_표현에_비밀_키가_나타나지_않음() {
+        TurnstileProperties properties =
+                new TurnstileProperties("http://127.0.0.1", SECRET, Duration.ofSeconds(1), Duration.ofSeconds(2));
+
+        assertThat(properties.toString()).doesNotContain(SECRET).contains("secretKey=***");
     }
 }

@@ -13,13 +13,13 @@ public record ChatResponse(
         String buildingName,
         List<ChatMessageResponse> messages) {
 
-    public static ChatResponse from(ChatDetail detail, String buildingName) {
+    public static ChatResponse from(ChatDetail detail) {
         return new ChatResponse(
                 detail.id(),
                 detail.title(),
                 detail.lastMessageAt().atZone(TimeZones.SEOUL).toOffsetDateTime(),
                 detail.buildingId(),
-                buildingName,
+                detail.buildingName(),
                 detail.messages().stream().map(ChatMessageResponse::from).toList());
     }
 }

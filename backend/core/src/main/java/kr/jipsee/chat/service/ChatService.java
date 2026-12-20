@@ -10,6 +10,9 @@ import kr.jipsee.chat.entity.Chat;
 import kr.jipsee.chat.entity.ChatMessage;
 import kr.jipsee.chat.repository.ChatMessageRepository;
 import kr.jipsee.chat.repository.ChatRepository;
+import kr.jipsee.deal.dto.BuildingInfo;
+import kr.jipsee.deal.dto.BuildingKey;
+import kr.jipsee.deal.service.BuildingService;
 import kr.jipsee.global.exception.BusinessException;
 import kr.jipsee.global.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
@@ -27,6 +30,7 @@ public class ChatService {
 
     private final ChatRepository chatRepository;
     private final ChatMessageRepository chatMessageRepository;
+    private final BuildingService buildingService;
 
     @Transactional
     public SavedChat save(long userId, Long chatId, String buildingId, String question, ChatAnswer answer) {
@@ -54,6 +58,7 @@ public class ChatService {
                 chat.getId(),
                 chat.getTitle(),
                 chat.getBuildingId(),
+                findBuildingName(chat.getBuildingId()),
                 messages.get(messages.size() - 1).createdAt(),
                 messages);
     }
@@ -61,6 +66,19 @@ public class ChatService {
     @Transactional
     public void delete(long userId, long chatId) {
         chatRepository.delete(findOwned(userId, chatId));
+    }
+
+    private String findBuildingName(String buildingId) {
+        return BuildingKey.parse(buildingId).map(this::findBuildingNameOrNull).orElse(null);
+    }
+
+    private String findBuildingNameOrNull(BuildingKey key) {
+        try {
+            BuildingInfo info = buildingService.find(key);
+            return info.name() != null ? info.name() : info.address();
+        } catch (BusinessException exception) {
+            return null;
+        }
     }
 
     private Chat findOwned(long userId, long chatId) {

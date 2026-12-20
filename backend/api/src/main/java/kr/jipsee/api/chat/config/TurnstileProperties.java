@@ -9,4 +9,11 @@ public record TurnstileProperties(
         @DefaultValue("https://challenges.cloudflare.com") String baseUrl,
         @DefaultValue("") String secretKey,
         @DefaultValue("3s") Duration connectTimeout,
-        @DefaultValue("5s") Duration readTimeout) {}
+        @DefaultValue("5s") Duration readTimeout) {
+
+    @Override
+    public String toString() {
+        return "TurnstileProperties[baseUrl=" + baseUrl + ", secretKey=***, connectTimeout=" + connectTimeout
+                + ", readTimeout=" + readTimeout + "]";
+    }
+}

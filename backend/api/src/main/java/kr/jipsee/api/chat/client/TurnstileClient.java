@@ -1,5 +1,8 @@
 package kr.jipsee.api.chat.client;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+import java.util.List;
+import java.util.Set;
 import kr.jipsee.api.chat.config.TurnstileProperties;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -8,6 +11,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
@@ -16,6 +20,8 @@ import org.springframework.web.client.RestClientException;
 public class TurnstileClient {
 
     private static final String SITEVERIFY_URI = "/turnstile/v0/siteverify";
+    private static final Set<String> SERVER_SIDE_ERROR_CODES =
+            Set.of("missing-input-secret", "invalid-input-secret", "internal-error");
 
     private final RestClient restClient;
     private final TurnstileProperties properties;
@@ -46,14 +52,31 @@ public class TurnstileClient {
                 log.warn("Turnstile 확인 응답 본문 없음");
                 return TurnstileResult.UNAVAILABLE;
             }
-            return response.success() ? TurnstileResult.PASSED : TurnstileResult.REJECTED;
-        } catch (HttpClientErrorException exception) {
+            if (response.success()) {
+                return TurnstileResult.PASSED;
+            }
+            if (response.errorCodes().stream().anyMatch(SERVER_SIDE_ERROR_CODES::contains)) {
+                log.warn("Turnstile 확인 서버 측 오류 코드: {}", response.errorCodes());
+            }
             return TurnstileResult.REJECTED;
+        } catch (HttpClientErrorException exception) {
+            log.warn("Turnstile 확인 호출 4xx 응답: {}", exception.getStatusCode().value());
+            return TurnstileResult.REJECTED;
+        } catch (HttpServerErrorException exception) {
+            log.warn("Turnstile 확인 호출 5xx 응답: {}", exception.getStatusCode().value());
+            return TurnstileResult.UNAVAILABLE;
         } catch (RestClientException exception) {
-            log.warn("Turnstile 확인 호출 실패: {}", exception.getClass().getSimpleName());
+            Throwable cause = exception.getCause() != null ? exception.getCause() : exception;
+            log.warn("Turnstile 확인 호출 실패: {}", cause.getClass().getSimpleName());
             return TurnstileResult.UNAVAILABLE;
         }
     }
 
-    private record SiteverifyResponse(boolean success) {}
+    private record SiteverifyResponse(
+            boolean success, @JsonProperty("error-codes") List<String> errorCodes) {
+
+        SiteverifyResponse {
+            errorCodes = errorCodes == null ? List.of() : errorCodes;
+        }
+    }
 }

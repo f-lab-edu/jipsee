@@ -70,8 +70,8 @@ class ChatLlmConfigTest {
     }
 
     @Test
-    @DisplayName("요청 본문에 provider가 anthropic 하나, allow_fallbacks false로 고정되고 최상위 cache_control만 있다")
-    void requestBodyPinsProviderAndTopLevelCacheControl() throws Exception {
+    @DisplayName("요청 본문에 provider가 anthropic 하나, allow_fallbacks false로 고정되고 최상위 cache_control만 있음")
+    void 요청_본문에_provider가_anthropic_하나_allow_fallbacks_false로_고정되고_최상위_cache_control만_있음() throws Exception {
         JsonNode body = send();
 
         assertThat(body.get("provider").get("order")).hasSize(1);
@@ -82,8 +82,8 @@ class ChatLlmConfigTest {
     }
 
     @Test
-    @DisplayName("모델은 설정 jipsee.chat.model 하나이고 기본값은 anthropic/claude-haiku-5.5이다")
-    void modelComesFromSingleSetting() throws Exception {
+    @DisplayName("모델은 설정 jipsee.chat.model 하나이고 기본값은 anthropic/claude-haiku-5.5임")
+    void 모델은_설정_jipsee_chat_model_하나이고_기본값은_anthropic_claude_haiku_5_5임() throws Exception {
         assertThat(send().get("model").asString()).isEqualTo("anthropic/claude-haiku-5.5");
         assertThat(send("jipsee.chat.model=anthropic/claude-sonnet-5.5")
                         .get("model")

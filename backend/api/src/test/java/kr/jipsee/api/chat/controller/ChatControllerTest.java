@@ -2,6 +2,7 @@ package kr.jipsee.api.chat.controller;
 
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.then;
 import static org.mockito.BDDMockito.willThrow;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -20,15 +21,12 @@ import kr.jipsee.chat.dto.ChatSource;
 import kr.jipsee.chat.dto.ChatSummary;
 import kr.jipsee.chat.entity.ChatRole;
 import kr.jipsee.chat.service.ChatService;
-import kr.jipsee.deal.dto.BuildingInfo;
-import kr.jipsee.deal.service.BuildingService;
 import kr.jipsee.global.exception.BusinessException;
 import kr.jipsee.global.exception.ErrorCode;
 import kr.jipsee.user.dto.AuthUser;
 import kr.jipsee.user.entity.Provider;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -45,9 +43,6 @@ class ChatControllerTest {
 
     @MockitoBean
     ChatService chatService;
-
-    @MockitoBean
-    BuildingService buildingService;
 
     @MockitoBean
     ChatDailyLimiter dailyLimiter;
@@ -93,9 +88,7 @@ class ChatControllerTest {
                 LocalDateTime.of(2026, 12, 3, 14, 20));
         given(chatService.find(7L, 3L))
                 .willReturn(new ChatDetail(
-                        3L, "전세 질문", "11110-청운동-1-1", LocalDateTime.of(2026, 12, 3, 14, 20), List.of(answer)));
-        given(buildingService.find(Mockito.any()))
-                .willReturn(new BuildingInfo(null, "집씨빌", "서울 종로구 청운동 1-1", List.of(), List.of()));
+                        3L, "전세 질문", "11110-청운동-1-1", "집씨빌", LocalDateTime.of(2026, 12, 3, 14, 20), List.of(answer)));
 
         ResultActions result = perform(get("/chats/3"));
 
@@ -110,12 +103,11 @@ class ChatControllerTest {
     }
 
     @Test
-    @DisplayName("건물이 사라졌으면 buildingName이 null임")
-    void 건물이_사라졌으면_buildingName이_null임() throws Exception {
+    @DisplayName("건물 이름이 없는 대화의 buildingName은 null임")
+    void 건물_이름이_없는_대화의_buildingName은_null임() throws Exception {
         given(chatService.find(7L, 3L))
-                .willReturn(
-                        new ChatDetail(3L, "질문", "11110-청운동-1-1", LocalDateTime.of(2026, 12, 3, 14, 20), List.of()));
-        given(buildingService.find(Mockito.any())).willThrow(new BusinessException(ErrorCode.BUILDING_NOT_FOUND));
+                .willReturn(new ChatDetail(
+                        3L, "질문", "11110-청운동-1-1", null, LocalDateTime.of(2026, 12, 3, 14, 20), List.of()));
 
         ResultActions result = perform(get("/chats/3"));
 
@@ -145,7 +137,7 @@ class ChatControllerTest {
     void 대화_삭제는_204() throws Exception {
         perform(delete("/chats/3")).andExpect(status().isNoContent());
 
-        Mockito.verify(chatService).delete(7L, 3L);
+        then(chatService).should().delete(7L, 3L);
     }
 
     @Test
