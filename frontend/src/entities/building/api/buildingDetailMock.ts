@@ -1,7 +1,26 @@
 import type {
 	BuildingDealResponse,
 	BuildingDetailResponse,
+	BuildingRegisterDongResponse,
 } from "@/entities/building/api/buildingDetailResponse";
+
+function dong(
+	dongName: string | null,
+	overrides: Partial<BuildingRegisterDongResponse> = {},
+): BuildingRegisterDongResponse {
+	return {
+		dongName,
+		useApprovalDate: "20150312",
+		householdCount: 12,
+		aboveGroundFloorCount: 5,
+		undergroundFloorCount: 1,
+		structureName: "철근콘크리트구조",
+		passengerElevatorCount: 1,
+		indoorSelfPropelledParkingCount: 8,
+		seismicDesignApplied: "1",
+		...overrides,
+	};
+}
 
 const sharedDeals: BuildingDealResponse[] = [
 	{
@@ -81,18 +100,32 @@ export const buildingDetailMock: BuildingDetailResponse[] = [
 		id: "11440-망원동-12-3",
 		name: "망원빌라",
 		address: "마포구 망원동 12-3",
+		register: { dongs: [dong(null)] },
 		deals: sharedDeals,
 	},
 	{
 		id: "11440-망원동-12-5",
 		name: "망원빌라 2차",
 		address: "마포구 망원동 12-5",
+		register: {
+			dongs: [
+				dong("101동"),
+				dong("102동", {
+					householdCount: null,
+					undergroundFloorCount: 0,
+					passengerElevatorCount: 0,
+					indoorSelfPropelledParkingCount: 0,
+					seismicDesignApplied: "0",
+				}),
+			],
+		},
 		deals: sharedDeals,
 	},
 	{
 		id: "11440-망원동-16-2",
 		name: null,
 		address: "마포구 망원동 16-2",
+		register: null,
 		deals: [
 			{
 				id: "jeonse-1",
@@ -130,12 +163,36 @@ export const buildingDetailMock: BuildingDetailResponse[] = [
 		id: "11440-망원동-17-4",
 		name: "망원맨션",
 		address: "마포구 망원동 17-4",
+		register: {
+			dongs: [
+				dong("101동"),
+				dong("102동"),
+				dong("103동"),
+				dong("104동"),
+				dong("105동"),
+				dong("106동"),
+			],
+		},
 		deals: sharedDeals,
 	},
 	{
 		id: "11440-망원동-30-1",
 		name: "망원마을 6호",
 		address: "마포구 망원동 30-1",
+		register: {
+			dongs: [
+				dong(null, {
+					useApprovalDate: null,
+					householdCount: null,
+					aboveGroundFloorCount: null,
+					undergroundFloorCount: null,
+					structureName: null,
+					passengerElevatorCount: null,
+					indoorSelfPropelledParkingCount: null,
+					seismicDesignApplied: null,
+				}),
+			],
+		},
 		deals: sharedDeals,
 	},
 ];

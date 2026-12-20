@@ -5,4 +5,5 @@ export interface DataSourceInfo {
 	updateCycle: string;
 	originalUrl: string;
 	hidden: boolean;
+	note?: string;
 }

@@ -49,12 +49,11 @@ public class BuildingRepository {
               where sigungu_code = ? and legal_dong_name = ? and lot_number = ? and exclusive_area > 0) deals
         """;
     private static final String NEARBY_CONDITION = """
-        from rent_deal
-        where sigungu_code = ? and legal_dong_name = ?
-          and lot_number is not null and lot_number <> ''
-          and deal_date between ? and ?
-          and exclusive_area between ? and ?
-          and (monthly_rent = 0) = ?
+        where rent_deal.sigungu_code = ? and rent_deal.legal_dong_name = ?
+          and rent_deal.lot_number is not null and rent_deal.lot_number <> ''
+          and rent_deal.deal_date between ? and ?
+          and rent_deal.exclusive_area between ? and ?
+          and (rent_deal.monthly_rent = 0) = ?
         """;
 
     private record Row(BuildingKey key, String houseName, GroupDeal deal) {}
@@ -124,12 +123,17 @@ public class BuildingRepository {
     public List<NearbyDealRow> findNearbyDeals(
             BuildingKey key, LocalDate from, LocalDate to, AreaRange range, boolean jeonse, int limit, long offset) {
         String sql = """
-            select id, deal_date, exclusive_area, house_name, sigungu_code, legal_dong_name, lot_number,
-                   case when monthly_rent = 0 then 'jeonse' else 'wolse' end as type,
-                   case contract_type when '신규' then 'new' when '갱신' then 'renewal' end as contract,
-                   deposit as amount, nullif(monthly_rent, 0) as monthly_rent
+            select rent_deal.id, rent_deal.deal_date, rent_deal.exclusive_area, rent_deal.house_name,
+                   deal_group.display_name, rent_deal.sigungu_code, rent_deal.legal_dong_name, rent_deal.lot_number,
+                   case when rent_deal.monthly_rent = 0 then 'jeonse' else 'wolse' end as type,
+                   case rent_deal.contract_type when '신규' then 'new' when '갱신' then 'renewal' end as contract,
+                   rent_deal.deposit as amount, nullif(rent_deal.monthly_rent, 0) as monthly_rent
+            from rent_deal
+            left join deal_group on deal_group.sigungu_code = rent_deal.sigungu_code
+                and deal_group.legal_dong_name = rent_deal.legal_dong_name
+                and deal_group.lot_number = rent_deal.lot_number
             """ + NEARBY_CONDITION + """
-            order by deal_date desc, id desc
+            order by rent_deal.deal_date desc, rent_deal.id desc
             limit ? offset ?
             """;
 
@@ -150,7 +154,7 @@ public class BuildingRepository {
     /** findNearbyDeals와 같은 조건의 전체 건수 조회 */
     public long countNearbyDeals(BuildingKey key, LocalDate from, LocalDate to, AreaRange range, boolean jeonse) {
         Long count = jdbcTemplate.queryForObject(
-                "select count(*) " + NEARBY_CONDITION,
+                "select count(*) from rent_deal " + NEARBY_CONDITION,
                 Long.class,
                 key.sigunguCode(),
                 key.legalDongName(),
@@ -173,6 +177,7 @@ public class BuildingRepository {
                 rs.getInt("amount"),
                 rs.getObject("monthly_rent", Integer.class),
                 HouseNames.normalize(rs.getString("house_name")),
+                rs.getString("display_name"),
                 rs.getString("sigungu_code"),
                 rs.getString("legal_dong_name"),
                 rs.getString("lot_number"));

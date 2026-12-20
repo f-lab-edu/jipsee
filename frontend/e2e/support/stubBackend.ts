@@ -111,6 +111,7 @@ export async function startStubBackend(): Promise<Server | null> {
 					data: [
 						{ source: "RENT_DEAL", baseMonth: { year: 2026, month: 9 } },
 						{ source: "SALE_DEAL", baseMonth: { year: 2026, month: 9 } },
+						{ source: "LAW", baseMonth: { year: 2026, month: 9 } },
 					],
 				});
 				return;

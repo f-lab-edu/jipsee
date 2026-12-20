@@ -7,4 +7,4 @@ dir=$(cd "$(dirname "$0")" && pwd)
 repo=$(cd "$dir/../../.." && pwd)
 
 docker run --rm -v "$repo:/repo:ro" -w /repo/infra/tests/jenkinsfile \
-  groovy:4.0.33-jdk17 groovy -cp stubs jenkinsfile.test.groovy /repo/infra/jenkins/Jenkinsfile
+  groovy:4.0.33-jdk17 groovy -cp stubs jenkinsfile.test.groovy /repo/infra/jenkins

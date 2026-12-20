@@ -1,0 +1,16 @@
+export const buildingRegisterCopy = {
+	empty: "-",
+	approvalSuffix: "년 사용승인",
+	householdSuffix: "세대",
+	aboveGroundPrefix: "지상 ",
+	undergroundPrefix: "지하 ",
+	floorSuffix: "층",
+	elevatorPrefix: "승강기 ",
+	elevatorSuffix: "대",
+	noElevator: "승강기 없음",
+	parkingPrefix: "주차 ",
+	parkingSuffix: "대",
+	seismicApplied: "내진설계 적용",
+	seismicNotApplied: "내진설계 미적용",
+	source: "건축물대장",
+} as const;

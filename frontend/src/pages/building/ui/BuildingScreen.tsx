@@ -21,6 +21,7 @@ interface BuildingScreenProps {
 	condition: NearbyDealsCondition;
 	nearby: NearbyDealsLookupResult;
 	rentDealBaseMonth: Nullable<YearMonth>;
+	buildingRegisterBaseMonth: Nullable<YearMonth>;
 	session: Nullable<Session>;
 }
 
@@ -37,6 +38,7 @@ export default function BuildingScreen({
 	condition,
 	nearby,
 	rentDealBaseMonth,
+	buildingRegisterBaseMonth,
 	session,
 }: BuildingScreenProps) {
 	const style = buildingScreenStyles;
@@ -62,6 +64,7 @@ export default function BuildingScreen({
 							condition={condition}
 							nearby={nearby}
 							rentDealBaseMonth={rentDealBaseMonth}
+							buildingRegisterBaseMonth={buildingRegisterBaseMonth}
 						/>
 					}
 					desktop={
@@ -70,6 +73,7 @@ export default function BuildingScreen({
 							condition={condition}
 							nearby={nearby}
 							rentDealBaseMonth={rentDealBaseMonth}
+							buildingRegisterBaseMonth={buildingRegisterBaseMonth}
 						/>
 					}
 				/>

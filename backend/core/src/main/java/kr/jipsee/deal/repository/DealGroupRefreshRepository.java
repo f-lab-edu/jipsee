@@ -35,11 +35,25 @@ public class DealGroupRefreshRepository {
             group by sigungu_code, legal_dong_name, lot_number
             """;
 
+    private static final String FILL_DISPLAY_NAME = """
+            update deal_group_new g
+            join (
+                select building_id, min(name) as display_name
+                from building_register
+                where trim(name) <> ''
+                group by building_id
+                having count(distinct name) = 1
+            ) r on r.building_id = concat(g.sigungu_code, '-', g.legal_dong_name, '-', g.lot_number)
+            set g.display_name = r.display_name
+            where g.name is null
+            """;
+
     private static final List<String> REBUILD_STATEMENTS = List.of(
             "drop table if exists deal_group_new",
             "drop table if exists deal_group_old",
             "create table deal_group_new like deal_group",
             INSERT_SELECT,
+            FILL_DISPLAY_NAME,
             "rename table deal_group to deal_group_old, deal_group_new to deal_group",
             "drop table deal_group_old");
 

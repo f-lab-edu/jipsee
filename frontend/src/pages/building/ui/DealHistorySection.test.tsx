@@ -22,6 +22,7 @@ const baseDetail: BuildingDetail = {
 	id: "11440-망원동-12-3",
 	name: "망원빌라",
 	address: "마포구 망원동 12-3",
+	register: null,
 	deals: [],
 };
 

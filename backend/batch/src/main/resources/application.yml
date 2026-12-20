@@ -16,6 +16,19 @@ jipsee:
     api:
       base-url: https://apis.data.go.kr/1613000
       service-key: ${DATA_GO_KR_KEY}
+  law:
+    api:
+      oc: ${LAW_OC:}
+      base-url: https://www.law.go.kr/DRF
+      connect-timeout: 5s
+      read-timeout: 30s
+    targets:
+      - id: "001248"
+      - id: "004950"
+      - id: "014450"
+      - id: "001706"
+        article-from: 618
+        article-to: 654
   batch:
     deal:
       # 값을 바꾸면 초기 적재를 처음부터 다시 실행함
