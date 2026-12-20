@@ -31,7 +31,6 @@ import org.springframework.test.context.ActiveProfiles;
 @ActiveProfiles("test")
 @Import({TestcontainersConfiguration.class, FakeLawApi.Config.class})
 class LawJobIntegrationTest {
-    private static final List<String> LAW_IDS = List.of("001248", "004950", "014450", "001706");
     private static final LocalDateTime OLD = LocalDateTime.of(2020, 1, 1, 4, 0);
 
     @Autowired
