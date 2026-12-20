@@ -22,7 +22,6 @@ pipeline {
   options {
     // load할 common.groovy를 위해 prepare()에서 checkout scm을 한 번만 수행
     skipDefaultCheckout()
-    skipDefaultCheckout()
     timeout(time: 120, unit: 'MINUTES')
     timestamps()
     disableConcurrentBuilds()

@@ -88,6 +88,7 @@ check(state, '월간 Job 종료 코드 75 설명 한도 도달 안내', 'monthly
   ctx = loadPipeline(name, 0)
   ctx.pipeline.prepare()
   check(state, "${name}은 checkout scm 뒤에 common.groovy를 load", ['checkout', 'load infra/jenkins/common.groovy'], ctx.calls)
+  check(state, "${name}의 options에 skipDefaultCheckout은 한 번만 선언", 1, new File(args[0], name).text.count('skipDefaultCheckout()'))
 }
 
 [[1, 75, null, false], [3, 75, null, false], [7, 75, 'FAILURE', true], [7, 0, null, false], [7, 1, 'FAILURE', true]].each { day, code, buildResult, alerted ->
