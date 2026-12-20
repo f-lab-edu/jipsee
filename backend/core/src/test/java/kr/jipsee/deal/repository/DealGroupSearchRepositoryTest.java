@@ -75,6 +75,7 @@ class DealGroupSearchRepositoryTest {
         assertThat(dealGroupSearchRepository.search(byLot("6"), 0))
                 .extracting(DealGroupRow::name)
                 .containsExactly("거래 빌라");
+        assertThat(dealGroupSearchRepository.search(byName("대장"), 0)).isEmpty();
     }
 
     /** 2자 이상 이름 단어(FULLTEXT 대상) 조건 */
