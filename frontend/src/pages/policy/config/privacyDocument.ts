@@ -162,25 +162,24 @@ export const privacyDocument: PolicyDocument = {
 								{ label: "위탁 항목", value: "대화 내용" },
 								{
 									label: "보유 기간",
-									value:
-										"질문과 답변을 저장하지 않음(토큰 수 같은 이용 기록만 보관)",
+									value: "OpenRouter 정책에 따름",
 								},
 							],
 						},
 						{
-							heading: "Cloudflare, Inc. [2단계 확정 전]",
+							heading: "Cloudflare, Inc.",
 							rows: [
 								{ label: "위탁 업무", value: "CDN, 봇 차단" },
 								{ label: "위탁 항목", value: "접속 IP, 요청 정보" },
-								{ label: "보유 기간", value: "[임시 확정 전]" },
+								{ label: "보유 기간", value: "각 사의 보관 정책에 따름" },
 							],
 						},
 						{
-							heading: "Functional Software, Inc.(Sentry) [2단계 확정 전]",
+							heading: "Functional Software, Inc.(Sentry)",
 							rows: [
 								{ label: "위탁 업무", value: "오류 추적" },
 								{ label: "위탁 항목", value: "오류 발생 정보" },
-								{ label: "보유 기간", value: "[임시 확정 전]" },
+								{ label: "보유 기간", value: "각 사의 보관 정책에 따름" },
 							],
 						},
 					],
@@ -279,8 +278,7 @@ export const privacyDocument: PolicyDocument = {
 						},
 						{
 							label: "목적, 기간",
-							value:
-								"챗봇 질문을 LLM 제공사로 중계. 질문과 답변을 저장하지 않으며 토큰 수 같은 이용 기록만 보관함",
+							value: "챗봇 질문을 LLM 제공사로 중계. OpenRouter 정책에 따름",
 						},
 						{
 							label: "거부 방법",
@@ -290,7 +288,7 @@ export const privacyDocument: PolicyDocument = {
 				},
 				{
 					kind: "rows",
-					heading: "Cloudflare, Inc. [2단계 확정 전]",
+					heading: "Cloudflare, Inc.",
 					rows: [
 						{
 							label: "법적 근거",
@@ -298,14 +296,14 @@ export const privacyDocument: PolicyDocument = {
 						},
 						{
 							label: "이전받는 자",
-							value: "Cloudflare, Inc. [임시 연락처 확인 필요]",
+							value: "Cloudflare, Inc. (privacyquestions@cloudflare.com)",
 						},
-						{ label: "이전 국가", value: "[임시 확정 전]" },
+						{ label: "이전 국가", value: "미국 등 각 사 서버 소재 국가" },
 						{ label: "항목", value: "접속 IP, 요청 정보" },
 						{ label: "시기, 방법", value: "서비스 이용 시 네트워크 전송" },
 						{
 							label: "목적, 기간",
-							value: "CDN, 봇 차단 [임시 기간 확정 전]",
+							value: "CDN, 봇 차단. 각 사의 보관 정책에 따름",
 						},
 						{
 							label: "거부 방법",
@@ -315,7 +313,7 @@ export const privacyDocument: PolicyDocument = {
 				},
 				{
 					kind: "rows",
-					heading: "Functional Software, Inc.(Sentry) [2단계 확정 전]",
+					heading: "Functional Software, Inc.(Sentry)",
 					rows: [
 						{
 							label: "법적 근거",
@@ -323,9 +321,9 @@ export const privacyDocument: PolicyDocument = {
 						},
 						{
 							label: "이전받는 자",
-							value:
-								"Functional Software, Inc.(Sentry) [임시 연락처 확인 필요]",
+							value: "Functional Software, Inc.(Sentry) (compliance@sentry.io)",
 						},
+						{ label: "이전 국가", value: "미국 등 각 사 서버 소재 국가" },
 						{ label: "항목", value: "오류 발생 정보" },
 						{
 							label: "시기, 방법",
@@ -333,7 +331,7 @@ export const privacyDocument: PolicyDocument = {
 						},
 						{
 							label: "목적, 기간",
-							value: "오류 추적 [임시 기간 확정 전]",
+							value: "오류 추적. 각 사의 보관 정책에 따름",
 						},
 						{
 							label: "거부 방법",

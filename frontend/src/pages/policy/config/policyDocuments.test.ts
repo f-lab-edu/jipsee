@@ -76,8 +76,8 @@ describe("정책 문서 데이터", () => {
 			"Oracle",
 			"Anthropic, PBC",
 			"OpenRouter, Inc.",
-			"Cloudflare, Inc. [2단계 확정 전]",
-			"Functional Software, Inc.(Sentry) [2단계 확정 전]",
+			"Cloudflare, Inc.",
+			"Functional Software, Inc.(Sentry)",
 		]);
 		for (const group of table.groups) {
 			expect(group.rows.map((row) => row.label)).toEqual([
@@ -97,8 +97,8 @@ describe("정책 문서 데이터", () => {
 			"Oracle",
 			"Anthropic, PBC",
 			"OpenRouter, Inc.",
-			"Cloudflare, Inc. [2단계 확정 전]",
-			"Functional Software, Inc.(Sentry) [2단계 확정 전]",
+			"Cloudflare, Inc.",
+			"Functional Software, Inc.(Sentry)",
 		]);
 	});
 });

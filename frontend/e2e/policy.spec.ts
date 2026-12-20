@@ -773,8 +773,8 @@ for (const { label, viewport, layout } of SCREENS) {
 								"Oracle",
 								"Anthropic, PBC",
 								"OpenRouter, Inc.",
-								"Cloudflare, Inc. [2단계 확정 전]",
-								"Functional Software, Inc.(Sentry) [2단계 확정 전]",
+								"Cloudflare, Inc.",
+								"Functional Software, Inc.(Sentry)",
 							],
 						);
 						const head = await readStyle(outsourcing.locator("thead tr"), [
@@ -808,8 +808,8 @@ for (const { label, viewport, layout } of SCREENS) {
 						"Oracle",
 						"Anthropic, PBC",
 						"OpenRouter, Inc.",
-						"Cloudflare, Inc. [2단계 확정 전]",
-						"Functional Software, Inc.(Sentry) [2단계 확정 전]",
+						"Cloudflare, Inc.",
+						"Functional Software, Inc.(Sentry)",
 					]);
 					await expect(transfer.locator("dl")).toHaveCount(5);
 					const heading = await readStyle(transfer.locator("h3").first(), [
