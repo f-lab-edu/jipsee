@@ -158,7 +158,7 @@ export const privacyDocument: PolicyDocument = {
 						{
 							heading: "OpenRouter, Inc.",
 							rows: [
-								{ label: "위탁 업무", value: "챗봇 질문을 LLM 제공사로 중계" },
+								{ label: "위탁 업무", value: "챗봇 질문을 Anthropic으로 중계" },
 								{ label: "위탁 항목", value: "대화 내용" },
 								{
 									label: "보유 기간",
