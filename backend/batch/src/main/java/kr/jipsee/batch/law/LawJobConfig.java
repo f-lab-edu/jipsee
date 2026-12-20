@@ -19,7 +19,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 
 @Configuration
 public class LawJobConfig {
-    public static final String DAILY_LAW_JOB = "dailyLawCollectJob";
+    static final String DAILY_LAW_JOB = "dailyLawCollectJob";
 
     @Bean
     Job dailyLawCollectJob(JobRepository jobRepository, Step lawCollectStep, Step lawLoadedAtStep) {
