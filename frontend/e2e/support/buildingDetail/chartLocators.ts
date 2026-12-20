@@ -6,6 +6,9 @@ export function chartOf(page: Page) {
 		region,
 		graph: region.getByRole("img", { name: /^거래 금액 점 그래프/ }),
 		legendItem: (text: string) =>
-			region.getByText(text, { exact: true }).first(),
+			region
+				.locator('[data-area^="deal-chart-legend"]')
+				.getByText(text, { exact: true })
+				.first(),
 	};
 }
