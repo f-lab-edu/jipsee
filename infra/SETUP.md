@@ -180,7 +180,7 @@ api와 프론트엔드 오류 수집 설정. 값은 이 문서와 저장소에 �
 1. 프로젝트 생성: 조직 생성 시 데이터 지역 US 선택, api용 프로젝트와 프론트엔드용 프로젝트 2개 생성
 2. 슬러그 입력: 조직 슬러그와 프론트엔드 프로젝트 슬러그를 GitHub Actions 변수 `SENTRY_ORG`, `SENTRY_PROJECT`로 등록 (Settings > Secrets and variables > Actions > Variables). `SENTRY_PROJECT`는 프론트엔드 프로젝트 슬러그이고 api 프로젝트는 슬러그 대신 자체 DSN으로 연결
 3. DSN 확인: 프로젝트 설정의 Client Keys에서 api와 프론트엔드 DSN 확인
-4. `SENTRY_AUTH_TOKEN` 발급: Sentry Settings > Auth Tokens에서 조직 토큰 생성, 소스맵 업로드에 필요한 권한은 Sentry 소스맵 문서의 요구 사항 기준, 생성 직후에만 값이 표시되므로 바로 5번 등록 위치에 입력
+4. `SENTRY_AUTH_TOKEN` 발급: Sentry Settings > Auth Tokens에서 조직 토큰 생성, 조직 토큰의 권한은 `org:ci` 하나이고 소스맵 업로드를 포함함 (https://docs.sentry.io/api/permissions/, https://docs.sentry.io/account/auth-tokens/), 생성 직후에만 값이 표시되므로 바로 5번 등록 위치에 입력
 5. 등록 위치
    - 프론트엔드 브라우저 DSN과 소스맵 업로드 토큰: GitHub Actions 시크릿 `SENTRY_DSN`, `SENTRY_AUTH_TOKEN` (1번 절 3항)
    - api DSN: 서버 `.env`의 `SENTRY_DSN`
