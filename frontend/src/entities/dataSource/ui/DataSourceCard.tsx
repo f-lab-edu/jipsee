@@ -1,7 +1,10 @@
 import IconChevronRightLine from "@karrotmarket/react-monochrome-icon/IconChevronRightLine";
 import { Box, HStack, Icon, Text, VStack } from "@seed-design/react";
 import { dataSourceCardCopy } from "@/entities/dataSource/config/dataSourceCardCopy";
-import { dataSourceCardStyles } from "@/entities/dataSource/config/dataSourceCardStyles";
+import {
+	dataSourceCardNoteStyle,
+	dataSourceCardStyles,
+} from "@/entities/dataSource/config/dataSourceCardStyles";
 import { toUpdateLine } from "@/entities/dataSource/lib/toUpdateLine";
 import type { DataSourceCardItem } from "@/entities/dataSource/model/dataSourceCardItem";
 import type { ResponsiveVariant } from "@/shared/model/responsiveVariant";
@@ -47,7 +50,7 @@ export default function DataSourceCard({
 						{toUpdateLine(item.updateCycle, item.baseMonth)}
 					</Text>
 					{item.note && (
-						<Text as="p" {...style.note}>
+						<Text as="p" {...dataSourceCardNoteStyle}>
 							{item.note}
 						</Text>
 					)}

@@ -15,7 +15,6 @@ export interface DataSourceCardStyle {
 	provider: TextProps;
 	footer: HStackProps;
 	updateLine: TextProps;
-	note: TextProps;
 	originalLink: BoxProps;
 	originalLinkText: TextProps;
 	originalLinkIcon: Omit<IconProps, "svg">;
@@ -46,7 +45,6 @@ export const dataSourceCardStyles = defineResponsiveStyles<DataSourceCardStyle>(
 				gap: "x3",
 			},
 			updateLine: { ...typography.size14, color: "fg.neutralMuted" },
-			note: { ...typography.size14, color: "fg.neutralMuted" },
 			originalLink: {
 				display: "flex",
 				alignItems: "center",
@@ -85,7 +83,6 @@ export const dataSourceCardStyles = defineResponsiveStyles<DataSourceCardStyle>(
 				gap: "x3",
 			},
 			updateLine: { ...typography.size14, color: "fg.neutralMuted" },
-			note: { ...typography.size14, color: "fg.neutralMuted" },
 			originalLink: {
 				display: "flex",
 				alignItems: "center",
@@ -103,3 +100,8 @@ export const dataSourceCardStyles = defineResponsiveStyles<DataSourceCardStyle>(
 		},
 	},
 );
+
+export const dataSourceCardNoteStyle: TextProps = {
+	...typography.size14,
+	color: "fg.neutralMuted",
+};
