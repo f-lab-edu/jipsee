@@ -1000,7 +1000,7 @@ test.describe("모바일 390x844 light 문서 화면 동작", () => {
 			);
 		});
 
-		test(`${caseId("P3", 11)} 모바일 ${title} 헤더에 계정 링크가 없고 하단 내비게이션 셋째 탭이 이름 로그인으로 로그인에 보냄`, async ({
+		test(`${caseId("P3", 11)} 모바일 ${title} 헤더 로그인 링크와 하단 내비게이션 셋째 탭이 로그인에 보냄`, async ({
 			page,
 		}) => {
 			test.skip(PHASE2_OFF, PHASE2_SKIP_REASON);
@@ -1010,7 +1010,7 @@ test.describe("모바일 390x844 light 문서 화면 동작", () => {
 				page
 					.getByTestId("header-mobile")
 					.getByRole("link", { name: "로그인", exact: true }),
-			).toHaveCount(0);
+			).toHaveAttribute("href", `/login?next=${encodeURIComponent(path)}`);
 			const tab = page.locator('[data-area="bottom-nav-me"]');
 			await expect(tab).toHaveText("로그인");
 			await expect(tab).toHaveAttribute("href", "/login?next=%2Fme");

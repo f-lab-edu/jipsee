@@ -5,6 +5,7 @@ import BuildingPage from "@/pages/building/ui/BuildingPage";
 vi.mock("next/navigation", () => ({
 	useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), back: vi.fn() }),
 	usePathname: () => "/buildings/11440-망원동-12-3",
+	useSearchParams: () => new URLSearchParams(),
 	notFound: () => {
 		throw new Error("NEXT_NOT_FOUND");
 	},

@@ -963,7 +963,7 @@ test.describe("데스크톱 레이아웃", () => {
 	test.skip(!LOGGED_IN || !NORMAL, "로그인 TC는 TC_SESSION=in일 때만 돌림");
 
 	for (const theme of THEMES) {
-		test(`${caseId("CH8", theme === "light" ? 5 : 15)} ${theme} 1440x900에서 폭 1152 카드가 가운데에서 헤더와 푸터 사이를 채우고 모서리 20, 입력 높이 52이고 헤더에 내 정보 링크가 없음`, async ({
+		test(`${caseId("CH8", theme === "light" ? 5 : 15)} ${theme} 1440x900에서 폭 1152 카드가 가운데에서 헤더와 푸터 사이를 채우고 모서리 20, 입력 높이 52이고 헤더에 내 정보 링크가 /me로 감`, async ({
 			page,
 		}) => {
 			await page.setViewportSize(DESKTOP);
@@ -1007,8 +1007,10 @@ test.describe("데스크톱 레이아웃", () => {
 				page.getByLabel("집사에게 질문").locator(".."),
 			);
 			expect.soft(input.height, "입력 높이").toBe(52);
-			const account = page.getByRole("link", { name: "내 정보" });
-			await expect.soft(account).toHaveCount(0);
+			const account = page
+				.getByTestId("header-desktop")
+				.getByRole("link", { name: "내 정보" });
+			await expect.soft(account).toHaveAttribute("href", "/me");
 			await expect.soft(page.locator(NAV)).toBeHidden();
 		});
 	}
