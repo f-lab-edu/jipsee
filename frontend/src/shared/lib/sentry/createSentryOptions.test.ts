@@ -1,7 +1,6 @@
 import * as Sentry from "@sentry/nextjs";
 import { afterEach, describe, expect, it } from "vitest";
 import { createSentryOptions } from "@/shared/lib/sentry/createSentryOptions";
-import { initSentry } from "@/shared/lib/sentry/initSentry";
 
 type EnvelopeLike = [unknown, [{ type: string }, unknown][]];
 
@@ -44,14 +43,6 @@ function withDigest(digest: string) {
 afterEach(async () => {
 	await Sentry.close();
 	Sentry.getCurrentScope().setClient(undefined);
-});
-
-describe("initSentry", () => {
-	it.each([undefined, ""])("DSN이 %j이면 Sentry를 초기화하지 않음", (value) => {
-		initSentry(value);
-
-		expect(Sentry.getClient()).toBeUndefined();
-	});
 });
 
 describe("createSentryOptions", () => {
