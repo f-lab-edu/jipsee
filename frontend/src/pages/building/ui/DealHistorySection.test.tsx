@@ -1,8 +1,12 @@
 import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { BuildingDeal } from "@/entities/building/model/buildingDeal";
 import type { BuildingDetail } from "@/entities/building/model/buildingDetail";
 import DealHistorySection from "@/pages/building/ui/DealHistorySection";
+
+vi.mock("next/navigation", () => ({
+	useSearchParams: () => new URLSearchParams(),
+}));
 
 const wolse: BuildingDeal = {
 	id: "wolse-1",
@@ -32,6 +36,7 @@ describe("DealHistorySection", () => {
 		expect(screen.getByRole("heading", { name: "거래 이력" })).toBeTruthy();
 		expect(screen.queryByRole("img")).toBeNull();
 		expect(screen.queryByRole("list")).toBeNull();
+		expect(screen.queryByRole("button", { name: "필터" })).toBeNull();
 	});
 
 	it("월세 거래만 있으면 그래프와 범례 없이 목록만 출력함", () => {
