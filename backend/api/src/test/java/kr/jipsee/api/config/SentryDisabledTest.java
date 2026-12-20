@@ -33,7 +33,7 @@ class SentryDisabledTest {
     RecordingTransportFactory transport;
 
     @Test
-    @DisplayName("DSN이 빈 값이면 정상 시작하고 처리하지 않은 예외가 발생해도 이벤트가 전송되지 않는다")
+    @DisplayName("DSN이 없거나 빈 값이면 정상 시작하고 처리하지 않은 예외가 발생해도 이벤트가 전송되지 않는다")
     void startsWithoutDsnAndSendsNothing() throws Exception {
         mockMvc.perform(get("/test/sentry/throw").with(authentication(loggedIn())))
                 .andExpect(status().isInternalServerError());
