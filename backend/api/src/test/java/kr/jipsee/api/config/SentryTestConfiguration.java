@@ -1,5 +1,7 @@
 package kr.jipsee.api.config;
 
+import kr.jipsee.global.exception.BusinessException;
+import kr.jipsee.global.exception.ErrorCode;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.http.MediaType;
@@ -27,6 +29,11 @@ class SentryTestConfiguration {
         @GetMapping("/test/sentry/throw")
         String failGet() {
             throw new IllegalStateException("처리하지 않은 예외");
+        }
+
+        @GetMapping("/test/sentry/business")
+        String failBusiness() {
+            throw new BusinessException(ErrorCode.BUILDING_NOT_FOUND);
         }
 
         @PostMapping(value = "/test/sentry/throw", consumes = MediaType.APPLICATION_JSON_VALUE)
