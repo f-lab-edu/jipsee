@@ -43,6 +43,7 @@ start_nginx() {
     if [[ "$tries" -ge 50 ]]; then
       echo "nginx 컨테이너가 응답하지 않음"
       docker logs "$NAME" 2>&1 | tail -5
+      stop_nginx
       return 1
     fi
     sleep 0.2
