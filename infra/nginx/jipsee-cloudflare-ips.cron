@@ -1,0 +1,1 @@
+20 18 * * 0 root /opt/jipsee/nginx/update-cloudflare-ips.sh >> /var/log/jipsee-cloudflare-ips.log 2>&1

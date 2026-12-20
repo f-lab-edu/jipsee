@@ -62,6 +62,8 @@
 | `infra/remote-deploy-frontend.sh` | `/opt/jipsee/bin/remote-deploy-frontend.sh` |
 | `infra/frontend/compose.yaml`     | `/opt/jipsee/frontend/compose.yaml` |
 | `infra/nginx/*.conf`              | `/etc/nginx/sites-available/`      |
+| `infra/nginx/snippets/*.conf`     | `/etc/nginx/snippets/`             |
+| `infra/nginx/jipsee-cloudflare-ips.cron` | `/etc/cron.d/jipsee-cloudflare-ips` |
 | `infra/backup/jipsee-backup.cron` | `/etc/cron.d/jipsee-backup`        |
 | `backend/schema/*.sql`            | `/opt/jipsee/db/schema/`           |
 
@@ -79,6 +81,7 @@
 | `frontend/compose.yaml`                      | `docker compose --env-file .env --env-file .env.deploy up -d --no-deps web` (`/opt/jipsee/frontend`에서 실행)                  |
 | `monitoring/**`                              | `docker compose -f monitoring/compose.yaml --env-file monitoring/.env up -d`                   |
 | `nginx/*.conf`                               | `sudo nginx -t && sudo systemctl reload nginx`                                                 |
+| `nginx/snippets/*.conf`                      | `sudo nginx -t && sudo systemctl reload nginx`                                                 |
 
 ## 운영 명령
 

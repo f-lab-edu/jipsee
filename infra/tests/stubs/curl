@@ -1,9 +1,21 @@
 #!/usr/bin/env bash
 # 가짜 curl, 서비스에 지금 떠 있는 태그가 STUB_UNHEALTHY_TAGS에 있으면 실패
+# Cloudflare 대역 목록 주소는 STUB_CF_V4, STUB_CF_V6 파일을 응답하고 STUB_CF_FAIL이 있으면 실패
 state=${STUB_STATE:?}
 echo "curl $*" >>"$state/calls.log"
 
 url=${!#}
+case "$url" in
+https://www.cloudflare.com/ips-v4 | https://www.cloudflare.com/ips-v6)
+  [[ -n "${STUB_CF_FAIL:-}" ]] && exit 22
+  case "$url" in
+  *v4) cat "${STUB_CF_V4:?}" ;;
+  *) cat "${STUB_CF_V6:?}" ;;
+  esac
+  exit 0
+  ;;
+esac
+
 case "$url" in
 *:8082/*) service=app ;;
 *:8100/*) service=web ;;
