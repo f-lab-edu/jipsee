@@ -86,7 +86,8 @@ nginx 사이트(10단계) 설정 후 `https://jenkins.jipsee.link/` 접속
 2. 관리자 계정 생성, Jenkins URL `https://jenkins.jipsee.link/`
 3. `prometheus` 플러그인 설치, Built-In Node executors `1`
 4. Pipeline `jipsee-deal-collect` 생성: Git `https://github.com/f-lab-edu/jipsee.git`, 브랜치 `*/main`, Script Path `infra/jenkins/Jenkinsfile`
-5. Build Now (cron 트리거 등록)
+5. Pipeline `jipsee-building-register` 생성: 4번과 같은 Git과 브랜치, Script Path `infra/jenkins/Jenkinsfile.buildingRegister`
+6. 두 Pipeline 모두 Build Now (cron 트리거 등록)
 
 ## 9. 모니터링
 
