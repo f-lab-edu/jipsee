@@ -69,15 +69,12 @@ public class LawService {
             return new LawArticlesResult(false, List.of(), List.of(), keys);
         }
 
-        Map<LawArticle.Key, LawArticle> found = lawArticleRepository
-                .findAllById(distinctKeys.stream()
-                        .map(key -> new LawArticle.Key(key.lawId(), key.articleNumber(), key.branchNumber()))
-                        .toList())
-                .stream()
-                .collect(Collectors.toMap(
-                        article -> new LawArticle.Key(
-                                article.getLawId(), article.getArticleNumber(), article.getBranchNumber()),
-                        Function.identity()));
+        Map<LawArticle.Key, LawArticle> found =
+                lawArticleRepository
+                        .findAllById(
+                                distinctKeys.stream().map(LawService::toKey).toList())
+                        .stream()
+                        .collect(Collectors.toMap(LawService::toKey, Function.identity()));
         Map<String, Law> laws =
                 lawRepository
                         .findAllById(found.values().stream()
@@ -88,16 +85,23 @@ public class LawService {
                         .collect(Collectors.toMap(Law::getId, Function.identity()));
 
         List<LawArticleView> views = distinctKeys.stream()
-                .map(key -> found.get(new LawArticle.Key(key.lawId(), key.articleNumber(), key.branchNumber())))
+                .map(key -> found.get(toKey(key)))
                 .filter(Objects::nonNull)
                 .map(article -> toView(article, laws.get(article.getLawId())))
                 .toList();
         List<LawArticleKey> missingKeys = distinctKeys.stream()
-                .filter(key ->
-                        !found.containsKey(new LawArticle.Key(key.lawId(), key.articleNumber(), key.branchNumber())))
+                .filter(key -> !found.containsKey(toKey(key)))
                 .toList();
 
         return new LawArticlesResult(true, views, missingKeys, List.of());
+    }
+
+    private static LawArticle.Key toKey(LawArticleKey key) {
+        return new LawArticle.Key(key.lawId(), key.articleNumber(), key.branchNumber());
+    }
+
+    private static LawArticle.Key toKey(LawArticle article) {
+        return new LawArticle.Key(article.getLawId(), article.getArticleNumber(), article.getBranchNumber());
     }
 
     private static LawArticleView toView(LawArticle article, Law law) {
