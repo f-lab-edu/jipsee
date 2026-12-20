@@ -18,6 +18,7 @@ import kr.jipsee.global.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -49,6 +50,7 @@ public class ChatService {
         return chatRepository.findRecentSummaries(userId, PageRequest.of(0, LIST_SIZE));
     }
 
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public ChatDetail find(long userId, long chatId) {
         Chat chat = findOwned(userId, chatId);
         List<ChatMessageView> messages = chatMessageRepository.findByChatIdOrderByIdAsc(chatId).stream()

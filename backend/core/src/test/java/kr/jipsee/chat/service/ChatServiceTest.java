@@ -3,7 +3,7 @@ package kr.jipsee.chat.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.Assertions.tuple;
-import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.willReturn;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -36,7 +36,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataAccessException;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 @SpringBootTest
 @ActiveProfiles("test")
@@ -58,7 +58,7 @@ class ChatServiceTest {
     @Autowired
     UserRepository userRepository;
 
-    @MockitoBean
+    @MockitoSpyBean
     BuildingService buildingService;
 
     long userId;
@@ -210,18 +210,18 @@ class ChatServiceTest {
     }
 
     @Test
-    @DisplayName("대화 조회의 건물 이름은 건물의 이름, 이름이 없으면 주소이고 건물이 사라졌거나 건물 id가 없으면 null")
+    @DisplayName("대화 조회의 건물 이름은 건물의 이름, 이름이 없으면 주소이고 건물이 사라졌거나 건물 id가 없으면 null이고 건물 조회 예외가 대화 조회를 실패시키지 않음")
     void 대화_조회의_건물_이름은_이름_없으면_주소_건물이_없으면_null() {
         SavedChat named = chatService.save(userId, null, "11110-청운동-1-1", "질문", answer("답", "m"));
         SavedChat unnamed = chatService.save(userId, null, "11110-청운동-2-2", "질문", answer("답", "m"));
         SavedChat gone = chatService.save(userId, null, "11110-청운동-3-3", "질문", answer("답", "m"));
         SavedChat none = chatService.save(userId, null, null, "질문", answer("답", "m"));
-        given(buildingService.find(new BuildingKey("11110", "청운동", "1-1")))
-                .willReturn(new BuildingInfo(null, "집씨빌", "서울 종로구 청운동 1-1", List.of(), List.of()));
-        given(buildingService.find(new BuildingKey("11110", "청운동", "2-2")))
-                .willReturn(new BuildingInfo(null, null, "서울 종로구 청운동 2-2", List.of(), List.of()));
-        given(buildingService.find(new BuildingKey("11110", "청운동", "3-3")))
-                .willThrow(new BusinessException(ErrorCode.BUILDING_NOT_FOUND));
+        willReturn(new BuildingInfo(null, "집씨빌", "서울 종로구 청운동 1-1", List.of(), List.of()))
+                .given(buildingService)
+                .find(new BuildingKey("11110", "청운동", "1-1"));
+        willReturn(new BuildingInfo(null, null, "서울 종로구 청운동 2-2", List.of(), List.of()))
+                .given(buildingService)
+                .find(new BuildingKey("11110", "청운동", "2-2"));
 
         assertThat(chatService.find(userId, named.chatId()).buildingName()).isEqualTo("집씨빌");
         assertThat(chatService.find(userId, unnamed.chatId()).buildingName()).isEqualTo("서울 종로구 청운동 2-2");
