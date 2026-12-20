@@ -21,6 +21,7 @@ public class RegionService {
     private final Map<String, String> sigunguNames;
     private final NavigableMap<String, List<String>> sigunguCodesByName;
     private final NavigableMap<String, List<LegalDong>> legalDongsByName;
+    private final Map<String, String> legalDongNamesByCode;
 
     public RegionService(LegalDongCsvRepository repository) {
         List<LegalDongRow> rows = repository.findAll();
@@ -32,6 +33,7 @@ public class RegionService {
                 .toList();
         this.sigunguCodesByName = readSigunguCodesByName(sigunguCodes, candidates);
         this.legalDongsByName = readLegalDongsByName(rows, Set.copyOf(sigunguCodes));
+        this.legalDongNamesByCode = readLegalDongNamesByCode(rows);
     }
 
     /** 시군구 단위 행만 골라서 코드 5자리와 시군구명을 반환함 */
@@ -115,6 +117,16 @@ public class RegionService {
                         Map.Entry::getKey, entry -> List.copyOf(entry.getValue()), (a, b) -> a, TreeMap::new));
     }
 
+    private static String legalDongName(LegalDongRow row) {
+        return row.riName().isEmpty() ? row.eupMyeonDongName() : row.eupMyeonDongName() + " " + row.riName();
+    }
+
+    private static Map<String, String> readLegalDongNamesByCode(List<LegalDongRow> rows) {
+        return rows.stream()
+                .filter(row -> !row.eupMyeonDongName().isEmpty())
+                .collect(Collectors.toMap(LegalDongRow::code, RegionService::legalDongName, (first, second) -> first));
+    }
+
     /** 하위 구가 있는 시를 뺀 시군구 코드 5자리를 오름차순으로 반환 */
     public List<String> sigunguCodes() {
         return sigunguCodes;
@@ -123,6 +135,10 @@ public class RegionService {
     /** 시군구 코드 5자리의 시군구명을 반환. 모르는 코드는 null 반환 */
     public String sigunguName(String sigunguCode) {
         return sigunguNames.get(sigunguCode);
+    }
+
+    public Optional<String> legalDongName(String sigunguCode, String bjdongCode) {
+        return Optional.ofNullable(legalDongNamesByCode.get(sigunguCode + bjdongCode));
     }
 
     /** 시군구명(또는 하위 구의 짧은 이름, 상위 시 이름)과 전체가 일치하는 수집 대상 시군구 코드를 반환. 없으면 빈 목록 */
