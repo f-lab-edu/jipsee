@@ -11,6 +11,7 @@ import type { Nullable } from "@/shared/lib/utilityTypes/nullable";
 interface MobileBuildingBodyProps {
 	detail: BuildingDetail;
 	condition: NearbyDealsCondition;
+	resultCondition: NearbyDealsCondition;
 	nearby: NearbyDealsLookupResult;
 	rentDealBaseMonth: Nullable<YearMonth>;
 }
@@ -24,6 +25,7 @@ interface MobileBuildingBodyProps {
 export default function MobileBuildingBody({
 	detail,
 	condition,
+	resultCondition,
 	nearby,
 	rentDealBaseMonth,
 }: MobileBuildingBodyProps) {
@@ -37,6 +39,7 @@ export default function MobileBuildingBody({
 				layout="mobile"
 				buildingId={detail.id}
 				condition={condition}
+				resultCondition={resultCondition}
 				result={nearby}
 				rentDealBaseMonth={rentDealBaseMonth}
 			/>

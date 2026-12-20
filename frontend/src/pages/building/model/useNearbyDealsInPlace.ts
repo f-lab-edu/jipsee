@@ -19,13 +19,15 @@ interface UseNearbyDealsInPlaceOptions {
 interface NearbyView {
 	condition: NearbyDealsCondition;
 	result: NearbyDealsLookupResult;
+	resultCondition: NearbyDealsCondition;
 	inPlace: boolean;
 }
 
 /**
  * 건물 상세 > 주변 거래 제자리 조회 상태
  *
- * - 서버가 렌더링한 조건과 결과에서 시작
+ * - 서버가 렌더링한 조건과 결과에서 시작하고 제자리 조회가 일어나기 전에는 서버가 새로 준 조건과 결과를 그대로 반환
+ * - resultCondition은 현재 결과를 조회한 조건이며 응답이 반영될 때만 바뀜
  * - change는 주소를 바꾸고 BFF 첫 페이지를 조회해 주변 거래 영역을 바꿈. 스크롤 위치는 유지
  * - 새 주소가 현재 주소와 같으면 기록 항목을 추가하지 않고 현재 항목을 교체
  * - 요청마다 이전 요청을 중단하고 마지막 요청의 응답만 반영
@@ -44,6 +46,7 @@ export function useNearbyDealsInPlace({
 	const [view, setView] = useState<NearbyView>({
 		condition: initialCondition,
 		result: initialResult,
+		resultCondition: initialCondition,
 		inPlace: false,
 	});
 	const viewRef = useRef(view);
@@ -70,7 +73,12 @@ export function useNearbyDealsInPlace({
 					return;
 				}
 
-				setView({ condition, result, inPlace: true });
+				setView({
+					condition,
+					result,
+					resultCondition: condition,
+					inPlace: true,
+				});
 			} catch {
 				return;
 			}
@@ -138,9 +146,20 @@ export function useNearbyDealsInPlace({
 		};
 	}, [buildingId, load]);
 
+	if (!view.inPlace) {
+		return {
+			condition: initialCondition,
+			result: initialResult,
+			resultCondition: initialCondition,
+			change,
+			retry: availableRetry,
+		};
+	}
+
 	return {
 		condition: view.condition,
 		result: view.result,
+		resultCondition: view.resultCondition,
 		change,
 		retry: availableRetry,
 	};

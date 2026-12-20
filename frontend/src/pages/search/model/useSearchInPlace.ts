@@ -25,7 +25,7 @@ interface SearchView {
 /**
  * 검색 > 제자리 조회 상태
  *
- * - 서버가 렌더링한 검색어와 결과에서 시작
+ * - 서버가 렌더링한 검색어와 결과에서 시작하고 제자리 조회가 일어나기 전에는 서버가 새로 준 검색어와 결과를 그대로 반환
  * - submit은 주소와 제목을 바꾸고 BFF 첫 페이지를 조회해 결과 영역을 바꿈. 새 검색은 스크롤을 맨 위로 이동
  * - 새 주소가 현재 주소의 검색어와 같으면 기록 항목을 추가하지 않고 현재 항목을 교체
  * - 요청마다 이전 요청을 중단하고 마지막 요청의 응답만 반영
@@ -144,6 +144,16 @@ export function useSearchInPlace({
 			window.removeEventListener("popstate", handlePopState);
 		};
 	}, [load]);
+
+	if (!view.inPlace) {
+		return {
+			keyword: initialKeyword,
+			result: initialResult,
+			resultKeyword: initialKeyword,
+			submit,
+			retry: availableRetry,
+		};
+	}
 
 	return {
 		keyword: view.keyword,

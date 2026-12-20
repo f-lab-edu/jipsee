@@ -1080,5 +1080,27 @@ for (const { label, viewport, layout } of MORE_LAYOUTS) {
 			await expect(page).toHaveURL(SEARCH_PATH);
 			await expect(searchResult(page, layout).items.first()).toBeVisible();
 		});
+
+		test(`${caseId("S37", 9)} ${label} 제자리 조회한 검색어의 건물 상세를 열었다가 뒤로 가면 그 검색어의 결과와 제목이 복원됨`, async ({
+			page,
+		}) => {
+			await gotoAndSettle(page, SEARCH_PATH);
+			await searchForm(page).input.fill(OTHER_KEYWORD);
+			await submitSearch(page, "enter");
+			const { items } = searchResult(page, layout);
+			await expect(items.first()).toBeVisible();
+			await expect(page).toHaveTitle(IN_PLACE_TITLE(OTHER_KEYWORD));
+
+			await items.first().getByRole("link").first().click();
+			await expect(page).toHaveURL(/\/buildings\//);
+
+			await page.goBack();
+			await expect(page).toHaveURL(
+				`/search?keyword=${encodeURIComponent(OTHER_KEYWORD)}`,
+			);
+			await expect(page).toHaveTitle(IN_PLACE_TITLE(OTHER_KEYWORD));
+			await expect(searchForm(page).input).toHaveValue(OTHER_KEYWORD);
+			await expect(items.first()).toBeVisible();
+		});
 	});
 }

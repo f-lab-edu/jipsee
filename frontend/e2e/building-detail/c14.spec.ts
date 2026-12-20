@@ -341,5 +341,25 @@ for (const [index, { label, viewport, layout }] of LAYOUTS.entries()) {
 			await expect(page).toHaveURL(/period=6/);
 			await expect(page).toHaveURL(/type=wolse/);
 		});
+
+		test(`${caseId("C37", 7 + index * 10)} ${label} 필터를 제자리로 바꾼 뒤 다른 화면으로 이동했다가 뒤로 가면 그 주소의 조건과 목록이 복원됨`, async ({
+			page,
+		}) => {
+			await gotoAndSettle(page, buildingPath(PAGING_ID));
+			const { summary } = c14Nearby(page, layout);
+			await chooseWolse(page);
+			await expect(page).toHaveURL(/type=wolse/);
+			await expect(summary).toHaveText("21건");
+
+			await page.getByRole("banner").getByRole("link").first().click();
+			await expect(page).not.toHaveURL(/\/buildings\//);
+
+			await page.goBack();
+			await expect(page).toHaveURL(/type=wolse/);
+			await expect(summary).toHaveText("21건");
+			await expect(page.getByRole("combobox", { name: "유형" })).toContainText(
+				"월세",
+			);
+		});
 	});
 }

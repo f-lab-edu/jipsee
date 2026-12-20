@@ -44,11 +44,12 @@ export default function BuildingScreen({
 	rentDealBaseMonth,
 	session,
 }: BuildingScreenProps) {
-	const { condition, result, change, retry } = useNearbyDealsInPlace({
+	const inPlace = useNearbyDealsInPlace({
 		buildingId: detail.id,
 		initialCondition,
 		initialResult: initialNearby,
 	});
+	const { condition, result, resultCondition, change, retry } = inPlace;
 	const style = buildingScreenStyles;
 
 	return (
@@ -71,6 +72,7 @@ export default function BuildingScreen({
 							<MobileBuildingBody
 								detail={detail}
 								condition={condition}
+								resultCondition={resultCondition}
 								nearby={result}
 								rentDealBaseMonth={rentDealBaseMonth}
 							/>
@@ -79,6 +81,7 @@ export default function BuildingScreen({
 							<DesktopBuildingBody
 								detail={detail}
 								condition={condition}
+								resultCondition={resultCondition}
 								nearby={result}
 								rentDealBaseMonth={rentDealBaseMonth}
 							/>
