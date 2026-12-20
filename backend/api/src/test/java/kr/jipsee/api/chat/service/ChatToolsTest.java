@@ -6,11 +6,13 @@ import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
+import static org.mockito.Mockito.never;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
+import java.util.stream.IntStream;
 import kr.jipsee.chat.dto.ToolCallRecord;
 import kr.jipsee.deal.dto.BuildingInfo;
 import kr.jipsee.deal.dto.BuildingKey;
@@ -90,7 +92,7 @@ class ChatToolsTest {
     @Test
     @DisplayName("건물 검색은 상위 5개 건물만 반환함")
     void 건물_검색은_상위_5개_건물만_반환함() {
-        List<DealGroupSummary> summaries = java.util.stream.IntStream.rangeClosed(1, 7)
+        List<DealGroupSummary> summaries = IntStream.rangeClosed(1, 7)
                 .mapToObj(i -> new DealGroupSummary(
                         new BuildingKey("11110", "청운동", i + "-1"), "빌" + i, "주소" + i, YearMonth.of(2026, 10)))
                 .toList();
@@ -108,9 +110,7 @@ class ChatToolsTest {
         assertThat(tools.getNearbyDeals(ID, 7, "jeonse").found()).isFalse();
         assertThat(tools.getNearbyDeals(ID, 6, "sale").found()).isFalse();
 
-        then(buildingService)
-                .should(org.mockito.Mockito.never())
-                .findNearbyDeals(any(), anyInt(), anyBoolean(), anyInt());
+        then(buildingService).should(never()).findNearbyDeals(any(), anyInt(), anyBoolean(), anyInt());
     }
 
     @Test

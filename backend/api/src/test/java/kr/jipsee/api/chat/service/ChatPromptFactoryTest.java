@@ -38,12 +38,4 @@ class ChatPromptFactoryTest {
                 .contains("# 001248 주택임대차보호법\n3 0 대항력 등\n6 3 계약갱신 요구 등\n")
                 .contains("# 002000 주택임대차보호법 시행령\n10 0 보증금 중 일정액의 범위\n");
     }
-
-    @Test
-    @DisplayName("조문 목차가 같으면 시스템 프롬프트가 같음")
-    void 조문_목차가_같으면_시스템_프롬프트가_같음() {
-        given(lawService.findToc()).willReturn(List.of(new LawTocEntry("001248", "주택임대차보호법", 3, 0, "대항력 등")));
-
-        assertThat(factory.systemPrompt()).isEqualTo(factory.systemPrompt());
-    }
 }

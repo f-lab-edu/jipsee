@@ -11,6 +11,7 @@ import kr.jipsee.chat.dto.ChatSource;
 import kr.jipsee.chat.dto.ChatSources;
 import kr.jipsee.chat.dto.ToolCallRecord;
 import kr.jipsee.deal.dto.BuildingInfo;
+import kr.jipsee.deal.dto.CollectSource;
 import kr.jipsee.deal.dto.DataSourceStatus;
 import kr.jipsee.deal.service.CollectStatusService;
 import kr.jipsee.law.dto.LawArticleView;
@@ -21,7 +22,6 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class ChatSourceGenerator {
 
-    private static final String RENT_SOURCE = "RENT_DEAL";
     private static final String DEAL_SOURCE_LABEL = "출처: 국토교통부 실거래가";
     private static final String LAW_URL_PREFIX = "https://www.law.go.kr/법령/";
     private static final String BRANCH_MARKER = "의";
@@ -87,7 +87,7 @@ public class ChatSourceGenerator {
 
     private String baseMonthLabel() {
         YearMonth month = collectStatusService.findAll().stream()
-                .filter(status -> RENT_SOURCE.equals(status.source()))
+                .filter(status -> CollectSource.RENT_DEAL.equals(status.source()))
                 .map(DataSourceStatus::baseMonth)
                 .findFirst()
                 .orElseThrow(() -> new IllegalStateException("collect_status에 RENT_DEAL 행이 없습니다."));

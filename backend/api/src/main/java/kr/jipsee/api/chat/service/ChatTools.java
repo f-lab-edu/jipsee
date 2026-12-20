@@ -11,6 +11,7 @@ import kr.jipsee.chat.dto.ToolCallRecord;
 import kr.jipsee.deal.dto.BuildingInfo;
 import kr.jipsee.deal.dto.BuildingKey;
 import kr.jipsee.deal.dto.DealGroupSummary;
+import kr.jipsee.deal.dto.DealType;
 import kr.jipsee.deal.dto.GroupDeal;
 import kr.jipsee.deal.dto.NearbyDealItem;
 import kr.jipsee.deal.dto.NearbyDeals;
@@ -72,8 +73,10 @@ public class ChatTools {
             @ToolParam(description = "조회 기간(개월). 6, 12, 24 중 하나") int period,
             @ToolParam(description = "거래 유형. jeonse 또는 wolse") String type) {
         Optional<BuildingKey> key = BuildingKey.parse(buildingId);
-        boolean jeonse = "jeonse".equals(type);
-        if (key.isEmpty() || !PERIODS.contains(period) || (!jeonse && !"wolse".equals(type))) {
+        boolean jeonse = DealType.JEONSE.code().equals(type);
+        if (key.isEmpty()
+                || !PERIODS.contains(period)
+                || (!jeonse && !DealType.WOLSE.code().equals(type))) {
             return NearbyResult.notFound();
         }
         try {
