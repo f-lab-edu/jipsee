@@ -70,6 +70,7 @@ function renderSection(
 				layout={layout}
 				buildingId="11440-망원동-12-3"
 				condition={condition}
+				resultCondition={condition}
 				result={result}
 				rentDealBaseMonth={baseMonth}
 			/>

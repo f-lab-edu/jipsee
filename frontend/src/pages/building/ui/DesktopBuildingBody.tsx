@@ -13,6 +13,7 @@ import ContentContainer from "@/shared/ui/ContentContainer";
 interface DesktopBuildingBodyProps {
 	detail: BuildingDetail;
 	condition: NearbyDealsCondition;
+	resultCondition: NearbyDealsCondition;
 	nearby: NearbyDealsLookupResult;
 	rentDealBaseMonth: Nullable<YearMonth>;
 }
@@ -28,6 +29,7 @@ interface DesktopBuildingBodyProps {
 export default function DesktopBuildingBody({
 	detail,
 	condition,
+	resultCondition,
 	nearby,
 	rentDealBaseMonth,
 }: DesktopBuildingBodyProps) {
@@ -43,6 +45,7 @@ export default function DesktopBuildingBody({
 							layout="desktop"
 							buildingId={detail.id}
 							condition={condition}
+							resultCondition={resultCondition}
 							result={nearby}
 							rentDealBaseMonth={rentDealBaseMonth}
 						/>

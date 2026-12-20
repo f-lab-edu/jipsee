@@ -6,6 +6,7 @@ import type { NearbyDealsLookupResult } from "@/entities/building/model/nearbyDe
 import NearbyDealsFilter from "@/features/filterNearbyDeals/ui/NearbyDealsFilter";
 import { nearbyDealsCopy } from "@/pages/building/config/nearbyDealsCopy";
 import { nearbyDealsSectionStyles } from "@/pages/building/config/nearbyDealsSectionStyles";
+import { nearbyDealsStatusKind } from "@/pages/building/config/nearbyDealsStatusKind";
 import { toNearbyNoticeTitle } from "@/pages/building/lib/toNearbyNoticeTitle";
 import { useNearbyDealsInPlaceActions } from "@/pages/building/model/useNearbyDealsInPlaceActions";
 import NearbyDealListMore from "@/pages/building/ui/NearbyDealListMore";
@@ -16,15 +17,11 @@ import type { Nullable } from "@/shared/lib/utilityTypes/nullable";
 import type { ResponsiveVariant } from "@/shared/model/responsiveVariant";
 import PartialStatus from "@/shared/ui/PartialStatus";
 
-const PARTIAL_STATUS_KIND = {
-	failed: "error",
-	tooManyRequests: "tooManyRequests",
-} as const;
-
 interface NearbyDealsSectionProps {
 	layout: ResponsiveVariant;
 	buildingId: string;
 	condition: NearbyDealsCondition;
+	resultCondition: NearbyDealsCondition;
 	result: NearbyDealsLookupResult;
 	rentDealBaseMonth: Nullable<YearMonth>;
 }
@@ -33,6 +30,7 @@ export default function NearbyDealsSection({
 	layout,
 	buildingId,
 	condition,
+	resultCondition,
 	result,
 	rentDealBaseMonth,
 }: NearbyDealsSectionProps) {
@@ -61,7 +59,7 @@ export default function NearbyDealsSection({
 			{result.kind === "failed" || result.kind === "tooManyRequests" ? (
 				<PartialStatus
 					layout={layout}
-					kind={PARTIAL_STATUS_KIND[result.kind]}
+					kind={nearbyDealsStatusKind[result.kind]}
 					onRetry={actions.retry}
 				/>
 			) : (
@@ -75,10 +73,10 @@ export default function NearbyDealsSection({
 						<NearbyDealsNotice layout={layout} title={noticeTitle} />
 					)}
 					<NearbyDealListMore
-						key={`${buildingId}-${condition.period}-${condition.type}`}
+						key={`${buildingId}-${resultCondition.period}-${resultCondition.type}`}
 						layout={layout}
 						buildingId={buildingId}
-						condition={condition}
+						condition={resultCondition}
 						deals={result.deals}
 						hasNext={result.hasNext}
 					/>
