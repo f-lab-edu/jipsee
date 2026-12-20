@@ -6,6 +6,7 @@
 
 1. `production` 환경 생성, Deployment branches를 `main`으로 제한
 2. 시크릿 5개 등록: `VM_HOST`, `VM_USER`, `VM_SSH_KEY`, `VM_SSH_KEY_FRONTEND`, `VM_SSH_HOST_KEY` (`VM_SSH_HOST_KEY`는 `ssh-keyscan -t ed25519 <서버 주소>` 출력)
+3. Sentry 등록(선택): 시크릿 `SENTRY_DSN`(브라우저 오류 전송), `SENTRY_AUTH_TOKEN`(소스맵 업로드), 변수 `SENTRY_ORG`, `SENTRY_PROJECT`(Settings > Secrets and variables > Actions). `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT` 중 하나라도 없으면 소스맵 업로드만 건너뛰고 `SENTRY_DSN`이 없으면 Sentry를 초기화하지 않으며 빌드와 배포는 성공함
 
 ## 2. 배포 키
 
@@ -40,7 +41,7 @@ sudo install -d -o 1000 -g 1000 -m 755 /var/lib/jipsee-jenkins
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | `.env`            | `MYSQL_ROOT_PASSWORD`, `DB_USERNAME`, `DB_PASSWORD`, `REDIS_PASSWORD`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `SENTRY_DSN` (선택)       |
 | `job.env`         | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `DATA_GO_KR_KEY`                                                                                   |
-| `frontend/.env`   | `SITE_URL` (`https://jipsee.link`), `API_URL` (`https://api.jipsee.link`)                                                                  |
+| `frontend/.env`   | `SITE_URL` (`https://jipsee.link`), `API_URL` (`https://api.jipsee.link`), `SENTRY_DSN` (선택)                                               |
 | `jenkins/.env`    | `DOCKER_GID` (필수), `ALERT_WEBHOOK_URL` (선택)                                                                                            |
 | `monitoring/.env` | `GRAFANA_ADMIN_USER`, `GRAFANA_ADMIN_PASSWORD`, `JIPSEE_ALERT_WEBHOOK_URL`, `LOKI_S3_ENDPOINT`, `LOKI_S3_ACCESS_KEY`, `LOKI_S3_SECRET_KEY` |
 

@@ -32,8 +32,24 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: 이미지 빌드와 푸시
         run: |
-          docker build --build-arg SITE_URL=https://jipsee.link -t "ghcr.io/f-lab-edu/jipsee-frontend:$GITHUB_SHA" frontend
+          secret_args=()
+          if [ -n "$SENTRY_AUTH_TOKEN" ]; then
+            secret_args=(--secret "id=sentry_auth_token,env=SENTRY_AUTH_TOKEN")
+          fi
+          docker build \
+            --build-arg SITE_URL=https://jipsee.link \
+            --build-arg SENTRY_DSN="$SENTRY_DSN" \
+            --build-arg SENTRY_ORG="$SENTRY_ORG" \
+            --build-arg SENTRY_PROJECT="$SENTRY_PROJECT" \
+            --build-arg GITHUB_SHA="$GITHUB_SHA" \
+            "${secret_args[@]}" \
+            -t "ghcr.io/f-lab-edu/jipsee-frontend:$GITHUB_SHA" frontend
           docker push "ghcr.io/f-lab-edu/jipsee-frontend:$GITHUB_SHA"
+        env:
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}
 
   deploy:
     needs: build
