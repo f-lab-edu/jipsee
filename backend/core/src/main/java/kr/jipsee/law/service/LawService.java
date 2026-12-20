@@ -37,12 +37,12 @@ public class LawService {
     public Optional<LawVersion> findStored(String lawId) {
         return lawRepository
                 .findById(lawId)
-                .map(law -> new LawVersion(law.getLawKey(), LocalDate.parse(law.getEffectiveDate(), EFFECTIVE_DATE)));
+                .map(law -> new LawVersion(law.getLawKey(), toDate(law.getEffectiveDate())));
     }
 
     @Transactional
     public void replace(LawDocument document, LocalDateTime loadedAt) {
-        String effectiveDate = EFFECTIVE_DATE.format(document.effectiveDate());
+        String effectiveDate = toText(document.effectiveDate());
         lawRepository
                 .findById(document.lawId())
                 .ifPresentOrElse(
@@ -111,6 +111,14 @@ public class LawService {
                 LawArticleLabel.of(article.getArticleNumber(), article.getBranchNumber()),
                 article.getTitle(),
                 article.getContent(),
-                law.getEffectiveDate());
+                toDate(law.getEffectiveDate()));
+    }
+
+    private static LocalDate toDate(String text) {
+        return LocalDate.parse(text, EFFECTIVE_DATE);
+    }
+
+    private static String toText(LocalDate date) {
+        return EFFECTIVE_DATE.format(date);
     }
 }
