@@ -47,6 +47,14 @@ public class UserService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.UNAUTHENTICATED));
     }
 
+    public boolean isRestricted(long userId) {
+        return userRepository
+                        .findById(userId)
+                        .orElseThrow(() -> new BusinessException(ErrorCode.UNAUTHENTICATED))
+                        .getRestrictedAt()
+                != null;
+    }
+
     /** 탈퇴. 이용 제한 시각이 있으면 제한 계정 기록을 남기고 사용자 행 삭제. 사용자 행이 없으면 false */
     @Transactional
     public boolean withdraw(long userId) {

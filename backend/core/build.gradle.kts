@@ -4,6 +4,7 @@ plugins {
 }
 
 dependencies {
+    compileOnly("io.swagger.core.v3:swagger-annotations-jakarta:2.2.38")
     api("org.springframework.boot:spring-boot-starter-data-jpa")
     implementation("io.github.openfeign.querydsl:querydsl-jpa:7.8")
     annotationProcessor("io.github.openfeign.querydsl:querydsl-apt:7.8:jpa")

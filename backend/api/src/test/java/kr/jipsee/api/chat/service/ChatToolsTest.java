@@ -11,6 +11,7 @@ import static org.mockito.Mockito.never;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.Arrays;
 import java.util.List;
 import java.util.stream.IntStream;
 import kr.jipsee.chat.dto.ToolCallRecord;
@@ -37,6 +38,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.ai.support.ToolCallbacks;
+import org.springframework.ai.tool.ToolCallback;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 @ExtendWith(MockitoExtension.class)
 class ChatToolsTest {
@@ -162,5 +167,21 @@ class ChatToolsTest {
             assertThat(toolCall.tool()).isEqualTo(ToolCallRecord.GET_LAW_ARTICLES);
             assertThat(toolCall.articles()).containsExactly(view);
         });
+    }
+
+    @Test
+    @DisplayName("법령 도구 스키마의 lawId는 저장 대상 법령 4개의 enum임")
+    void 법령_도구_스키마의_lawId는_저장_대상_법령_4개의_enum임() {
+        String schema = Arrays.stream(ToolCallbacks.from(new ChatTools(null, null, null)))
+                .map(ToolCallback::getToolDefinition)
+                .filter(definition -> definition.name().equals("get_law_articles"))
+                .findFirst()
+                .orElseThrow()
+                .inputSchema();
+
+        JsonNode lawId = new ObjectMapper().readTree(schema).at("/properties/keys/items/properties/lawId");
+
+        assertThat(lawId.get("enum").valueStream().map(JsonNode::asString))
+                .containsExactly("001248", "004950", "014450", "001706");
     }
 }
