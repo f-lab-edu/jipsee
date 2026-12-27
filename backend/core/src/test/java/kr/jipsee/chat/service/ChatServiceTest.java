@@ -123,6 +123,19 @@ class ChatServiceTest {
     }
 
     @Test
+    @DisplayName("메시지가 없는 대화의 조회는 CHAT_NOT_FOUND")
+    void 메시지가_없는_대화의_조회는_CHAT_NOT_FOUND() {
+        Chat chat = chatRepository.save(Chat.create(userId, null, "제목"));
+
+        Throwable thrown = catchThrowable(() -> chatService.find(userId, chat.getId()));
+
+        assertThat(thrown)
+                .isInstanceOfSatisfying(
+                        BusinessException.class,
+                        exception -> assertThat(exception.getErrorCode()).isEqualTo(ErrorCode.CHAT_NOT_FOUND));
+    }
+
+    @Test
     @DisplayName("남의 대화와 없는 대화에는 저장하지 않고 CHAT_NOT_FOUND")
     void 남의_대화와_없는_대화에는_저장하지_않고_CHAT_NOT_FOUND() {
         long otherUserId = userService.loginOrSignUp(Provider.GOOGLE, "g-2").userId();
