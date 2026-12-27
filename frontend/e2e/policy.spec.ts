@@ -260,7 +260,7 @@ for (const { label, viewport, layout } of SCREENS) {
 					const effectiveDate =
 						path === PRIVACY.path ? "2026.12.28" : "2026.11.17";
 
-					test(`${caseId("P3", 1)} ${label} ${title} 시행일 줄이 시행일 ${effectiveDate}이고 이전 버전 링크가 없음`, async ({
+					test(`${caseId("P3", 1)} ${label} ${title} 시행일 줄이 시행일 ${effectiveDate}이고 이전 버전 링크는 개인정보처리방침에만 있음`, async ({
 						page,
 					}) => {
 						test.skip(isHiddenPolicyPath(path), PHASE1_POLICY_SKIP_REASON);
@@ -268,9 +268,20 @@ for (const { label, viewport, layout } of SCREENS) {
 						await expect(
 							page.locator(`[data-area="policy-effective-date-${layout}"]`),
 						).toHaveText(`시행일 ${effectiveDate}`);
+						const previousLink = page.getByRole("link", { name: /이전 버전/ });
+
+						if (path !== PRIVACY.path) {
+							await expect(previousLink).toHaveCount(0);
+							return;
+						}
+
+						await previousLink.click();
+						await expect(page).toHaveURL(/\/policies\/privacy\/2026-11-17$/);
 						await expect(
-							page.getByRole("link", { name: /이전 버전/ }),
-						).toHaveCount(0);
+							page.locator(`[data-area="policy-effective-date-${layout}"]`),
+						).toHaveText("시행일 2026.11.17");
+						await expectVisibleHeading(page, title);
+						await expect(previousLink).toHaveCount(0);
 					});
 
 					test(`${caseId("P3", path === PRIVACY.path ? 2 : 3)} ${label} ${title} 목차가 nav 안 ol이고 항목 ${toc.length}개의 순서와 문구가 맞음`, async ({

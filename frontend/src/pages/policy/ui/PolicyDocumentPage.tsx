@@ -61,6 +61,7 @@ export default function PolicyDocumentPage({
 							<PolicyEffectiveDate
 								layout="mobile"
 								effectiveDate={policyDocument.effectiveDate}
+								previousVersionPath={policyDocument.previousVersionPath}
 							/>
 							<PolicyToc layout="mobile" clauses={policyDocument.clauses} />
 							<PolicyClauses layout="mobile" policyDocument={policyDocument} />
@@ -81,6 +82,7 @@ export default function PolicyDocumentPage({
 									<PolicyEffectiveDate
 										layout="desktop"
 										effectiveDate={policyDocument.effectiveDate}
+										previousVersionPath={policyDocument.previousVersionPath}
 									/>
 									<PolicyToc
 										layout="desktop"

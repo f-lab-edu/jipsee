@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { privacyDocument } from "@/pages/policy/config/privacyDocument";
+import { privacyDocument20261117 } from "@/pages/policy/config/privacyDocument20261117";
 import { termsDocument } from "@/pages/policy/config/termsDocument";
 import type { PolicyBlock } from "@/pages/policy/model/policyDocument";
 
@@ -39,6 +40,15 @@ describe("정책 문서 데이터", () => {
 	it("시행일이 이용약관은 2026.11.17, 개인정보처리방침은 2026.12.28임", () => {
 		expect(termsDocument.effectiveDate).toBe("2026.11.17");
 		expect(privacyDocument.effectiveDate).toBe("2026.12.28");
+	});
+
+	it("개인정보처리방침만 시행일 2026.11.17의 이전 버전이 있음", () => {
+		expect(privacyDocument.previousVersionPath).toBe(
+			"/policies/privacy/2026-11-17",
+		);
+		expect(privacyDocument20261117.effectiveDate).toBe("2026.11.17");
+		expect(privacyDocument20261117.previousVersionPath).toBeUndefined();
+		expect(termsDocument.previousVersionPath).toBeUndefined();
 	});
 
 	it("이용약관 조항 제목이 기획서 항목명 7개와 순서까지 같음", () => {

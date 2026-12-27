@@ -26,6 +26,9 @@ export interface PolicyContentStyle {
 	draftNoticeText: TextProps;
 	effectiveDate: TextProps;
 	effectiveDateBox: BoxProps;
+	previousLink: BoxProps;
+	previousLinkText: TextProps;
+	previousLinkIcon: Omit<IconProps, "svg">;
 	toc: BoxProps;
 	tocList: GridProps;
 	tocLink: BoxProps;
@@ -121,7 +124,27 @@ export const policyContentStyles = defineResponsiveStyles<PolicyContentStyle>({
 			color: "fg.neutral",
 		},
 		effectiveDate: { ...typography.size14, color: "fg.neutralMuted" },
-		effectiveDateBox: { mt: "x5" },
+		effectiveDateBox: {
+			display: "flex",
+			alignItems: "center",
+			justifyContent: "space-between",
+			gap: "x3",
+			mt: "x5",
+		},
+		previousLink: {
+			display: "flex",
+			alignItems: "center",
+			flexShrink: 0,
+			gap: "x0_5",
+			minHeight: "44px",
+			pl: "x3",
+		},
+		previousLinkText: {
+			...typography.size14,
+			fontWeight: "bold",
+			color: "fg.brand",
+		},
+		previousLinkIcon: { size: "16px", color: "fg.brand" },
 		toc: {
 			mt: "x3",
 			p: "x1",
@@ -227,7 +250,26 @@ export const policyContentStyles = defineResponsiveStyles<PolicyContentStyle>({
 			color: "fg.neutral",
 		},
 		effectiveDate: { ...typography.size14, color: "fg.neutralMuted" },
-		effectiveDateBox: {},
+		effectiveDateBox: {
+			display: "flex",
+			alignItems: "center",
+			justifyContent: "space-between",
+			gap: "x3",
+		},
+		previousLink: {
+			display: "flex",
+			alignItems: "center",
+			flexShrink: 0,
+			gap: "x0_5",
+			minHeight: "44px",
+			pl: "x3",
+		},
+		previousLinkText: {
+			...typography.size14,
+			fontWeight: "bold",
+			color: "fg.brand",
+		},
+		previousLinkIcon: { size: "16px", color: "fg.brand" },
 		toc: {
 			mt: "x4",
 			p: "x2",

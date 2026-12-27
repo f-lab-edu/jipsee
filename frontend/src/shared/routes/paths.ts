@@ -19,6 +19,7 @@ export const paths = {
 	dataSources: "/policies/data-sources",
 	terms: "/policies/terms",
 	privacy: "/policies/privacy",
+	privacyPrevious: "/policies/privacy/2026-11-17",
 	buildings: "/buildings",
 	building: (id: string) => `/buildings/${encodeURIComponent(id)}`,
 	buildingsSearchApi: "/api/buildings/search",

@@ -22,6 +22,7 @@ export interface PolicyClause {
 export interface PolicyDocument {
 	title: string;
 	effectiveDate: string;
+	previousVersionPath?: string;
 	clauses: readonly PolicyClause[];
 	addendum?: string;
 }

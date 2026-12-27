@@ -1,4 +1,6 @@
-import { Box, Text } from "@seed-design/react";
+import IconChevronRightLine from "@karrotmarket/react-monochrome-icon/IconChevronRightLine";
+import { Box, Icon, Text } from "@seed-design/react";
+import Link from "next/link";
 import { policyCopy } from "@/pages/policy/config/policyCopy";
 import { policyContentStyles } from "@/pages/policy/config/policyStyles";
 import type { ResponsiveVariant } from "@/shared/model/responsiveVariant";
@@ -6,16 +8,13 @@ import type { ResponsiveVariant } from "@/shared/model/responsiveVariant";
 interface PolicyEffectiveDateProps {
 	layout: ResponsiveVariant;
 	effectiveDate: string;
+	previousVersionPath?: string;
 }
 
-/**
- * 정책 > 시행일 줄
- *
- * - 첫 버전이라 이전 버전 링크 없이 날짜만 출력
- */
 export default function PolicyEffectiveDate({
 	layout,
 	effectiveDate,
+	previousVersionPath,
 }: PolicyEffectiveDateProps) {
 	const style = policyContentStyles[layout];
 
@@ -28,6 +27,16 @@ export default function PolicyEffectiveDate({
 			>
 				{`${policyCopy.effectiveDateLabel} ${effectiveDate}`}
 			</Text>
+			{previousVersionPath && (
+				<Box asChild {...style.previousLink}>
+					<Link href={previousVersionPath}>
+						<Text {...style.previousLinkText}>
+							{policyCopy.previousVersionLabel}
+						</Text>
+						<Icon svg={<IconChevronRightLine />} {...style.previousLinkIcon} />
+					</Link>
+				</Box>
+			)}
 		</Box>
 	);
 }
