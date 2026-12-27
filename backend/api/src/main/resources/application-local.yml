@@ -1,4 +1,7 @@
 spring:
+  ai:
+    openai:
+      api-key: ${OPENROUTER_API_KEY:}
   data:
     redis:
       host: localhost

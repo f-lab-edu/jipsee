@@ -25,6 +25,7 @@ subprojects {
     extensions.configure<io.spring.gradle.dependencymanagement.dsl.DependencyManagementExtension> {
         imports {
             mavenBom(org.springframework.boot.gradle.plugin.SpringBootPlugin.BOM_COORDINATES)
+            mavenBom("org.springframework.ai:spring-ai-bom:2.0.3")
         }
     }
 

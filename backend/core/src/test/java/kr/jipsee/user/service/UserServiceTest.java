@@ -13,6 +13,10 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import kr.jipsee.TestcontainersConfiguration;
+import kr.jipsee.chat.dto.ChatAnswer;
+import kr.jipsee.chat.repository.ChatMessageRepository;
+import kr.jipsee.chat.repository.ChatRepository;
+import kr.jipsee.chat.service.ChatService;
 import kr.jipsee.global.exception.BusinessException;
 import kr.jipsee.global.exception.ErrorCode;
 import kr.jipsee.user.dto.AuthUser;
@@ -46,6 +50,15 @@ class UserServiceTest {
 
     @Autowired
     RestrictedAccountRepository restrictedAccountRepository;
+
+    @Autowired
+    ChatService chatService;
+
+    @Autowired
+    ChatRepository chatRepository;
+
+    @Autowired
+    ChatMessageRepository chatMessageRepository;
 
     @Autowired
     JPAQueryFactory queryFactory;
@@ -151,6 +164,21 @@ class UserServiceTest {
         assertThat(withdrawn).isTrue();
         assertThat(userRepository.count()).isZero();
         assertThat(restrictedAccountRepository.count()).isZero();
+    }
+
+    @Test
+    @DisplayName("대화가 있는 사용자가 탈퇴하면 그 사용자의 대화와 메시지가 삭제됨")
+    void 대화가_있는_사용자가_탈퇴하면_그_사용자의_대화와_메시지가_삭제됨() {
+        AuthUser withdrawing = userService.loginOrSignUp(Provider.GOOGLE, "g-1");
+        AuthUser staying = userService.loginOrSignUp(Provider.GOOGLE, "g-2");
+        ChatAnswer answer = new ChatAnswer("답", null, null, "m", null, null, null, null, null);
+        chatService.save(withdrawing.userId(), null, null, "질문", answer);
+        chatService.save(staying.userId(), null, null, "질문", answer);
+
+        userService.withdraw(withdrawing.userId());
+
+        assertThat(chatRepository.findAll()).extracting("userId").containsExactly(staying.userId());
+        assertThat(chatMessageRepository.count()).isEqualTo(2);
     }
 
     @Test

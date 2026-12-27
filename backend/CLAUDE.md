@@ -8,8 +8,8 @@ Gradle 멀티 모듈(`core`, `api`, `batch`)로 구성함. 패키지 루트는 `
 
 | 모듈 | 두는 것 | 두지 않는 것 |
 |---|---|---|
-| `core` | 도메인 패키지(`kr.jipsee.<도메인>`)의 `entity`, `dto`(서비스와 리포지토리가 주고받는 데이터), `repository`, `service`, 법정동 사전(`kr.jipsee.region`, `bjd.csv`), `kr.jipsee.global`(업무 개념이 없고 둘 이상의 모듈이 공유하는 코드: `TimeZones`, `BaseEntity`, `exception`의 `BusinessException`, `ErrorCode`, `ErrorKind`, `config`의 `QueryDslConfig`). 실행하지 않는 일반 jar. 테스트 공용 코드는 `testFixtures` | 컨트롤러, 응답 dto, `ErrorResponse`, `GlobalExceptionHandler`, Job, 외부 API 클라이언트, spring-web과 배치 의존 |
-| `api` | `kr.jipsee.api...`: 컨트롤러, 요청 `dto`(`*Request`)와 응답 `dto`(`*Response`), 요청 검사용 커스텀 제약과 `ConstraintValidator`(`kr.jipsee.api.deal.validation`), 예외 처리(`kr.jipsee.api.exception`의 `ErrorResponse`, `GlobalExceptionHandler`, `ValidationPayload`), 지표 설정. 진입점 `JipseeApiApplication`(`bootJar`) | Job, 외부 API 클라이언트, `DATA_GO_KR_KEY` |
+| `core` | 도메인 패키지(`kr.jipsee.<도메인>`)의 `entity`, `dto`(서비스와 리포지토리가 주고받는 데이터), `repository`, `service`, 법정동 사전(`kr.jipsee.region`, `bjd.csv`), `kr.jipsee.global`(업무 개념이 없고 둘 이상의 모듈이 공유하는 코드: `TimeZones`, `BaseEntity`, `exception`의 `BusinessException`, `ErrorCode`, `ErrorKind`, `config`의 `QueryDslConfig`). 실행하지 않는 일반 jar. 테스트 공용 코드는 `testFixtures` | 컨트롤러, 응답 dto, `ErrorResponse`, `GlobalExceptionHandler`, Job, 외부 API 클라이언트, spring-web과 배치 의존, Spring AI 타입. `kr.jipsee.chat`은 엔티티, 리포지토리, `dto`, `ChatService`만 둠 |
+| `api` | `kr.jipsee.api...`: 컨트롤러, 요청 `dto`(`*Request`)와 응답 `dto`(`*Response`), 요청 검사용 커스텀 제약과 `ConstraintValidator`(`kr.jipsee.api.deal.validation`), 예외 처리(`kr.jipsee.api.exception`의 `ErrorResponse`, `GlobalExceptionHandler`, `ValidationPayload`), 지표 설정. `kr.jipsee.api.chat`: Spring AI, OpenRouter 설정, 응답 `dto`. 진입점 `JipseeApiApplication`(`bootJar`) | Job, 외부 API 클라이언트, `DATA_GO_KR_KEY` |
 | `batch` | `kr.jipsee.batch...`: Job 단위 패키지(`batch.deal`, `batch.user`)의 Job 설정, Reader, Processor, Writer, Tasklet, 공통(`batch.common`)의 `BatchJobRunner`, 외부 API `client`(`batch.deal.client`), 공공데이터 호출 기반(`batch.publicdata`). 진입점 `JipseeBatchApplication`(`bootJar`) | 컨트롤러, 웹 서버 |
 
 - api와 batch는 서로 의존하지 않고 core에만 의존. core는 api와 batch를 import하지 않음
