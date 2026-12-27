@@ -132,6 +132,10 @@ public class ChatStreamService {
                 .map(ChatEvent.Delta::new);
         return Flux.concat(deltas, Mono.defer(() -> {
             String text = answer.toString();
+            if (text.isBlank()) {
+                state.restore();
+                return Mono.error(new IllegalStateException("챗봇 답변이 비어 있음"));
+            }
             return saveAndDone(request, userId, text, sourceGenerator.generate(tools.records(), text), usage, state);
         }));
     }
