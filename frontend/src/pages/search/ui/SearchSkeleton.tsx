@@ -17,8 +17,9 @@ import ResultSkeleton from "@/shared/ui/ResultSkeleton";
  * - 결과 자리에 스켈레톤 출력
  */
 export default function SearchSkeleton() {
+	const searchParams = useSearchParams();
 	const session = useSession();
-	const keyword = toKeyword(useSearchParams()?.get("keyword") ?? undefined);
+	const keyword = toKeyword(searchParams?.get("keyword") ?? undefined);
 
 	return (
 		<SearchScreen keyword={keyword} invalid={false} session={session}>

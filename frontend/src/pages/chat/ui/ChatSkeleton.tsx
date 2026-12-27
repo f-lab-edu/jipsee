@@ -19,8 +19,8 @@ import HeaderBackButton from "@/widgets/header/ui/HeaderBackButton";
  * - 대화 자리와 1280 이상의 대화 목록 레일 자리에 스켈레톤 출력
  */
 export default function ChatSkeleton() {
-	const session = useSession();
 	const currentPath = usePathname() ?? "";
+	const session = useSession();
 	const style = chatScreenStyles;
 
 	return (
