@@ -20,10 +20,6 @@ export interface PolicyScreenStyle {
 }
 
 export interface PolicyContentStyle {
-	draftNotice: BoxProps;
-	draftNoticeIconCell: BoxProps;
-	draftNoticeIcon: Omit<IconProps, "svg">;
-	draftNoticeText: TextProps;
 	effectiveDate: TextProps;
 	effectiveDateBox: BoxProps;
 	previousLink: BoxProps;
@@ -104,25 +100,6 @@ export const policyScreenStyles: PolicyScreenStyle = {
 // 라벨 글자 굵기 600은 Seed fontWeight에 없어 bold로 씀
 export const policyContentStyles = defineResponsiveStyles<PolicyContentStyle>({
 	mobile: {
-		draftNotice: {
-			display: "flex",
-			alignItems: "flex-start",
-			gap: "x2_5",
-			mt: "x4",
-			px: "x4",
-			py: "x3",
-			borderWidth: 1,
-			borderColor: "stroke.brandSolid",
-			borderRadius: "r3",
-			bg: "bg.informativeWeak",
-		},
-		draftNoticeIconCell: { display: "flex", flexShrink: 0, mt: "1px" },
-		draftNoticeIcon: { size: "20px", color: "fg.brand" },
-		draftNoticeText: {
-			...typography.size14LineHeight21,
-			fontWeight: "medium",
-			color: "fg.neutral",
-		},
 		effectiveDate: { ...typography.size14, color: "fg.neutralMuted" },
 		effectiveDateBox: {
 			display: "flex",
@@ -231,24 +208,6 @@ export const policyContentStyles = defineResponsiveStyles<PolicyContentStyle>({
 		addendumBox: { mt: "x7" },
 	},
 	desktop: {
-		draftNotice: {
-			display: "flex",
-			alignItems: "flex-start",
-			gap: "x2_5",
-			px: "x4",
-			py: "x3",
-			borderWidth: 1,
-			borderColor: "stroke.brandSolid",
-			borderRadius: "r3",
-			bg: "bg.informativeWeak",
-		},
-		draftNoticeIconCell: { display: "flex", flexShrink: 0, mt: "1px" },
-		draftNoticeIcon: { size: "20px", color: "fg.brand" },
-		draftNoticeText: {
-			...typography.size15LineHeight23,
-			fontWeight: "medium",
-			color: "fg.neutral",
-		},
 		effectiveDate: { ...typography.size14, color: "fg.neutralMuted" },
 		effectiveDateBox: {
 			display: "flex",

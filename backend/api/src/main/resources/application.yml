@@ -14,6 +14,9 @@ spring:
     import: classpath:jipsee-core.yml
   profiles:
     default: local
+  ai:
+    openai:
+      base-url: https://openrouter.ai/api/v1
   session:
     timeout: 14d
     data:
@@ -53,6 +56,8 @@ sentry:
     user-info: false
 
 jipsee:
+  chat:
+    enabled: false
   cors:
     allowed-origins:
       - https://jipsee.link
@@ -63,6 +68,9 @@ spring:
   config:
     activate:
       on-profile: dev | prod
+  ai:
+    openai:
+      api-key: ${OPENROUTER_API_KEY}
   data:
     redis:
       host: ${REDIS_HOST}
@@ -74,6 +82,12 @@ spring:
           google:
             client-id: ${GOOGLE_CLIENT_ID}
             client-secret: ${GOOGLE_CLIENT_SECRET}
+
+jipsee:
+  chat:
+    enabled: ${CHAT_ENABLED:false}
+  turnstile:
+    secret-key: ${TURNSTILE_SECRET_KEY}
 
 ---
 spring:

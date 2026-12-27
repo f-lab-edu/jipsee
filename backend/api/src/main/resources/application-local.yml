@@ -1,4 +1,7 @@
 spring:
+  ai:
+    openai:
+      api-key: ${OPENROUTER_API_KEY:}
   data:
     redis:
       host: localhost
@@ -12,6 +15,10 @@ spring:
             redirect-uri: http://localhost:3000/login/oauth2/code/google
 
 jipsee:
+  chat:
+    enabled: true
+  turnstile:
+    secret-key: 1x0000000000000000000000000000000AA
   cors:
     allowed-origins:
       - http://localhost:3000

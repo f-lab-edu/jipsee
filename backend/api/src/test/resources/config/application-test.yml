@@ -1,4 +1,7 @@
 spring:
+  ai:
+    openai:
+      api-key: test-key
   security:
     oauth2:
       client:
@@ -7,3 +10,9 @@ spring:
             client-id: test-client-id
             client-secret: test-client-secret
             redirect-uri: http://localhost/test/login/oauth2/code/google
+
+jipsee:
+  chat:
+    enabled: true
+  turnstile:
+    secret-key: 1x0000000000000000000000000000000AA

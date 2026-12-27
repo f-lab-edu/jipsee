@@ -1,6 +1,5 @@
 import type { PolicyDocument } from "@/pages/policy/model/policyDocument";
 
-// 임시 초안. 본문 문서(2026-11-12-s6-policy-content.md) 2절을 그대로 옮김
 export const termsDocument: PolicyDocument = {
 	title: "이용약관",
 	effectiveDate: "2026.11.17",

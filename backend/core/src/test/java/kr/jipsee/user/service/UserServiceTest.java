@@ -13,6 +13,10 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import kr.jipsee.TestcontainersConfiguration;
+import kr.jipsee.chat.dto.ChatAnswer;
+import kr.jipsee.chat.repository.ChatMessageRepository;
+import kr.jipsee.chat.repository.ChatRepository;
+import kr.jipsee.chat.service.ChatService;
 import kr.jipsee.global.exception.BusinessException;
 import kr.jipsee.global.exception.ErrorCode;
 import kr.jipsee.user.dto.AuthUser;
@@ -46,6 +50,15 @@ class UserServiceTest {
 
     @Autowired
     RestrictedAccountRepository restrictedAccountRepository;
+
+    @Autowired
+    ChatService chatService;
+
+    @Autowired
+    ChatRepository chatRepository;
+
+    @Autowired
+    ChatMessageRepository chatMessageRepository;
 
     @Autowired
     JPAQueryFactory queryFactory;
@@ -154,6 +167,21 @@ class UserServiceTest {
     }
 
     @Test
+    @DisplayName("대화가 있는 사용자가 탈퇴하면 그 사용자의 대화와 메시지가 삭제됨")
+    void 대화가_있는_사용자가_탈퇴하면_그_사용자의_대화와_메시지가_삭제됨() {
+        AuthUser withdrawing = userService.loginOrSignUp(Provider.GOOGLE, "g-1");
+        AuthUser staying = userService.loginOrSignUp(Provider.GOOGLE, "g-2");
+        ChatAnswer answer = new ChatAnswer("답", null, null, "m", null, null, null, null, null);
+        chatService.save(withdrawing.userId(), null, null, "질문", answer);
+        chatService.save(staying.userId(), null, null, "질문", answer);
+
+        userService.withdraw(withdrawing.userId());
+
+        assertThat(chatRepository.findAll()).extracting("userId").containsExactly(staying.userId());
+        assertThat(chatMessageRepository.count()).isEqualTo(2);
+    }
+
+    @Test
     @DisplayName("이용 제한 시각이 있는 사용자의 탈퇴는 제한 계정 기록을 남기고 사용자 행을 삭제함")
     void 이용_제한_시각이_있는_사용자의_탈퇴는_제한_계정_기록을_남기고_사용자_행을_삭제함() {
         // given
@@ -215,6 +243,21 @@ class UserServiceTest {
         assertThat(restrictedAccountRepository.findAll())
                 .extracting(RestrictedAccount::getProviderUserId)
                 .containsExactly("recent");
+    }
+
+    @Test
+    @DisplayName("이용 제한 시각이 있는 사용자만 제한 사용자로 판정하고 사용자 행이 없으면 UNAUTHENTICATED")
+    void 이용_제한_시각이_있는_사용자만_제한_사용자로_판정하고_사용자_행이_없으면_UNAUTHENTICATED() {
+        AuthUser normal = userService.loginOrSignUp(Provider.GOOGLE, "g-normal");
+        AuthUser restricted = userService.loginOrSignUp(Provider.GOOGLE, "g-restricted");
+        restrict(restricted.userId());
+
+        assertThat(userService.isRestricted(normal.userId())).isFalse();
+        assertThat(userService.isRestricted(restricted.userId())).isTrue();
+        assertThat(catchThrowable(() -> userService.isRestricted(Long.MAX_VALUE)))
+                .isInstanceOfSatisfying(
+                        BusinessException.class,
+                        e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.UNAUTHENTICATED));
     }
 
     private void insertRestrictedAccount(String providerUserId) {
