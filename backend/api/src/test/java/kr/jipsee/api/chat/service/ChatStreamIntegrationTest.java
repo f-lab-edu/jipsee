@@ -1,7 +1,9 @@
 package kr.jipsee.api.chat.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.willAnswer;
@@ -64,6 +66,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.data.redis.RedisConnectionFailureException;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.script.RedisScript;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -531,7 +534,7 @@ class ChatStreamIntegrationTest {
         int calls = model.prompts().size();
         willThrow(new RedisConnectionFailureException("연결 실패"))
                 .given(redisTemplate)
-                .opsForValue();
+                .execute(any(RedisScript.class), anyList(), any(Object[].class));
 
         MvcResult result = send();
 

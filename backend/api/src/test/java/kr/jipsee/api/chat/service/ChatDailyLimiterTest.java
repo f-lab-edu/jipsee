@@ -1,8 +1,13 @@
 package kr.jipsee.api.chat.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.spy;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
@@ -20,6 +25,7 @@ import org.springframework.boot.data.redis.autoconfigure.DataRedisAutoConfigurat
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnectionAutoConfiguration;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.redis.RedisConnectionFailureException;
 import org.springframework.data.redis.core.StringRedisTemplate;
 
 @SpringBootTest(classes = ChatDailyLimiterTest.RedisOnly.class)
@@ -63,6 +69,18 @@ class ChatDailyLimiterTest {
         Long seconds = redisTemplate.getExpire("chat:daily:1:20261203");
 
         assertThat(seconds).isBetween(48L * 3600 - 5, 48L * 3600);
+    }
+
+    @Test
+    @DisplayName("만료 설정 명령이 따로 실패해도 만료 없는 카운터가 남지 않음")
+    void 만료_설정_명령이_따로_실패해도_만료_없는_카운터가_남지_않음() {
+        StringRedisTemplate failing = spy(redisTemplate);
+        doThrow(new RedisConnectionFailureException("연결 실패")).when(failing).expire(anyString(), any(Duration.class));
+
+        new ChatDailyLimiter(failing, Clock.fixed(Instant.parse("2026-12-03T05:00:00Z"), TimeZones.SEOUL))
+                .tryConsume(1L);
+
+        assertThat(redisTemplate.getExpire("chat:daily:1:20261203")).isPositive();
     }
 
     @Test
