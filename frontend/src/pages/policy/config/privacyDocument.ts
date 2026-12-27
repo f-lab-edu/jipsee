@@ -56,7 +56,7 @@ export const privacyDocument: PolicyDocument = {
 						{
 							label: "서비스 이용 중 자동으로 생성되는 정보",
 							value:
-								"접속 IP, 접속 기록(접속 시각, 요청 경로, 처리 결과), 로그인 세션 쿠키",
+								"접속 IP, 브라우저 정보, 접속 기록(접속 시각, 요청 경로, 처리 결과), 로그인 세션 쿠키",
 						},
 						{ label: "이용 제한", value: "이용 제한 시각" },
 					],
