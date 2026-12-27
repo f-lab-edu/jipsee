@@ -9,6 +9,7 @@ import { siteMetadata } from "@/shared/config/siteMetadata";
 import { getSiteUrl } from "@/shared/config/siteUrl";
 import { toOpenGraph } from "@/shared/lib/metadata/toOpenGraph";
 import ColorSchemeSync from "@/shared/ui/ColorSchemeSync";
+import PendingRouteBoundary from "./_pendingRoute/PendingRouteBoundary";
 
 export const metadata: Metadata = {
 	metadataBase: new URL(getSiteUrl()),
@@ -55,7 +56,9 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
 			</head>
 			<body>
 				<ColorSchemeSync />
-				<SessionProvider session={session}>{children}</SessionProvider>
+				<SessionProvider session={session}>
+					<PendingRouteBoundary>{children}</PendingRouteBoundary>
+				</SessionProvider>
 			</body>
 		</html>
 	);

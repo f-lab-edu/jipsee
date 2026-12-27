@@ -1,15 +1,14 @@
 "use client";
 
-import { Box, VStack } from "@seed-design/react";
+import { Box } from "@seed-design/react";
 import type { BuildingSearchResult } from "@/entities/building/model/buildingSearchResult";
 import type { Session } from "@/entities/session/model/session";
 import { SearchSubmitContext } from "@/features/searchBuildings/model/searchSubmitContext";
 import { searchPageStyles } from "@/pages/search/config/searchPageStyles";
 import { toSearchState } from "@/pages/search/lib/toSearchState";
 import { useSearchInPlace } from "@/pages/search/model/useSearchInPlace";
-import HomeBackLink from "@/pages/search/ui/HomeBackLink";
 import NoResultNotice from "@/pages/search/ui/NoResultNotice";
-import SearchPanel from "@/pages/search/ui/SearchPanel";
+import SearchPanelGroup from "@/pages/search/ui/SearchPanelGroup";
 import SearchResult from "@/pages/search/ui/SearchResult";
 import SearchScreen from "@/pages/search/ui/SearchScreen";
 import type { YearMonth } from "@/shared/lib/dates/yearMonth";
@@ -53,22 +52,15 @@ export default function SearchInPlace({
 	const state = toSearchState(result);
 	const resultVisible = !restoring;
 	const invalid = resultVisible && state === "queryTooShort";
-	const searchPanel = (
-		<VStack {...style.panelGroup}>
-			<HomeBackLink />
-			<SearchPanel
-				keyword={keyword}
-				baseMonth={baseMonth}
-				showsNoticeOnMobile={resultVisible && state === "found"}
-				invalid={invalid}
-			/>
-		</VStack>
-	);
-
 	return (
 		<SearchSubmitContext.Provider value={submit}>
 			<SearchScreen keyword={keyword} invalid={invalid} session={session}>
-				{searchPanel}
+				<SearchPanelGroup
+					keyword={keyword}
+					baseMonth={baseMonth}
+					showsNoticeOnMobile={resultVisible && state === "found"}
+					invalid={invalid}
+				/>
 				{restoring && <ResultSkeleton />}
 				{resultVisible && state === "found" && (
 					<SearchResult keyword={resultKeyword} result={result} />

@@ -1,4 +1,5 @@
 import type { Metadata, ResolvingMetadata } from "next";
+import { redirect } from "next/navigation";
 import { getSessionOrNull } from "@/entities/session/api/getSessionOrNull";
 import { toKeyword } from "@/pages/search/lib/toKeyword";
 import { toSearchTitle } from "@/pages/search/lib/toSearchTitle";
@@ -35,12 +36,16 @@ export async function generateMetadata(
  * 검색 > 페이지
  *
  * - keyword 쿼리를 검색어로 변환
- * - 검색어가 비면 proxy가 홈으로 이동
- * - 세션 조회 후 검색 화면에 전달
+ * - 검색어가 비면 홈으로 이동
+ * - 검색어가 있으면 세션 조회 후 검색 화면에 전달
  */
 export default async function Page({ searchParams }: PageProps<"/search">) {
 	const { keyword } = await searchParams;
 	const searchKeyword = toKeyword(keyword);
+
+	if (searchKeyword === "") {
+		redirect(paths.home);
+	}
 
 	const session = await getSessionOrNull();
 

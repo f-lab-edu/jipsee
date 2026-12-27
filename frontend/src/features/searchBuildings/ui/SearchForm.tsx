@@ -16,6 +16,7 @@ import type { SearchFormVariant } from "@/features/searchBuildings/model/searchF
 import { useSearchSubmit } from "@/features/searchBuildings/model/useSearchSubmit";
 import SearchFormErrorMessage from "@/features/searchBuildings/ui/SearchFormErrorMessage";
 import SearchIcon from "@/features/searchBuildings/ui/SearchIcon";
+import { usePendingRoute } from "@/shared/lib/pendingRoute/usePendingRoute";
 import { paths } from "@/shared/routes/paths";
 
 interface SearchFormProps {
@@ -32,6 +33,7 @@ interface SearchFormProps {
  * - 검색어가 비었거나 공백뿐이면 제출하지 않음
  * - 검색어가 있으면 제출 시 검색 페이지로 keyword 쿼리 전달
  * - 제출 함수가 제공되면 이동하지 않고 그 함수에 검색어 전달
+ * - 제출 함수가 없으면 대기 화면을 보여 주며 검색 페이지로 이동
  * - invalid일 때만 검색창 아래에 오류 줄 출력
  *
  * @param variant 검색창 모양. 모양별 스타일 값 선택
@@ -43,6 +45,7 @@ export default function SearchForm({
 	invalid,
 }: SearchFormProps) {
 	const submit = useSearchSubmit();
+	const navigate = usePendingRoute();
 	const style = searchFormStyles[variant];
 
 	const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -54,9 +57,19 @@ export default function SearchForm({
 			return;
 		}
 
-		if (submit && typeof keyword === "string") {
+		if (typeof keyword !== "string") {
+			return;
+		}
+
+		if (submit) {
 			event.preventDefault();
 			submit(keyword);
+
+			return;
+		}
+
+		if (navigate?.(paths.searchWithKeyword(keyword))) {
+			event.preventDefault();
 		}
 	};
 

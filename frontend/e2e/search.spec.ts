@@ -1103,6 +1103,57 @@ for (const { label, viewport, layout } of MORE_LAYOUTS) {
 			await expect(items.first()).toBeVisible();
 		});
 
+		test(`${caseId("S37", 11)} ${label} 제자리 검색 제출과 뒤로 가기, 앞으로 가기에서는 화면 전환 로딩이 나타나지 않음`, async ({
+			page,
+		}) => {
+			await gotoAndSettle(page, SEARCH_PATH);
+			await page.evaluate(() => {
+				const observer = new MutationObserver(() => {
+					if (document.querySelector('[data-testid="search-route-loading"]')) {
+						document.body.dataset.routeLoadingSeen = "true";
+					}
+				});
+				observer.observe(document.body, { childList: true, subtree: true });
+			});
+
+			await searchForm(page).input.fill(NO_RESULT_KEYWORD);
+			await submitSearch(page, "enter");
+			await expect(page).toHaveTitle(IN_PLACE_TITLE(NO_RESULT_KEYWORD));
+			await page.goBack();
+			await expect(page).toHaveTitle(SEARCH_TITLE);
+			await page.goForward();
+			await expect(page).toHaveTitle(IN_PLACE_TITLE(NO_RESULT_KEYWORD));
+
+			await expect(page.locator("body")).not.toHaveAttribute(
+				"data-route-loading-seen",
+				"true",
+			);
+		});
+
+		test(`${caseId("S37", 12)} ${label} 홈에서 검색을 제출하면 응답 전까지 검색 화면 스켈레톤이 보이고 뒤로 가면 사라짐`, async ({
+			page,
+		}) => {
+			await gotoAndSettle(page, "/me");
+			await gotoAndSettle(page, "/");
+			let release = () => {};
+			const released = new Promise<void>((resolve) => {
+				release = resolve;
+			});
+			await page.route(/\/search\?/, async (route) => {
+				await released;
+				await route.continue().catch(() => {});
+			});
+
+			const { input } = searchForm(page);
+			await input.fill(NO_RESULT_KEYWORD);
+			await input.press("Enter");
+			await expect(page.getByTestId("search-route-loading")).toBeVisible();
+
+			await page.goBack();
+			await expect(page.getByTestId("route-pending")).toHaveCount(0);
+			release();
+		});
+
 		test(`${caseId("S37", 10)} ${label} 건물 상세에서 뒤로 가 주소의 검색어로 다시 조회하는 동안 이전 결과 대신 스켈레톤을 보여 주고 응답이 오면 결과로 바뀜`, async ({
 			page,
 		}) => {

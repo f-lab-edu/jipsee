@@ -1,0 +1,35 @@
+"use client";
+
+import { useSession } from "@/entities/session/model/useSession";
+import { toKeyword } from "@/pages/search/lib/toKeyword";
+import SearchSkeleton from "@/pages/search/ui/SearchSkeleton";
+import { paths } from "@/shared/routes/paths";
+import PageColumn from "@/shared/ui/PageColumn";
+import BottomNav from "@/widgets/bottomNav/ui/BottomNav";
+
+interface PendingScreenProps {
+	href: string;
+}
+
+/**
+ * 화면 전환 > 대기 화면
+ *
+ * - 이동할 경로의 화면 구성에 맞춘 스켈레톤 출력
+ */
+export default function PendingScreen({ href }: PendingScreenProps) {
+	const session = useSession();
+	const url = new URL(href, "http://pending");
+
+	if (url.pathname === paths.search) {
+		return (
+			<PageColumn>
+				<SearchSkeleton
+					keyword={toKeyword(url.searchParams.get("keyword") ?? undefined)}
+				/>
+				<BottomNav session={session} />
+			</PageColumn>
+		);
+	}
+
+	return null;
+}
