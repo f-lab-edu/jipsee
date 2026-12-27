@@ -26,6 +26,7 @@ import {
 	PHASE2_SKIP_REASON,
 } from "./support/phase2Routes";
 import { readBox } from "./support/policy/readBox";
+import { PROD_BUILD_MODE, PROD_BUILD_SKIP_REASON } from "./support/prodBuild";
 import { test } from "./support/test";
 import { BOTTOM_NAV_HEIGHT, DESKTOP, MOBILE } from "./support/viewports";
 import { waitForAnimations } from "./support/waitForAnimations";
@@ -431,6 +432,28 @@ test.describe("질문 전송과 스트리밍", () => {
 		release();
 		await expect(page.getByTestId("route-pending")).toHaveCount(0);
 		await expect(page).toHaveURL(/\/chat\/1$/);
+	});
+
+	test(`${caseId("CH3", 16)} 대화에서 지난 대화로 이동하면 응답 전까지 스켈레톤이 보이고 도착하면 사라짐`, async ({
+		page,
+	}) => {
+		test.skip(!PROD_BUILD_MODE(), PROD_BUILD_SKIP_REASON);
+		await gotoAndSettle(page, "/chat");
+		let release = () => {};
+		const released = new Promise<void>((resolve) => {
+			release = resolve;
+		});
+		await page.route(/\/chat\/history(\?|$)/, async (route) => {
+			if (!route.request().headers()["next-router-prefetch"]) {
+				await released;
+			}
+			await route.continue().catch(() => {});
+		});
+		await page.locator('a[href="/chat/history"]:visible').first().click();
+		await expect(page.getByTestId("result-skeleton")).toBeVisible();
+		release();
+		await expect(page.getByTestId("result-skeleton")).toHaveCount(0);
+		await expect(page).toHaveURL(/\/chat\/history$/);
 	});
 });
 

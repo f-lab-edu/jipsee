@@ -11,6 +11,7 @@ import { caseId } from "./support/caseId";
 import { isDimmedAt } from "./support/dialog/isDimmedAt";
 import { gotoAndSettle } from "./support/gotoAndSettle";
 import { PHASE2_OFF, PHASE2_SKIP_REASON } from "./support/phase2Routes";
+import { PROD_BUILD_MODE, PROD_BUILD_SKIP_REASON } from "./support/prodBuild";
 import {
 	STUB_DELETED_SESSION,
 	STUB_ON,
@@ -1843,3 +1844,33 @@ for (const viewport of [MOBILE, { width: 768, height: 1024 }, DESKTOP]) {
 		});
 	}
 }
+
+test.describe("로그인 /me 화면 전환", () => {
+	test.skip(
+		process.env.TC_SESSION !== "in",
+		"로그인 TC는 TC_SESSION=in일 때만 돌림",
+	);
+	test.use({ viewport: MOBILE });
+
+	test(`${caseId("A5", 15)} 홈에서 내 정보로 이동하면 응답 전까지 스켈레톤이 보이고 도착하면 사라짐`, async ({
+		page,
+	}) => {
+		test.skip(!PROD_BUILD_MODE(), PROD_BUILD_SKIP_REASON);
+		await gotoAndSettle(page, "/");
+		let release = () => {};
+		const released = new Promise<void>((resolve) => {
+			release = resolve;
+		});
+		await page.route(/\/me(\?|$)/, async (route) => {
+			if (!route.request().headers()["next-router-prefetch"]) {
+				await released;
+			}
+			await route.continue().catch(() => {});
+		});
+		await page.locator('[data-area="bottom-nav-me"]').click();
+		await expect(page.getByTestId("me-skeleton-mobile")).toBeVisible();
+		release();
+		await expect(page.getByTestId("me-skeleton-mobile")).toHaveCount(0);
+		await expect(page).toHaveURL(/\/me$/);
+	});
+});
