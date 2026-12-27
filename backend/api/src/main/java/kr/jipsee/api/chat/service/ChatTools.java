@@ -70,11 +70,12 @@ public class ChatTools {
     @Tool(name = "get_nearby_deals", description = "건물과 같은 법정동의 주변 전월세 거래를 최대 20건 반환한다. 금액은 문자열 그대로 답변에 쓴다")
     public NearbyResult getNearbyDeals(
             @ToolParam(description = "건물 id") String buildingId,
-            @ToolParam(description = "조회 기간(개월). 6, 12, 24 중 하나") int period,
+            @ToolParam(description = "조회 기간(개월). 6, 12, 24 중 하나") Integer period,
             @ToolParam(description = "거래 유형. jeonse 또는 wolse") String type) {
         Optional<BuildingKey> key = BuildingKey.parse(buildingId);
         boolean jeonse = DealType.JEONSE.code().equals(type);
         if (key.isEmpty()
+                || period == null
                 || !PERIODS.contains(period)
                 || (!jeonse && !DealType.WOLSE.code().equals(type))) {
             return NearbyResult.notFound();

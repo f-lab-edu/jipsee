@@ -140,6 +140,13 @@ class ChatToolsTest {
     }
 
     @Test
+    @DisplayName("주변 거래 조회에 기간이 없으면 found false를 반환함")
+    void 주변_거래_조회에_기간이_없으면_found_false를_반환함() {
+        assertThat(tools.getNearbyDeals("11110-청운동-1-1", null, "jeonse").found())
+                .isFalse();
+    }
+
+    @Test
     @DisplayName("법령 조회는 목차의 키로 원문을 반환하고 조회한 조문을 기록함")
     void 법령_조회는_목차의_키로_원문을_반환하고_조회한_조문을_기록함() {
         List<LawArticleKey> keys = List.of(new LawArticleKey("001248", 6, 3));
