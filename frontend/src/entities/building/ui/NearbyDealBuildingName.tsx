@@ -1,8 +1,8 @@
 import { Text, VStack } from "@seed-design/react";
-import Link from "next/link";
 import { nearbyDealBuildingNameStyles } from "@/entities/building/config/nearbyDealBuildingNameStyles";
 import type { NearbyDeal } from "@/entities/building/model/nearbyDeal";
 import { paths } from "@/shared/routes/paths";
+import PendingLink from "@/shared/ui/PendingLink";
 
 interface NearbyDealBuildingNameProps {
 	deal: NearbyDeal;
@@ -21,9 +21,9 @@ export default function NearbyDealBuildingName({
 
 	return (
 		<VStack asChild {...style.link}>
-			<Link href={paths.building(deal.buildingId)}>
+			<PendingLink href={paths.building(deal.buildingId)}>
 				<Text {...style.name}>{deal.buildingName}</Text>
-			</Link>
+			</PendingLink>
 		</VStack>
 	);
 }

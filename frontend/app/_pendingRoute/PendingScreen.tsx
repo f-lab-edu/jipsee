@@ -1,6 +1,7 @@
 "use client";
 
 import { useSession } from "@/entities/session/model/useSession";
+import BuildingSkeleton from "@/pages/building/ui/BuildingSkeleton";
 import { toKeyword } from "@/pages/search/lib/toKeyword";
 import SearchSkeleton from "@/pages/search/ui/SearchSkeleton";
 import { paths } from "@/shared/routes/paths";
@@ -26,6 +27,15 @@ export default function PendingScreen({ href }: PendingScreenProps) {
 				<SearchSkeleton
 					keyword={toKeyword(url.searchParams.get("keyword") ?? undefined)}
 				/>
+				<BottomNav session={session} />
+			</PageColumn>
+		);
+	}
+
+	if (url.pathname.startsWith(`${paths.buildings}/`)) {
+		return (
+			<PageColumn>
+				<BuildingSkeleton currentPath={href} />
 				<BottomNav session={session} />
 			</PageColumn>
 		);

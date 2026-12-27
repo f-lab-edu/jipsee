@@ -1,10 +1,10 @@
 import { Box, Icon, Text } from "@seed-design/react";
-import Link from "next/link";
 import { chatMessageCopy } from "@/entities/chat/config/chatMessageCopy";
 import { chatMessageStyles } from "@/entities/chat/config/chatMessageStyles";
 import type { ChatBuildingLink } from "@/entities/chat/model/chatBuildingLink";
 import { paths } from "@/shared/routes/paths";
 import ChevronRightIcon from "@/shared/ui/ChevronRightIcon";
+import PendingLink from "@/shared/ui/PendingLink";
 
 interface MessageBuildingLinkProps {
 	building: ChatBuildingLink;
@@ -18,7 +18,7 @@ export default function MessageBuildingLink({
 
 	return (
 		<Box asChild {...style.buildingLink}>
-			<Link href={paths.building(building.id)}>
+			<PendingLink href={paths.building(building.id)}>
 				<Text {...style.buildingLinkText}>
 					{`${building.name} ${chatMessageCopy.buildingDetail}`}
 				</Text>
@@ -26,7 +26,7 @@ export default function MessageBuildingLink({
 					svg={<ChevronRightIcon strokeWidth={2.2} />}
 					{...style.buildingLinkIcon}
 				/>
-			</Link>
+			</PendingLink>
 		</Box>
 	);
 }

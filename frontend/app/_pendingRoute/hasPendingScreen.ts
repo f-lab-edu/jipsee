@@ -4,5 +4,7 @@ import { paths } from "@/shared/routes/paths";
 export function hasPendingScreen(href: string): boolean {
 	const { pathname } = new URL(href, "http://pending");
 
-	return pathname === paths.search;
+	return (
+		pathname === paths.search || pathname.startsWith(`${paths.buildings}/`)
+	);
 }

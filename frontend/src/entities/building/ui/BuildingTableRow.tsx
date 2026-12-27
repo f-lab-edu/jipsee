@@ -1,5 +1,4 @@
 import { Box, Grid, Icon, Text, VStack } from "@seed-design/react";
-import Link from "next/link";
 import { buildingTableRowCopy } from "@/entities/building/config/buildingTableRowCopy";
 import { buildingTableRowStyles } from "@/entities/building/config/buildingTableRowStyles";
 import type { BuildingSummary } from "@/entities/building/model/buildingSummary";
@@ -7,6 +6,7 @@ import BuildingAddress from "@/entities/building/ui/BuildingAddress";
 import BuildingTableLatestJeonse from "@/entities/building/ui/BuildingTableLatestJeonse";
 import { paths } from "@/shared/routes/paths";
 import ChevronRightIcon from "@/shared/ui/ChevronRightIcon";
+import PendingLink from "@/shared/ui/PendingLink";
 
 interface BuildingTableRowProps {
 	building: BuildingSummary;
@@ -33,10 +33,10 @@ export default function BuildingTableRow({
 		<Grid role="row" columns={columns} {...style.row}>
 			<Box role="cell" {...style.buildingCell}>
 				<VStack asChild {...style.link}>
-					<Link href={paths.building(building.id)}>
+					<PendingLink href={paths.building(building.id)}>
 						<Text {...style.name}>{title}</Text>
 						<BuildingAddress building={building} variant="desktop" />
-					</Link>
+					</PendingLink>
 				</VStack>
 			</Box>
 			<Box role="cell" {...style.latestCell}>
@@ -44,12 +44,12 @@ export default function BuildingTableRow({
 			</Box>
 			<Box role="cell" {...style.chevronCell}>
 				<Box asChild {...style.chevronLink}>
-					<Link
+					<PendingLink
 						href={paths.building(building.id)}
 						aria-label={`${title} ${buildingTableRowCopy.detail}`}
 					>
 						<Icon svg={<ChevronRightIcon />} {...style.chevron} />
-					</Link>
+					</PendingLink>
 				</Box>
 			</Box>
 		</Grid>

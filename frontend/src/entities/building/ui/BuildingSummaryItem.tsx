@@ -1,11 +1,11 @@
 import { Box, Flex, Icon, Text, VStack } from "@seed-design/react";
-import Link from "next/link";
 import { buildingSummaryItemStyles } from "@/entities/building/config/buildingSummaryItemStyles";
 import { toJeonseDetail } from "@/entities/building/lib/toJeonseDetail";
 import type { BuildingSummary } from "@/entities/building/model/buildingSummary";
 import BuildingAddress from "@/entities/building/ui/BuildingAddress";
 import { paths } from "@/shared/routes/paths";
 import ChevronRightIcon from "@/shared/ui/ChevronRightIcon";
+import PendingLink from "@/shared/ui/PendingLink";
 
 interface BuildingSummaryItemProps {
 	building: BuildingSummary;
@@ -23,7 +23,7 @@ export default function BuildingSummaryItem({
 	const style = buildingSummaryItemStyles;
 
 	return (
-		<Link href={paths.building(building.id)}>
+		<PendingLink href={paths.building(building.id)}>
 			<Flex {...style.row}>
 				<VStack {...style.body}>
 					<Text {...style.name}>{building.name ?? building.lotAddress}</Text>
@@ -36,6 +36,6 @@ export default function BuildingSummaryItem({
 					<Icon svg={<ChevronRightIcon />} {...style.chevron} />
 				</Box>
 			</Flex>
-		</Link>
+		</PendingLink>
 	);
 }
