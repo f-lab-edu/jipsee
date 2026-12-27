@@ -77,6 +77,9 @@ for (const { label, viewport } of SCREENS) {
 // 피드백 7번에 따라 모바일 헤더는 뒤로 가기, 로고 헤더이고 제목이 없음. 그래서 모바일 h1은 본문의 "집씨"임(캔버스는 헤더의 "로그인")
 // 로고 묶음은 심볼 64, 간격 12, "집씨" 28/36 800 자간 -0.03em, 안내 15/22이므로 높이가 64+12+36+12+22임
 const INTRO_HEIGHT = 146;
+// 기대값: 설계 문서 3절 S4 표(제공자 버튼 값과 색 표), 5절 S4 동작, 10절 3, 캔버스 S4LoginMobile과 DarkS4LoginMobile
+// 높이 52, 좌우 패딩 48, 모서리 12, 16/22, 버튼 사이 10, 아이콘 상자 24를 왼쪽 16에 둠(구글 심볼 20)
+// 글자 굵기는 캔버스가 600인데 Seed fontWeight에 600이 없어 700(bold)을 쓰므로 비교하지 않음
 const PROVIDER_BUTTONS = [
 	{
 		name: "구글로 계속하기",
@@ -334,9 +337,6 @@ for (const { label, viewport } of SCREENS) {
 }
 
 // 커밋 3: 제공자 버튼 (A3)
-// 기대값: 설계 문서 3절 S4 표(제공자 버튼 값과 색 표), 5절 S4 동작, 10절 3, 캔버스 S4LoginMobile과 DarkS4LoginMobile
-// 높이 52, 좌우 패딩 48, 모서리 12, 16/22, 버튼 사이 10, 아이콘 상자 24를 왼쪽 16에 둠(구글 심볼 20)
-// 글자 굵기는 캔버스가 600인데 Seed fontWeight에 600이 없어 700(bold)을 쓰므로 비교하지 않음
 const AUTHORIZATION_BASE = "/oauth2/authorization";
 // A1의 검색 결과 케이스와 같은 값. 검색어 노원&x가 검색 경로에서 한 번, next로 넘길 때 한 번만 인코딩된 채 붙어야 함
 const SEARCH_NEXT_QUERY = HEADER_LOGIN_CASES[1].href.replace("/login", "");
@@ -403,7 +403,7 @@ for (const { label, viewport } of SCREENS) {
 						const link = links.nth(index);
 						await expect(link).toHaveText(name);
 						const box = await link.boundingBox();
-						expect(box?.height).toBe(52);
+						expect(box?.height).toBe(PROVIDER_BUTTON_HEIGHT);
 						// 모바일은 열 폭 390에서 좌우 여백 32를 뺀 값, 데스크톱은 카드 안쪽 폭
 						expect(box?.width).toBe(358);
 						expect(
