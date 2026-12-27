@@ -1,11 +1,8 @@
 import type { Metadata, ResolvingMetadata } from "next";
-import { redirect } from "next/navigation";
-import { Suspense } from "react";
 import { getSessionOrNull } from "@/entities/session/api/getSessionOrNull";
 import { toKeyword } from "@/pages/search/lib/toKeyword";
 import { toSearchTitle } from "@/pages/search/lib/toSearchTitle";
 import SearchPage from "@/pages/search/ui/SearchPage";
-import SearchSkeleton from "@/pages/search/ui/SearchSkeleton";
 import { toPageMetadata } from "@/shared/lib/metadata/toPageMetadata";
 import { paths } from "@/shared/routes/paths";
 
@@ -38,26 +35,14 @@ export async function generateMetadata(
  * 검색 > 페이지
  *
  * - keyword 쿼리를 검색어로 변환
- * - 검색어가 비면 홈으로 이동
- * - 검색어가 있으면 세션 조회 후 검색 화면에 전달
- * - 빈 검색어의 이동 상태 코드가 유지되도록 검색어를 확인한 뒤에 로딩 화면 출력
+ * - 검색어가 비면 proxy가 홈으로 이동
+ * - 세션 조회 후 검색 화면에 전달
  */
 export default async function Page({ searchParams }: PageProps<"/search">) {
 	const { keyword } = await searchParams;
 	const searchKeyword = toKeyword(keyword);
 
-	if (searchKeyword === "") {
-		redirect(paths.home);
-	}
-
 	const session = await getSessionOrNull();
 
-	return (
-		<Suspense
-			key={searchKeyword}
-			fallback={<SearchSkeleton keyword={searchKeyword} session={session} />}
-		>
-			<SearchPage keyword={searchKeyword} session={session} />
-		</Suspense>
-	);
+	return <SearchPage keyword={searchKeyword} session={session} />;
 }
