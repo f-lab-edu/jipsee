@@ -119,15 +119,29 @@ class TurnstileClientTest {
     }
 
     @Test
-    @DisplayName("400 응답의 토큰 오류 코드와 본문 없는 4xx 응답은 REJECTED를 반환함")
-    void 상태_400_응답의_토큰_오류_코드와_본문_없는_4xx_응답은_REJECTED를_반환함() {
+    @DisplayName("400 응답의 토큰 오류 코드는 REJECTED를 반환함")
+    void 상태_400_응답의_토큰_오류_코드는_REJECTED를_반환함() {
         status = 400;
         responseBody = FAILED_BODY;
-        assertThat(client().verify("fake")).isEqualTo(TurnstileResult.REJECTED);
 
-        status = 429;
-        responseBody = "";
-        assertThat(client().verify("token-1")).isEqualTo(TurnstileResult.REJECTED);
+        assertThat(client().verify("fake")).isEqualTo(TurnstileResult.REJECTED);
+    }
+
+    @Test
+    @DisplayName("토큰 판정이 없는 응답은 UNAVAILABLE을 반환함")
+    void 토큰_판정이_없는_응답은_UNAVAILABLE을_반환함() {
+        record Response(int status, String body) {}
+
+        for (Response response : List.of(
+                new Response(429, ""),
+                new Response(403, "<html>forbidden</html>"),
+                new Response(400, "{}"),
+                new Response(200, "{\"success\":false,\"error-codes\":[]}"))) {
+            status = response.status();
+            responseBody = response.body();
+
+            assertThat(client().verify("token-1")).isEqualTo(TurnstileResult.UNAVAILABLE);
+        }
     }
 
     @Test
