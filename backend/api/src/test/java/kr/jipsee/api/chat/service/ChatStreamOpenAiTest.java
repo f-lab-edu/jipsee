@@ -42,6 +42,8 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.openai.OpenAiChatModel;
 import org.springframework.ai.openai.OpenAiChatOptions;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 class ChatStreamOpenAiTest {
 
@@ -112,8 +114,10 @@ class ChatStreamOpenAiTest {
                 toolsFactory,
                 sourceGenerator,
                 chatService,
-                PROPERTIES);
+                PROPERTIES,
+                new TransactionTemplate(mock(PlatformTransactionManager.class)));
         return service.stream(new ChatMessageRequest(null, null, "가빌 찾아줘", "token"), 7L, Duration.ZERO)
+                .filter(event -> !(event instanceof ChatEvent.Heartbeat))
                 .collectList()
                 .block(Duration.ofSeconds(30));
     }

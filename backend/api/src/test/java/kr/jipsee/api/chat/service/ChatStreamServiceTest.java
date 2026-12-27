@@ -47,6 +47,8 @@ import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.data.redis.RedisConnectionFailureException;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import reactor.core.publisher.Flux;
 import reactor.test.StepVerifier;
 
@@ -85,7 +87,8 @@ class ChatStreamServiceTest {
                 toolsFactory,
                 sourceGenerator,
                 chatService,
-                PROPERTIES);
+                PROPERTIES,
+                new TransactionTemplate(mock(PlatformTransactionManager.class)));
     }
 
     private static ChatMessageRequest newChat() {
@@ -107,8 +110,10 @@ class ChatStreamServiceTest {
         model.streaming("안녕", "하세요");
         service = newService();
 
-        List<ChatEvent> events =
-                service.stream(newChat(), 7L, Duration.ZERO).collectList().block();
+        List<ChatEvent> events = service.stream(newChat(), 7L, Duration.ZERO)
+                .filter(event -> !(event instanceof ChatEvent.Heartbeat))
+                .collectList()
+                .block();
 
         assertThat(events).hasSize(3);
         assertThat(events.get(0)).isEqualTo(new ChatEvent.Delta("안녕"));
@@ -203,8 +208,10 @@ class ChatStreamServiceTest {
         given(classifier.classify(any(), anyList(), any())).willThrow(new IllegalStateException("분류 실패"));
         service = newService();
 
-        List<ChatEvent> events =
-                service.stream(newChat(), 7L, Duration.ZERO).collectList().block();
+        List<ChatEvent> events = service.stream(newChat(), 7L, Duration.ZERO)
+                .filter(event -> !(event instanceof ChatEvent.Heartbeat))
+                .collectList()
+                .block();
 
         assertThat(events).containsExactly(new ChatEvent.Error("INTERNAL_ERROR"));
         assertThat(model.prompts()).isEmpty();
@@ -217,8 +224,10 @@ class ChatStreamServiceTest {
         model.streaming(Flux.error(new IllegalStateException("LLM 실패")));
         service = newService();
 
-        List<ChatEvent> events =
-                service.stream(newChat(), 7L, Duration.ZERO).collectList().block();
+        List<ChatEvent> events = service.stream(newChat(), 7L, Duration.ZERO)
+                .filter(event -> !(event instanceof ChatEvent.Heartbeat))
+                .collectList()
+                .block();
 
         assertThat(events).containsExactly(new ChatEvent.Error("INTERNAL_ERROR"));
         then(limiter).should(times(1)).restore(LIMIT_KEY);
@@ -233,8 +242,10 @@ class ChatStreamServiceTest {
                 Flux.error(new IllegalStateException("중간 실패"))));
         service = newService();
 
-        List<ChatEvent> events =
-                service.stream(newChat(), 7L, Duration.ZERO).collectList().block();
+        List<ChatEvent> events = service.stream(newChat(), 7L, Duration.ZERO)
+                .filter(event -> !(event instanceof ChatEvent.Heartbeat))
+                .collectList()
+                .block();
 
         assertThat(events).containsExactly(new ChatEvent.Delta("일부"), new ChatEvent.Error("INTERNAL_ERROR"));
         then(limiter).should(never()).restore(any());
@@ -248,8 +259,10 @@ class ChatStreamServiceTest {
         model.streaming("답");
         service = newService();
 
-        List<ChatEvent> events =
-                service.stream(newChat(), 7L, Duration.ZERO).collectList().block();
+        List<ChatEvent> events = service.stream(newChat(), 7L, Duration.ZERO)
+                .filter(event -> !(event instanceof ChatEvent.Heartbeat))
+                .collectList()
+                .block();
 
         assertThat(events).containsExactly(new ChatEvent.Delta("답"), new ChatEvent.Error("INTERNAL_ERROR"));
         then(limiter).should(never()).restore(any());
@@ -261,8 +274,10 @@ class ChatStreamServiceTest {
         given(classifier.classify(any(), anyList(), any())).willReturn(TopicClass.OUT_OF_SCOPE);
         service = newService();
 
-        List<ChatEvent> events =
-                service.stream(newChat(), 7L, Duration.ZERO).collectList().block();
+        List<ChatEvent> events = service.stream(newChat(), 7L, Duration.ZERO)
+                .filter(event -> !(event instanceof ChatEvent.Heartbeat))
+                .collectList()
+                .block();
 
         assertThat(events.get(0)).isEqualTo(new ChatEvent.Delta("집씨 챗봇은 부동산 거래와 임대차 관련 질문에만 답할 수 있어요."));
         assertThat(events.get(1)).isInstanceOf(ChatEvent.Done.class);
@@ -327,7 +342,8 @@ class ChatStreamServiceTest {
                         toolsFactory,
                         sourceGenerator,
                         chatService,
-                        PROPERTIES)
+                        PROPERTIES,
+                        new TransactionTemplate(mock(PlatformTransactionManager.class)))
                 .stream(new ChatMessageRequest(3L, null, "추가 질문", "token"), 7L, Duration.ZERO)
                         .collectList()
                         .block();
@@ -393,7 +409,8 @@ class ChatStreamServiceTest {
                         toolsFactory,
                         sourceGenerator,
                         chatService,
-                        PROPERTIES)
+                        PROPERTIES,
+                        new TransactionTemplate(mock(PlatformTransactionManager.class)))
                 .stream(request, 7L, Duration.ZERO).collectList().block();
         return buildingModel.prompts().get(0).getInstructions().stream()
                 .filter(message -> message.getMessageType() == MessageType.SYSTEM)

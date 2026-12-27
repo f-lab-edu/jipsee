@@ -239,8 +239,11 @@ class ChatStreamIntegrationTest {
     void 첫_delta_뒤에_연결이_끊기면_차감을_유지함() {
         model.script(() -> Flux.concat(Flux.just(text("안녕")), Flux.never()));
 
-        StepVerifier.create(streamService.stream(question(), userId, Duration.ZERO))
+        StepVerifier.create(streamService.stream(question(), userId, Duration.ZERO), 1)
+                .expectNext(new ChatEvent.Heartbeat())
+                .thenRequest(1)
                 .expectNext(new ChatEvent.Delta("안녕"))
+                .thenRequest(1)
                 .thenCancel()
                 .verify(Duration.ofSeconds(10));
 
