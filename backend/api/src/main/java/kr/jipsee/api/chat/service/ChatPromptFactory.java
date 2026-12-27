@@ -2,6 +2,8 @@ package kr.jipsee.api.chat.service;
 
 import java.util.List;
 import java.util.Optional;
+import kr.jipsee.chat.dto.ChatMessageView;
+import kr.jipsee.chat.entity.ChatRole;
 import kr.jipsee.deal.dto.BuildingInfo;
 import kr.jipsee.deal.dto.BuildingKey;
 import kr.jipsee.deal.service.BuildingService;
@@ -9,6 +11,9 @@ import kr.jipsee.global.exception.BusinessException;
 import kr.jipsee.law.dto.LawTocEntry;
 import kr.jipsee.law.service.LawService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.ai.chat.messages.AssistantMessage;
+import org.springframework.ai.chat.messages.Message;
+import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -35,14 +40,25 @@ public class ChatPromptFactory {
             법령 목차입니다. 헤더의 법령 ID와 각 줄의 두 번호(조문 번호, 가지번호)를 get_law_articles의 키로 그대로 씁니다.
             """;
 
+    private static final int HISTORY_LIMIT = 10;
+
     private final LawService lawService;
     private final BuildingService buildingService;
 
+    static List<Message> history(List<ChatMessageView> messages) {
+        return messages.stream()
+                .skip(Math.max(0, messages.size() - HISTORY_LIMIT))
+                .map(message -> message.role() == ChatRole.USER
+                        ? (Message) new UserMessage(message.content())
+                        : new AssistantMessage(message.content()))
+                .toList();
+    }
+
     public Optional<String> buildingLine(String buildingId) {
-        return BuildingKey.parse(buildingId).flatMap(this::findBuilding).map(info -> {
-            String name = info.name() != null ? info.name() : info.address();
-            return "대화 대상 건물: id %s, 이름 %s, 주소 %s".formatted(info.key().id(), name, info.address());
-        });
+        return BuildingKey.parse(buildingId)
+                .flatMap(this::findBuilding)
+                .map(info ->
+                        "대화 대상 건물: id %s, 이름 %s, 주소 %s".formatted(info.key().id(), info.displayName(), info.address()));
     }
 
     private Optional<BuildingInfo> findBuilding(BuildingKey key) {

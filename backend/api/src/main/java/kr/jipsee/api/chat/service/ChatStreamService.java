@@ -15,17 +15,14 @@ import kr.jipsee.chat.dto.ChatDetail;
 import kr.jipsee.chat.dto.ChatMessageView;
 import kr.jipsee.chat.dto.ChatSources;
 import kr.jipsee.chat.dto.SavedChat;
-import kr.jipsee.chat.entity.ChatRole;
 import kr.jipsee.chat.service.ChatService;
 import kr.jipsee.chat.service.ChatSourceGenerator;
 import kr.jipsee.global.exception.BusinessException;
 import kr.jipsee.global.exception.ErrorCode;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.client.ChatClient;
-import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.SystemMessage;
-import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -39,8 +36,6 @@ public class ChatStreamService {
 
     static final Duration HEARTBEAT_INTERVAL = Duration.ofSeconds(15);
     static final Duration TOTAL_TIMEOUT = Duration.ofSeconds(90);
-
-    private static final int HISTORY_LIMIT = 10;
 
     private final ChatClient chatClient;
     private final ChatDailyLimiter dailyLimiter;
@@ -109,7 +104,7 @@ public class ChatStreamService {
         }
         List<Message> messages = new ArrayList<>();
         promptFactory.buildingLine(buildingId).map(SystemMessage::new).ifPresent(messages::add);
-        messages.addAll(toMessages(history));
+        messages.addAll(ChatPromptFactory.history(history));
         return new Prepared(topic, promptFactory.systemPrompt(), messages);
     }
 
@@ -183,15 +178,6 @@ public class ChatStreamService {
         return Mono.delay(remaining.isNegative() ? Duration.ZERO : remaining)
                 .filter(tick -> state.abort())
                 .flatMap(tick -> Mono.<ChatEvent>error(new TimeoutException("챗봇 응답 전체 상한 초과")));
-    }
-
-    private static List<Message> toMessages(List<ChatMessageView> history) {
-        return history.stream()
-                .skip(Math.max(0, history.size() - HISTORY_LIMIT))
-                .map(message -> message.role() == ChatRole.USER
-                        ? (Message) new UserMessage(message.content())
-                        : new AssistantMessage(message.content()))
-                .toList();
     }
 
     private static String text(ChatResponse response) {
