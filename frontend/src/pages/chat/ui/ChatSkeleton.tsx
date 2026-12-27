@@ -1,7 +1,6 @@
 "use client";
 
 import { Box, HStack, VStack } from "@seed-design/react";
-import { usePathname } from "next/navigation";
 import { useSession } from "@/entities/session/model/useSession";
 import { chatCopy } from "@/pages/chat/config/chatCopy";
 import { chatRailStyles } from "@/pages/chat/config/chatRailStyles";
@@ -12,14 +11,17 @@ import ResultSkeleton from "@/shared/ui/ResultSkeleton";
 import Header from "@/widgets/header/ui/Header";
 import HeaderBackButton from "@/widgets/header/ui/HeaderBackButton";
 
+interface ChatSkeletonProps {
+	currentPath: string;
+}
+
 /**
  * 채팅 > 로딩 화면
  *
  * - 채팅 화면과 같은 헤더와 도구줄 출력
  * - 대화 자리와 1280 이상의 대화 목록 레일 자리에 스켈레톤 출력
  */
-export default function ChatSkeleton() {
-	const currentPath = usePathname() ?? "";
+export default function ChatSkeleton({ currentPath }: ChatSkeletonProps) {
 	const session = useSession();
 	const style = chatScreenStyles;
 

@@ -2,11 +2,14 @@
 
 import { useSession } from "@/entities/session/model/useSession";
 import BuildingSkeleton from "@/pages/building/ui/BuildingSkeleton";
+import ChatSkeleton from "@/pages/chat/ui/ChatSkeleton";
 import { toKeyword } from "@/pages/search/lib/toKeyword";
 import SearchSkeleton from "@/pages/search/ui/SearchSkeleton";
 import { paths } from "@/shared/routes/paths";
 import PageColumn from "@/shared/ui/PageColumn";
 import BottomNav from "@/widgets/bottomNav/ui/BottomNav";
+import Footer from "@/widgets/footer/ui/Footer";
+import { isChatDetailPath } from "./isChatDetailPath";
 
 interface PendingScreenProps {
 	href: string;
@@ -36,6 +39,16 @@ export default function PendingScreen({ href }: PendingScreenProps) {
 		return (
 			<PageColumn>
 				<BuildingSkeleton currentPath={href} />
+				<BottomNav session={session} />
+			</PageColumn>
+		);
+	}
+
+	if (isChatDetailPath(url.pathname)) {
+		return (
+			<PageColumn>
+				<ChatSkeleton currentPath={url.pathname} />
+				<Footer />
 				<BottomNav session={session} />
 			</PageColumn>
 		);

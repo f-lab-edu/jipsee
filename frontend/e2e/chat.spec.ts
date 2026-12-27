@@ -17,6 +17,7 @@ import { expectedHistoryTimes } from "./support/chat/historyTimes";
 import { readChatBubble } from "./support/chat/readChatBubble";
 import { sendQuestion } from "./support/chat/sendQuestion";
 import { skipUnlessChatRouteServed } from "./support/chat/skipUnlessChatRouteServed";
+import { watchRouteSkeleton } from "./support/chat/watchRouteSkeleton";
 import { isDimmedAt } from "./support/dialog/isDimmedAt";
 import { gotoAndSettle } from "./support/gotoAndSettle";
 import {
@@ -380,6 +381,56 @@ test.describe("질문 전송과 스트리밍", () => {
 		await waitForAnswer(page);
 		await page.waitForURL(/\/chat\/6$/);
 		await expect(page.locator(USER_TEXT)).toHaveText(CHAT_TEXT.examples[2]);
+	});
+
+	test(`${caseId("CH3", 13)} 첫 질문의 답이 끝나 주소가 바뀌어도 답변이 남고 스켈레톤이 나타나지 않음`, async ({
+		page,
+	}) => {
+		await gotoAndSettle(page, "/chat");
+		await watchRouteSkeleton(page);
+		await sendQuestion(page, CHAT_TEXT.question);
+		await page.waitForURL(/\/chat\/\d+$/);
+		await waitForAnswer(page);
+		await waitForQuiet(page);
+		await expect(page.locator(ASSISTANT)).toBeVisible();
+		await expect(page.locator("body")).not.toHaveAttribute(
+			"data-skeleton-seen",
+			"true",
+		);
+	});
+
+	test(`${caseId("CH3", 14)} 지난 대화의 후속 질문에서도 스켈레톤이 나타나지 않고 입력 포커스가 유지됨`, async ({
+		page,
+	}) => {
+		await gotoAndSettle(page, "/chat/1");
+		await watchRouteSkeleton(page);
+		await sendQuestion(page, CHAT_TEXT.question);
+		await waitForAnswer(page);
+		await waitForQuiet(page);
+		await expect(page.locator("body")).not.toHaveAttribute(
+			"data-skeleton-seen",
+			"true",
+		);
+		await expect(page.getByLabel("집사에게 질문")).toBeFocused();
+	});
+
+	test(`${caseId("CH3", 15)} 대화 목록에서 대화를 누르면 응답 전까지 스켈레톤이 보이고 도착하면 사라짐`, async ({
+		page,
+	}) => {
+		await gotoAndSettle(page, "/chat/history");
+		let release = () => {};
+		const released = new Promise<void>((resolve) => {
+			release = resolve;
+		});
+		await page.route(/\/chat\/1(\?|$)/, async (route) => {
+			await released;
+			await route.continue().catch(() => {});
+		});
+		await page.locator('a[href="/chat/1"]:visible').first().click();
+		await expect(page.getByTestId("route-pending")).toBeVisible();
+		release();
+		await expect(page.getByTestId("route-pending")).toHaveCount(0);
+		await expect(page).toHaveURL(/\/chat\/1$/);
 	});
 });
 

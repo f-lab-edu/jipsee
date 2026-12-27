@@ -1,10 +1,10 @@
 import { HStack, Text, VStack } from "@seed-design/react";
-import Link from "next/link";
 import { toChatTimeLabel } from "@/entities/chat/lib/toChatTimeLabel";
 import type { ChatSummary } from "@/entities/chat/model/chatSummary";
 import DeleteChatButton from "@/features/deleteChat/ui/DeleteChatButton";
 import { chatHistoryStyles } from "@/pages/chat/config/chatHistoryStyles";
 import { paths } from "@/shared/routes/paths";
+import PendingLink from "@/shared/ui/PendingLink";
 
 interface ChatHistoryItemProps {
 	chat: ChatSummary;
@@ -26,12 +26,12 @@ export default function ChatHistoryItem({ chat, now }: ChatHistoryItemProps) {
 	return (
 		<HStack as="li" data-area="chat-history-item" {...style.item}>
 			<VStack asChild {...style.link}>
-				<Link href={paths.chatDetail(chat.id)}>
+				<PendingLink href={paths.chatDetail(chat.id)}>
 					<Text {...style.title}>{chat.title}</Text>
 					<Text {...style.time}>
 						{toChatTimeLabel(chat.lastMessageAt, now)}
 					</Text>
-				</Link>
+				</PendingLink>
 			</VStack>
 			<DeleteChatButton chatId={chat.id} title={chat.title} variant="list" />
 		</HStack>

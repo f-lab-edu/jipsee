@@ -5,6 +5,7 @@ import type { ChatSummary } from "@/entities/chat/model/chatSummary";
 import DeleteChatButton from "@/features/deleteChat/ui/DeleteChatButton";
 import { chatRailStyles } from "@/pages/chat/config/chatRailStyles";
 import { paths } from "@/shared/routes/paths";
+import PendingLink from "@/shared/ui/PendingLink";
 
 interface ChatRailItemProps {
 	chat: ChatSummary;
@@ -47,12 +48,12 @@ export default function ChatRailItem({
 	return (
 		<HStack as="li" data-area="chat-history-item" {...style.item}>
 			<VStack asChild {...style.link}>
-				<Link href={paths.chatDetail(chat.id)}>
+				<PendingLink href={paths.chatDetail(chat.id)}>
 					<Text {...style.linkTitle}>{chat.title}</Text>
 					<Text {...style.linkTime}>
 						{toChatTimeLabel(chat.lastMessageAt, now)}
 					</Text>
-				</Link>
+				</PendingLink>
 			</VStack>
 			<DeleteChatButton chatId={chat.id} title={chat.title} variant="rail" />
 		</HStack>
