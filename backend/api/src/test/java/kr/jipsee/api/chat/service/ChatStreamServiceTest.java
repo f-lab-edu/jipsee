@@ -38,8 +38,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -283,20 +281,38 @@ class ChatStreamServiceTest {
         then(limiter).should(never()).restore(any());
     }
 
-    @ParameterizedTest
-    @ValueSource(strings = {"", "  "})
-    @DisplayName("LLM이 본문 없이 완료하면 done과 저장 없이 error이고 차감 1회를 복구함")
-    void LLM이_본문_없이_완료하면_저장_없이_error이고_차감을_복구함(String chunk) {
-        model.streaming(chunk);
+    @Test
+    @DisplayName("delta 없이 LLM이 완료하면 done과 저장 없이 error이고 차감 1회를 복구함")
+    void delta_없이_LLM이_완료하면_저장_없이_error이고_차감을_복구함() {
+        model.streaming("");
         service = newService();
 
         List<ChatEvent> events = service.stream(newChat(), 7L, Duration.ZERO)
-                .filter(event -> !(event instanceof ChatEvent.Heartbeat || event instanceof ChatEvent.Delta))
+                .filter(event -> !(event instanceof ChatEvent.Heartbeat))
                 .collectList()
                 .block();
 
         assertThat(events).containsExactly(new ChatEvent.Error("INTERNAL_ERROR"));
         then(limiter).should(times(1)).restore(LIMIT_KEY);
+        then(chatService).should(never()).save(anyLong(), any(), any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("공백 delta가 전달된 뒤 본문 없이 완료하면 저장 없이 error이고 한도를 복구하지 않음")
+    void 공백_delta가_전달된_뒤_완료하면_저장_없이_error이고_복구하지_않음() {
+        model.streaming("  ");
+        service = newService();
+
+        StepVerifier.create(
+                        service.stream(newChat(), 7L, Duration.ZERO)
+                                .filter(event -> !(event instanceof ChatEvent.Heartbeat)),
+                        1)
+                .expectNext(new ChatEvent.Delta("  "))
+                .thenRequest(1)
+                .expectNext(new ChatEvent.Error("INTERNAL_ERROR"))
+                .verifyComplete();
+
+        then(limiter).should(never()).restore(any());
         then(chatService).should(never()).save(anyLong(), any(), any(), any(), any());
     }
 
