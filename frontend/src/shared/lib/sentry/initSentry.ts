@@ -6,10 +6,13 @@ import { createSentryOptions } from "@/shared/lib/sentry/createSentryOptions";
  *
  * - dsn이 없거나 빈 값이면 Sentry.init을 호출하지 않음
  */
-export function initSentry(dsn: string | undefined) {
+export function initSentry(
+	dsn: string | undefined,
+	overrides?: Parameters<typeof createSentryOptions>[1],
+) {
 	if (!dsn) {
 		return;
 	}
 
-	Sentry.init(createSentryOptions(dsn));
+	Sentry.init(createSentryOptions(dsn, overrides));
 }
