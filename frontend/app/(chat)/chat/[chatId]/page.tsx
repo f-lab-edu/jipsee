@@ -1,13 +1,11 @@
 import type { Metadata, ResolvingMetadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { Suspense } from "react";
 import { getChat } from "@/entities/chat/api/getChat";
 import { getChatLimit } from "@/entities/chat/api/getChatLimit";
 import { getChatList } from "@/entities/chat/api/getChatList";
 import { getSession } from "@/entities/session/api/getSession";
 import { chatCopy } from "@/pages/chat/config/chatCopy";
-import ChatDetail from "@/pages/chat/ui/ChatDetail";
-import ChatSkeleton from "@/pages/chat/ui/ChatSkeleton";
+import ChatPage from "@/pages/chat/ui/ChatPage";
 import { toFormError } from "@/shared/lib/formError/toFormError";
 import { toPositiveId } from "@/shared/lib/ids/toPositiveId";
 import { toPageMetadata } from "@/shared/lib/metadata/toPageMetadata";
@@ -53,29 +51,28 @@ export default async function Page({
 		notFound();
 	}
 
-	const request = Promise.all([getChatLimit(), getChatList()]);
-	const chat = await getChat(chatId);
+	const [chat, { dailyLimitReached }, chats] = await Promise.all([
+		getChat(chatId),
+		getChatLimit(),
+		getChatList(),
+	]);
 
 	if (chat === null) {
 		notFound();
 	}
 
 	return (
-		<Suspense
-			key={chatId}
-			fallback={
-				<ChatSkeleton
-					session={session}
-					currentPath={paths.chatDetail(chatId)}
-				/>
-			}
-		>
-			<ChatDetail
-				session={session}
-				chat={chat}
-				request={request}
-				formError={toFormError(error, ["chat-delete-failed"])}
-			/>
-		</Suspense>
+		<ChatPage
+			session={session}
+			currentPath={paths.chatDetail(chatId)}
+			chatId={chat.id}
+			buildingId={chat.buildingId}
+			buildingName={chat.buildingName}
+			initialMessages={chat.messages}
+			isLimitReached={dailyLimitReached}
+			chats={chats}
+			now={new Date()}
+			formError={toFormError(error, ["chat-delete-failed"])}
+		/>
 	);
 }
