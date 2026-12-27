@@ -1855,7 +1855,7 @@ test.describe("로그인 /me 화면 전환", () => {
 	test(`${caseId("A5", 15)} 홈에서 내 정보로 이동하면 응답 전까지 스켈레톤이 보이고 도착하면 사라짐`, async ({
 		page,
 	}) => {
-		test.skip(!PROD_BUILD_MODE(), PROD_BUILD_SKIP_REASON);
+		test.skip(!PROD_BUILD_MODE, PROD_BUILD_SKIP_REASON);
 		await gotoAndSettle(page, "/");
 		let release = () => {};
 		const released = new Promise<void>((resolve) => {

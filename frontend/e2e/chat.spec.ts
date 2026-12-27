@@ -405,8 +405,11 @@ test.describe("질문 전송과 스트리밍", () => {
 	}) => {
 		await gotoAndSettle(page, "/chat/1");
 		await watchRouteSkeleton(page);
+		await expect(page.locator(ASSISTANT).first()).toBeVisible();
+		const previousCount = await page.locator(ASSISTANT).count();
 		await sendQuestion(page, CHAT_TEXT.question);
-		await waitForAnswer(page);
+		await waitForAnswer(page, previousCount + 1);
+		await expect(page.locator(USER_TEXT).last()).toHaveText(CHAT_TEXT.question);
 		await waitForQuiet(page);
 		await expect(page.locator("body")).not.toHaveAttribute(
 			"data-skeleton-seen",
@@ -463,7 +466,7 @@ test.describe("질문 전송과 스트리밍", () => {
 	test(`${caseId("CH3", 16)} 대화에서 지난 대화로 이동하면 응답 전까지 스켈레톤이 보이고 도착하면 사라짐`, async ({
 		page,
 	}) => {
-		test.skip(!PROD_BUILD_MODE(), PROD_BUILD_SKIP_REASON);
+		test.skip(!PROD_BUILD_MODE, PROD_BUILD_SKIP_REASON);
 		await gotoAndSettle(page, "/chat");
 		let release = () => {};
 		const released = new Promise<void>((resolve) => {
