@@ -257,15 +257,17 @@ for (const { label, viewport, layout } of SCREENS) {
 						page.getByTestId(`policy-body-${layout}`);
 					const tocNav = (page: Page) =>
 						body(page).getByRole("navigation", { name: "목차" });
+					const effectiveDate =
+						path === PRIVACY.path ? "2026.12.28" : "2026.11.17";
 
-					test(`${caseId("P3", 1)} ${label} ${title} 시행일 줄이 시행일 2026.11.17이고 이전 버전 링크가 없음`, async ({
+					test(`${caseId("P3", 1)} ${label} ${title} 시행일 줄이 시행일 ${effectiveDate}이고 이전 버전 링크가 없음`, async ({
 						page,
 					}) => {
 						test.skip(isHiddenPolicyPath(path), PHASE1_POLICY_SKIP_REASON);
 						await gotoAndSettle(page, path);
 						await expect(
 							page.locator(`[data-area="policy-effective-date-${layout}"]`),
-						).toHaveText("시행일 2026.11.17");
+						).toHaveText(`시행일 ${effectiveDate}`);
 						await expect(
 							page.getByRole("link", { name: /이전 버전/ }),
 						).toHaveCount(0);
@@ -783,8 +785,8 @@ for (const { label, viewport, layout } of SCREENS) {
 					);
 					if (isMobile) {
 						await expect(outsourcing.locator("table")).toHaveCount(0);
-						await expect(outsourcing.locator("h3")).toHaveCount(4);
-						await expect(outsourcing.locator("dl")).toHaveCount(4);
+						await expect(outsourcing.locator("h3")).toHaveCount(5);
+						await expect(outsourcing.locator("dl")).toHaveCount(5);
 					} else {
 						await expect(outsourcing.locator("h3")).toHaveCount(0);
 						await expect(outsourcing.locator("th[scope=col]")).toHaveText([
@@ -793,12 +795,13 @@ for (const { label, viewport, layout } of SCREENS) {
 							"위탁 항목",
 							"보유 기간",
 						]);
-						await expect(outsourcing.locator("tbody tr")).toHaveCount(4);
+						await expect(outsourcing.locator("tbody tr")).toHaveCount(5);
 						await expect(outsourcing.locator("tbody th[scope=row]")).toHaveText(
 							[
 								"Oracle",
 								"Anthropic, PBC",
 								"OpenRouter, Inc.",
+								"Cloudflare, Inc.",
 								"Functional Software, Inc.(Sentry)",
 							],
 						);
@@ -833,9 +836,10 @@ for (const { label, viewport, layout } of SCREENS) {
 						"Oracle",
 						"Anthropic, PBC",
 						"OpenRouter, Inc.",
+						"Cloudflare, Inc.",
 						"Functional Software, Inc.(Sentry)",
 					]);
-					await expect(transfer.locator("dl")).toHaveCount(4);
+					await expect(transfer.locator("dl")).toHaveCount(5);
 					const heading = await readStyle(transfer.locator("h3").first(), [
 						"font-size",
 						"line-height",

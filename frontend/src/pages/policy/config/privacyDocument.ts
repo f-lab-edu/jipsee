@@ -3,7 +3,7 @@ import type { PolicyDocument } from "@/pages/policy/model/policyDocument";
 // 임시 초안. 본문 문서(2026-11-12-s6-policy-content.md) 1절을 그대로 옮김. 처리 위탁과 국외 이전의 수탁자별 표는 수탁자를 소제목으로 둔 줄 묶음으로 옮김
 export const privacyDocument: PolicyDocument = {
 	title: "개인정보처리방침",
-	effectiveDate: "2026.11.17",
+	effectiveDate: "2026.12.28",
 	clauses: [
 		{
 			title: "처리 목적",
@@ -167,6 +167,25 @@ export const privacyDocument: PolicyDocument = {
 							],
 						},
 						{
+							heading: "Cloudflare, Inc.",
+							rows: [
+								{
+									label: "위탁 업무",
+									value:
+										"서비스 전송(CDN)과 보안, 챗봇 자동 요청 차단(Turnstile)",
+								},
+								{
+									label: "위탁 항목",
+									value:
+										"접속 IP, 브라우저 정보, 서비스 이용 중 주고받는 요청과 응답 내용(챗봇 대화 포함)",
+								},
+								{
+									label: "보유 기간",
+									value: "Cloudflare 정책에 따름",
+								},
+							],
+						},
+						{
 							heading: "Functional Software, Inc.(Sentry)",
 							rows: [
 								{ label: "위탁 업무", value: "오류 추적" },
@@ -287,6 +306,42 @@ export const privacyDocument: PolicyDocument = {
 				},
 				{
 					kind: "rows",
+					heading: "Cloudflare, Inc.",
+					rows: [
+						{
+							label: "법적 근거",
+							value: "「개인정보 보호법」 제28조의8 제1항 제3호 가목(처리위탁)",
+						},
+						{
+							label: "이전받는 자",
+							value: "Cloudflare, Inc. (privacyquestions@cloudflare.com)",
+						},
+						{
+							label: "이전 국가",
+							value: "미국, 유럽경제지역 등 Cloudflare 서버 소재 국가",
+						},
+						{
+							label: "항목",
+							value:
+								"접속 IP, 브라우저 정보, 서비스 이용 중 주고받는 요청과 응답 내용(챗봇 대화 포함)",
+						},
+						{
+							label: "시기, 방법",
+							value: "서비스를 이용할 때 네트워크 전송",
+						},
+						{
+							label: "목적, 기간",
+							value:
+								"서비스 전송(CDN)과 보안, 챗봇 자동 요청 차단. Cloudflare 정책에 따름",
+						},
+						{
+							label: "거부 방법",
+							value: "서비스를 이용하지 않거나 탈퇴. 거부 시 서비스 이용 불가",
+						},
+					],
+				},
+				{
+					kind: "rows",
 					heading: "Functional Software, Inc.(Sentry)",
 					rows: [
 						{
@@ -392,7 +447,7 @@ export const privacyDocument: PolicyDocument = {
 			blocks: [
 				{
 					kind: "paragraph",
-					text: "이 개인정보처리방침은 2026년 11월 17일부터 시행합니다.",
+					text: "이 개인정보처리방침은 2026년 12월 28일부터 시행합니다.",
 				},
 				{
 					kind: "paragraph",

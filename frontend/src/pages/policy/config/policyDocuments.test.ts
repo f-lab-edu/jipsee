@@ -36,9 +36,9 @@ function findBlocks<Kind extends PolicyBlock["kind"]>(
 }
 
 describe("정책 문서 데이터", () => {
-	it("두 문서의 시행일이 2026.11.17임", () => {
+	it("시행일이 이용약관은 2026.11.17, 개인정보처리방침은 2026.12.28임", () => {
 		expect(termsDocument.effectiveDate).toBe("2026.11.17");
-		expect(privacyDocument.effectiveDate).toBe("2026.11.17");
+		expect(privacyDocument.effectiveDate).toBe("2026.12.28");
 	});
 
 	it("이용약관 조항 제목이 기획서 항목명 7개와 순서까지 같음", () => {
@@ -68,7 +68,7 @@ describe("정책 문서 데이터", () => {
 		expect(rows.rows).toHaveLength(4);
 	});
 
-	it("처리 위탁 표는 수탁자 네 곳과 위탁 업무, 위탁 항목, 보유 기간 줄로 이루어짐", () => {
+	it("처리 위탁 표는 수탁자 다섯 곳과 위탁 업무, 위탁 항목, 보유 기간 줄로 이루어짐", () => {
 		const [table] = findBlocks(privacyDocument.clauses[3].blocks, "table");
 
 		expect(table.headingLabel).toBe("수탁자");
@@ -76,6 +76,7 @@ describe("정책 문서 데이터", () => {
 			"Oracle",
 			"Anthropic, PBC",
 			"OpenRouter, Inc.",
+			"Cloudflare, Inc.",
 			"Functional Software, Inc.(Sentry)",
 		]);
 		for (const group of table.groups) {
@@ -87,7 +88,7 @@ describe("정책 문서 데이터", () => {
 		}
 	});
 
-	it("국외 이전은 이전받는 자 네 곳이 순서대로 나옴", () => {
+	it("국외 이전은 이전받는 자 다섯 곳이 순서대로 나옴", () => {
 		const headings = findBlocks(privacyDocument.clauses[4].blocks, "rows").map(
 			(block) => block.heading,
 		);
@@ -96,6 +97,7 @@ describe("정책 문서 데이터", () => {
 			"Oracle",
 			"Anthropic, PBC",
 			"OpenRouter, Inc.",
+			"Cloudflare, Inc.",
 			"Functional Software, Inc.(Sentry)",
 		]);
 	});
