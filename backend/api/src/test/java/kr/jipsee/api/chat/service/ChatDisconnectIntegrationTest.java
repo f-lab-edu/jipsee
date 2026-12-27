@@ -113,7 +113,8 @@ class ChatDisconnectIntegrationTest {
                 .doOnSubscribe(subscription -> subscribed.countDown())
                 .doOnCancel(cancelled::countDown));
 
-        try (Socket socket = sendQuestion()) {
+        try (Socket socket = new Socket("127.0.0.1", port)) {
+            sendQuestion(socket);
             assertThat(subscribed.await(10, TimeUnit.SECONDS)).isTrue();
         }
         Thread.sleep(500);
@@ -134,7 +135,8 @@ class ChatDisconnectIntegrationTest {
                 .doOnSubscribe(subscription -> subscribed.countDown())
                 .doOnCancel(cancelled::countDown));
 
-        try (Socket socket = sendQuestion()) {
+        try (Socket socket = new Socket("127.0.0.1", port)) {
+            sendQuestion(socket);
             assertThat(subscribed.await(10, TimeUnit.SECONDS)).isTrue();
         }
 
@@ -209,15 +211,13 @@ class ChatDisconnectIntegrationTest {
         return new ChatResponse(List.of(new Generation(new AssistantMessage(text))));
     }
 
-    private Socket sendQuestion() throws IOException {
+    private void sendQuestion(Socket socket) throws IOException {
         byte[] body = "{\"content\":\"전세 질문\",\"turnstileToken\":\"token\"}".getBytes(StandardCharsets.UTF_8);
         String head = "POST /chats/messages HTTP/1.1\r\nHost: localhost\r\nCookie: " + sessionCookie()
                 + "\r\nContent-Type: application/json\r\nContent-Length: " + body.length + "\r\n\r\n";
-        Socket socket = new Socket("127.0.0.1", port);
         socket.getOutputStream().write(head.getBytes(StandardCharsets.UTF_8));
         socket.getOutputStream().write(body);
         socket.getOutputStream().flush();
-        return socket;
     }
 
     @SuppressWarnings("unchecked")
