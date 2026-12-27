@@ -20,8 +20,8 @@ import org.springframework.web.client.RestClientException;
 public class TurnstileClient {
 
     private static final String SITEVERIFY_URI = "/turnstile/v0/siteverify";
-    private static final Set<String> SERVER_SIDE_ERROR_CODES =
-            Set.of("missing-input-secret", "invalid-input-secret", "internal-error");
+    private static final Set<String> TOKEN_ERROR_CODES =
+            Set.of("missing-input-response", "invalid-input-response", "timeout-or-duplicate");
 
     private final RestClient restClient;
     private final TurnstileProperties properties;
@@ -72,18 +72,18 @@ public class TurnstileClient {
     private TurnstileResult failureOf(HttpClientErrorException exception) {
         try {
             SiteverifyResponse response = exception.getResponseBodyAs(SiteverifyResponse.class);
-            return response == null ? TurnstileResult.REJECTED : failureOf(response);
+            return response == null ? TurnstileResult.UNAVAILABLE : failureOf(response);
         } catch (RestClientException conversionFailure) {
-            return TurnstileResult.REJECTED;
+            return TurnstileResult.UNAVAILABLE;
         }
     }
 
     private TurnstileResult failureOf(SiteverifyResponse response) {
-        if (response.errorCodes().stream().anyMatch(SERVER_SIDE_ERROR_CODES::contains)) {
-            log.warn("Turnstile 확인 서버 측 오류 코드: {}", response.errorCodes());
-            return TurnstileResult.UNAVAILABLE;
+        if (!response.errorCodes().isEmpty() && TOKEN_ERROR_CODES.containsAll(response.errorCodes())) {
+            return TurnstileResult.REJECTED;
         }
-        return TurnstileResult.REJECTED;
+        log.warn("Turnstile 확인 서버 측 오류 코드: {}", response.errorCodes());
+        return TurnstileResult.UNAVAILABLE;
     }
 
     private record SiteverifyResponse(
