@@ -33,9 +33,18 @@
 | `jenkins.jipsee.link` | `nginx/jipsee-jenkins.conf` | `127.0.0.1:8095` | `/prometheus/` 404                         |
 | `grafana.jipsee.link` | `nginx/jipsee-grafana.conf` | `127.0.0.1:3001` |                                            |
 
+### 챗봇 SSE location
+
+| 도메인 | location | 업스트림 | 포함 파일 |
+| --- | --- | --- | --- |
+| `jipsee.link` | `= /api/chats/messages` | `127.0.0.1:8100` | `snippets/jipsee-proxy-headers.conf`, `snippets/jipsee-sse.conf` |
+| `api.jipsee.link` | `/chats/messages` | `127.0.0.1:8090` | `snippets/jipsee-sse.conf` |
+
+`snippets/jipsee-sse.conf`는 `proxy_http_version 1.1`, `proxy_set_header Connection ''`, `proxy_buffering off`, `proxy_cache off`, `proxy_read_timeout 60s`를 설정함
+
 ### 요청 제한
 
-`jipsee.link` 443 서버 블록의 `/`, `/oauth2/`, `/login/oauth2/`에 적용(`nginx/jipsee-web.conf`). `/_next/static/`, 80 서버 블록, `jipsee-api.conf`, grafana, jenkins는 적용하지 않음
+`jipsee.link` 443 서버 블록의 `/`, `= /api/chats/messages`, `/oauth2/`, `/login/oauth2/`에 적용(`nginx/jipsee-web.conf`). `/_next/static/`, 80 서버 블록, `jipsee-api.conf`, grafana, jenkins는 적용하지 않음
 
 | 항목 | 값 |
 | --- | --- |
