@@ -16,6 +16,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.IntStream;
+import kr.jipsee.api.chat.dto.LawArticleKeyArgument;
 import kr.jipsee.chat.dto.ToolCallRecord;
 import kr.jipsee.deal.dto.BuildingInfo;
 import kr.jipsee.deal.dto.BuildingKey;
@@ -45,7 +46,6 @@ import org.springframework.ai.tool.ToolCallback;
 import org.springframework.boot.env.YamlPropertySourceLoader;
 import org.springframework.core.env.PropertySource;
 import org.springframework.core.io.FileSystemResource;
-import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 @ExtendWith(MockitoExtension.class)
@@ -165,7 +165,7 @@ class ChatToolsTest {
         LawArticlesResult found = new LawArticlesResult(true, List.of(view), List.of(), List.of());
         given(lawService.findArticles(keys)).willReturn(found);
 
-        LawArticlesResult result = tools.getLawArticles(keys);
+        LawArticlesResult result = tools.getLawArticles(List.of(new LawArticleKeyArgument("001248", 6, 3)));
 
         assertThat(result).isSameAs(found);
         assertThat(tools.records()).singleElement().satisfies(toolCall -> {
@@ -175,19 +175,24 @@ class ChatToolsTest {
     }
 
     @Test
-    @DisplayName("법령 도구 스키마의 lawId는 저장 대상 법령 4개의 enum임")
-    void 법령_도구_스키마의_lawId는_저장_대상_법령_4개의_enum임() {
+    @DisplayName("법령 도구 스키마는 키 세 필드가 필수이고 lawId는 저장 대상 법령 4개의 enum임")
+    void 법령_도구_스키마는_키_세_필드가_필수이고_lawId는_저장_대상_법령_4개의_enum임() {
         String schema = Arrays.stream(ToolCallbacks.from(new ChatTools(null, null, null)))
                 .map(ToolCallback::getToolDefinition)
                 .filter(definition -> definition.name().equals("get_law_articles"))
                 .findFirst()
                 .orElseThrow()
                 .inputSchema();
+        String expected = """
+                {"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","properties":{"keys":{"type":"array",\
+                "items":{"type":"object","properties":{"articleNumber":{"type":"integer","format":"int32"},\
+                "branchNumber":{"type":"integer","format":"int32"},\
+                "lawId":{"type":"string","enum":["001248","004950","014450","001706"]}},\
+                "required":["articleNumber","branchNumber","lawId"],"additionalProperties":false},\
+                "description":"조문 키 목록(최대 5개)"}},"required":["keys"],"additionalProperties":false}""";
+        ObjectMapper mapper = new ObjectMapper();
 
-        JsonNode lawId = new ObjectMapper().readTree(schema).at("/properties/keys/items/properties/lawId");
-
-        assertThat(lawId.get("enum").valueStream().map(JsonNode::asString))
-                .containsExactly("001248", "004950", "014450", "001706");
+        assertThat(mapper.readTree(schema)).isEqualTo(mapper.readTree(expected));
     }
 
     @Test
@@ -200,8 +205,10 @@ class ChatToolsTest {
                 .mapToObj(index -> batch.getProperty("jipsee.law.targets[" + index + "].id"))
                 .takeWhile(Objects::nonNull)
                 .toList();
-        Schema schema =
-                LawArticleKey.class.getRecordComponents()[0].getAccessor().getAnnotation(Schema.class);
+        Schema schema = LawArticleKeyArgument.class
+                .getRecordComponents()[0]
+                .getAccessor()
+                .getAnnotation(Schema.class);
 
         assertThat(targets).containsExactly((Object[]) schema.allowableValues());
     }

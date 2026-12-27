@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
+import kr.jipsee.api.chat.dto.LawArticleKeyArgument;
 import kr.jipsee.chat.dto.ToolCallRecord;
 import kr.jipsee.deal.dto.BuildingInfo;
 import kr.jipsee.deal.dto.BuildingKey;
@@ -18,7 +19,6 @@ import kr.jipsee.deal.dto.NearbyDeals;
 import kr.jipsee.deal.service.BuildingSearchService;
 import kr.jipsee.deal.service.BuildingService;
 import kr.jipsee.global.exception.BusinessException;
-import kr.jipsee.law.dto.LawArticleKey;
 import kr.jipsee.law.dto.LawArticlesResult;
 import kr.jipsee.law.service.LawService;
 import org.springframework.ai.tool.annotation.Tool;
@@ -92,8 +92,10 @@ public class ChatTools {
     @Tool(
             name = "get_law_articles",
             description = "법령 목차의 키(lawId, articleNumber, branchNumber)로 조문 원문을 반환한다. 필요한 키를 최대 5개까지 한 번에 담아 호출한다")
-    public LawArticlesResult getLawArticles(@ToolParam(description = "조문 키 목록(최대 5개)") List<LawArticleKey> keys) {
-        LawArticlesResult result = lawService.findArticles(keys);
+    public LawArticlesResult getLawArticles(
+            @ToolParam(description = "조문 키 목록(최대 5개)") List<LawArticleKeyArgument> keys) {
+        LawArticlesResult result = lawService.findArticles(
+                keys.stream().map(LawArticleKeyArgument::toKey).toList());
         records.add(ToolCallRecord.getLawArticles(result.articles()));
         return result;
     }
