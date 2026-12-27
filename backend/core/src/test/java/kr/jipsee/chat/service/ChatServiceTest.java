@@ -66,7 +66,7 @@ class ChatServiceTest {
     @BeforeEach
     void setUp() {
         userRepository.deleteAllInBatch();
-        userId = userService.loginOrSignUp(Provider.GOOGLE, "g-1").userId();
+        userId = userService.loginOrSignUp(Provider.GOOGLE, "chat-service-user").userId();
     }
 
     @Test
