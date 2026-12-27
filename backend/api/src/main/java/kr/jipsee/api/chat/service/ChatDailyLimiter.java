@@ -19,6 +19,11 @@ public class ChatDailyLimiter {
     private static final Duration KEY_TTL = Duration.ofHours(48);
     private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.BASIC_ISO_DATE;
 
+    private static final RedisScript<Long> CONSUME_SCRIPT = RedisScript.of(
+            "local count = redis.call('incr', KEYS[1]) redis.call('expire', KEYS[1], ARGV[1]) "
+                    + "if count > tonumber(ARGV[2]) then redis.call('decr', KEYS[1]) return 0 end return 1",
+            Long.class);
+
     private static final RedisScript<Long> RESTORE_SCRIPT = RedisScript.of(
             "if tonumber(redis.call('get', KEYS[1]) or '0') > 0 then return redis.call('decr', KEYS[1]) end return 0",
             Long.class);
@@ -28,13 +33,9 @@ public class ChatDailyLimiter {
 
     public Optional<String> tryConsume(long userId) {
         String key = key(userId);
-        Long count = redisTemplate.opsForValue().increment(key);
-        redisTemplate.expire(key, KEY_TTL);
-        if (count != null && count > DAILY_LIMIT) {
-            redisTemplate.opsForValue().decrement(key);
-            return Optional.empty();
-        }
-        return Optional.of(key);
+        Long consumed = redisTemplate.execute(
+                CONSUME_SCRIPT, List.of(key), String.valueOf(KEY_TTL.toSeconds()), String.valueOf(DAILY_LIMIT));
+        return consumed != null && consumed == 0 ? Optional.empty() : Optional.of(key);
     }
 
     public void restore(String key) {

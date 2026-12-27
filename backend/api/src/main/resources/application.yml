@@ -56,6 +56,8 @@ sentry:
     user-info: false
 
 jipsee:
+  chat:
+    enabled: false
   cors:
     allowed-origins:
       - https://jipsee.link
@@ -82,6 +84,8 @@ spring:
             client-secret: ${GOOGLE_CLIENT_SECRET}
 
 jipsee:
+  chat:
+    enabled: ${CHAT_ENABLED:false}
   turnstile:
     secret-key: ${TURNSTILE_SECRET_KEY}
 

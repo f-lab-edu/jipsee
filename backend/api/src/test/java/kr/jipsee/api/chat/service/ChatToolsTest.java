@@ -8,11 +8,15 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 import static org.mockito.Mockito.never;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.IntStream;
+import kr.jipsee.api.chat.dto.LawArticleKeyArgument;
 import kr.jipsee.chat.dto.ToolCallRecord;
 import kr.jipsee.deal.dto.BuildingInfo;
 import kr.jipsee.deal.dto.BuildingKey;
@@ -37,6 +41,12 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.ai.support.ToolCallbacks;
+import org.springframework.ai.tool.ToolCallback;
+import org.springframework.boot.env.YamlPropertySourceLoader;
+import org.springframework.core.env.PropertySource;
+import org.springframework.core.io.FileSystemResource;
+import tools.jackson.databind.ObjectMapper;
 
 @ExtendWith(MockitoExtension.class)
 class ChatToolsTest {
@@ -155,12 +165,51 @@ class ChatToolsTest {
         LawArticlesResult found = new LawArticlesResult(true, List.of(view), List.of(), List.of());
         given(lawService.findArticles(keys)).willReturn(found);
 
-        LawArticlesResult result = tools.getLawArticles(keys);
+        LawArticlesResult result = tools.getLawArticles(List.of(new LawArticleKeyArgument("001248", 6, 3)));
 
         assertThat(result).isSameAs(found);
         assertThat(tools.records()).singleElement().satisfies(toolCall -> {
             assertThat(toolCall.tool()).isEqualTo(ToolCallRecord.GET_LAW_ARTICLES);
             assertThat(toolCall.articles()).containsExactly(view);
         });
+    }
+
+    @Test
+    @DisplayName("법령 도구 스키마는 키 세 필드가 필수이고 lawId는 저장 대상 법령 4개의 enum임")
+    void 법령_도구_스키마는_키_세_필드가_필수이고_lawId는_저장_대상_법령_4개의_enum임() {
+        String schema = Arrays.stream(ToolCallbacks.from(new ChatTools(null, null, null)))
+                .map(ToolCallback::getToolDefinition)
+                .filter(definition -> definition.name().equals("get_law_articles"))
+                .findFirst()
+                .orElseThrow()
+                .inputSchema();
+        String expected = """
+                {"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","properties":{"keys":{"type":"array",\
+                "items":{"type":"object","properties":{"articleNumber":{"type":"integer","format":"int32"},\
+                "branchNumber":{"type":"integer","format":"int32"},\
+                "lawId":{"type":"string","enum":["001248","004950","014450","001706"]}},\
+                "required":["articleNumber","branchNumber","lawId"],"additionalProperties":false},\
+                "description":"조문 키 목록(최대 5개)"}},"required":["keys"],"additionalProperties":false}""";
+        ObjectMapper mapper = new ObjectMapper();
+
+        assertThat(mapper.readTree(schema)).isEqualTo(mapper.readTree(expected));
+    }
+
+    @Test
+    @DisplayName("도구 스키마의 법령 ID는 batch의 수집 대상 법령 ID와 같음")
+    void 도구_스키마의_법령_ID는_batch의_수집_대상_법령_ID와_같음() throws Exception {
+        PropertySource<?> batch = new YamlPropertySourceLoader()
+                .load("batch", new FileSystemResource("../batch/src/main/resources/application.yml"))
+                .getFirst();
+        List<Object> targets = IntStream.iterate(0, index -> index + 1)
+                .mapToObj(index -> batch.getProperty("jipsee.law.targets[" + index + "].id"))
+                .takeWhile(Objects::nonNull)
+                .toList();
+        Schema schema = LawArticleKeyArgument.class
+                .getRecordComponents()[0]
+                .getAccessor()
+                .getAnnotation(Schema.class);
+
+        assertThat(targets).containsExactly((Object[]) schema.allowableValues());
     }
 }

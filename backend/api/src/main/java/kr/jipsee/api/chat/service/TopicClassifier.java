@@ -36,10 +36,15 @@ public class TopicClassifier {
     }
 
     public TopicClass classify(String question, List<String> recentMessages) {
+        return classify(question, recentMessages, new ChatUsage());
+    }
+
+    public TopicClass classify(String question, List<String> recentMessages, ChatUsage usage) {
         String answer = chatClient
                 .prompt()
                 .system(RULES)
                 .user(userText(question, recentMessages))
+                .advisors(advisors -> advisors.param(UsageRecordingAdvisor.USAGE_KEY, usage))
                 .call()
                 .content();
         return parse(answer);

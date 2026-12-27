@@ -245,6 +245,21 @@ class UserServiceTest {
                 .containsExactly("recent");
     }
 
+    @Test
+    @DisplayName("이용 제한 시각이 있는 사용자만 제한 사용자로 판정하고 사용자 행이 없으면 UNAUTHENTICATED")
+    void 이용_제한_시각이_있는_사용자만_제한_사용자로_판정하고_사용자_행이_없으면_UNAUTHENTICATED() {
+        AuthUser normal = userService.loginOrSignUp(Provider.GOOGLE, "g-normal");
+        AuthUser restricted = userService.loginOrSignUp(Provider.GOOGLE, "g-restricted");
+        restrict(restricted.userId());
+
+        assertThat(userService.isRestricted(normal.userId())).isFalse();
+        assertThat(userService.isRestricted(restricted.userId())).isTrue();
+        assertThat(catchThrowable(() -> userService.isRestricted(Long.MAX_VALUE)))
+                .isInstanceOfSatisfying(
+                        BusinessException.class,
+                        e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.UNAUTHENTICATED));
+    }
+
     private void insertRestrictedAccount(String providerUserId) {
         restrictedAccountRepository.save(RestrictedAccount.create(Provider.GOOGLE, providerUserId, RESTRICTED_AT));
     }

@@ -18,4 +18,9 @@ dependencies {
     testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
     testImplementation("org.springframework.boot:spring-boot-starter-data-jpa-test")
     testImplementation("org.springframework.boot:spring-boot-starter-security-test")
+    testImplementation("io.projectreactor:reactor-test")
+}
+
+tasks.named<Test>("test") {
+    inputs.file("../batch/src/main/resources/application.yml").withPathSensitivity(PathSensitivity.RELATIVE)
 }

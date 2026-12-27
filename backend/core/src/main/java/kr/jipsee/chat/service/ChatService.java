@@ -10,7 +10,6 @@ import kr.jipsee.chat.entity.Chat;
 import kr.jipsee.chat.entity.ChatMessage;
 import kr.jipsee.chat.repository.ChatMessageRepository;
 import kr.jipsee.chat.repository.ChatRepository;
-import kr.jipsee.deal.dto.BuildingInfo;
 import kr.jipsee.deal.dto.BuildingKey;
 import kr.jipsee.deal.service.BuildingService;
 import kr.jipsee.global.exception.BusinessException;
@@ -79,8 +78,7 @@ public class ChatService {
 
     private String findBuildingNameOrNull(BuildingKey key) {
         try {
-            BuildingInfo info = buildingService.find(key);
-            return info.name() != null ? info.name() : info.address();
+            return buildingService.find(key).displayName();
         } catch (BusinessException exception) {
             return null;
         }
