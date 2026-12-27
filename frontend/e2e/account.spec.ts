@@ -38,12 +38,12 @@ const HEADER_LOGIN_CASES = [
 	{
 		what: "건물 상세(기간 12, 전세)",
 		path: `${buildingPath(1)}?period=12&type=jeonse`,
-		href: "/login?next=%2Fbuildings%2F3%3Fperiod%3D12%26type%3Djeonse",
+		href: `/login?next=${encodeURIComponent(`${buildingPath(1)}?period=12&type=jeonse`)}`,
 	},
 	{
 		what: "건물 상세(조건이 기본값과 다른 기간 24, 월세)",
 		path: `${buildingPath(1)}?period=24&type=wolse`,
-		href: "/login?next=%2Fbuildings%2F3%3Fperiod%3D24%26type%3Dwolse",
+		href: `/login?next=${encodeURIComponent(`${buildingPath(1)}?period=24&type=wolse`)}`,
 	},
 ];
 
@@ -77,8 +77,24 @@ for (const { label, viewport } of SCREENS) {
 // 피드백 7번에 따라 모바일 헤더는 뒤로 가기, 로고 헤더이고 제목이 없음. 그래서 모바일 h1은 본문의 "집씨"임(캔버스는 헤더의 "로그인")
 // 로고 묶음은 심볼 64, 간격 12, "집씨" 28/36 800 자간 -0.03em, 안내 15/22이므로 높이가 64+12+36+12+22임
 const INTRO_HEIGHT = 146;
-// 로고 묶음 아래 32 간격으로 제공자 버튼 묶음(52 3개와 간격 10 2개)이 붙음. 동의 문구는 2026-11-13 사용자 요청으로 삭제함
-const PROVIDER_LIST_HEIGHT = 176;
+const PROVIDER_BUTTONS = [
+	{
+		name: "구글로 계속하기",
+		segment: "google",
+		iconSize: 20,
+		border: 1,
+		colors: {
+			light: { background: "#FFFFFF", border: "#747775", text: "#1F1F1F" },
+			dark: { background: "#131314", border: "#8E918F", text: "#E3E3E3" },
+		},
+	},
+];
+// 로고 묶음 아래 32 간격으로 제공자 버튼 묶음이 붙음. 동의 문구는 2026-11-13 사용자 요청으로 삭제함
+const PROVIDER_BUTTON_HEIGHT = 52;
+const PROVIDER_BUTTON_GAP = 10;
+const PROVIDER_LIST_HEIGHT =
+	PROVIDER_BUTTONS.length * (PROVIDER_BUTTON_HEIGHT + PROVIDER_BUTTON_GAP) -
+	PROVIDER_BUTTON_GAP;
 const CONTENT_HEIGHT = INTRO_HEIGHT + 32 + PROVIDER_LIST_HEIGHT;
 const LOGO_SIZE = 64;
 const THEMES = ["light", "dark"] as const;
@@ -321,18 +337,6 @@ for (const { label, viewport } of SCREENS) {
 // 기대값: 설계 문서 3절 S4 표(제공자 버튼 값과 색 표), 5절 S4 동작, 10절 3, 캔버스 S4LoginMobile과 DarkS4LoginMobile
 // 높이 52, 좌우 패딩 48, 모서리 12, 16/22, 버튼 사이 10, 아이콘 상자 24를 왼쪽 16에 둠(구글 심볼 20)
 // 글자 굵기는 캔버스가 600인데 Seed fontWeight에 600이 없어 700(bold)을 쓰므로 비교하지 않음
-const PROVIDER_BUTTONS = [
-	{
-		name: "구글로 계속하기",
-		segment: "google",
-		iconSize: 20,
-		border: 1,
-		colors: {
-			light: { background: "#FFFFFF", border: "#747775", text: "#1F1F1F" },
-			dark: { background: "#131314", border: "#8E918F", text: "#E3E3E3" },
-		},
-	},
-];
 const AUTHORIZATION_BASE = "/oauth2/authorization";
 // A1의 검색 결과 케이스와 같은 값. 검색어 노원&x가 검색 경로에서 한 번, next로 넘길 때 한 번만 인코딩된 채 붙어야 함
 const SEARCH_NEXT_QUERY = HEADER_LOGIN_CASES[1].href.replace("/login", "");
