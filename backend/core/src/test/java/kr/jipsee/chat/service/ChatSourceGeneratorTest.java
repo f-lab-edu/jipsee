@@ -69,6 +69,16 @@ class ChatSourceGeneratorTest {
     }
 
     @Test
+    @DisplayName("조문 표기 뒤의 조사 의는 가지번호로 보지 않음")
+    void 조문_표기_뒤의_조사_의는_가지번호로_보지_않음() {
+        ToolCallRecord[] records = {ToolCallRecord.getLawArticles(List.of(article("제6조"), article("제3조")))};
+
+        ChatSources result = generator.generate(records, "주택임대차보호법 제6조의 내용은 갱신에 관한 것이에요.");
+
+        assertThat(result.sources()).extracting(ChatSource::label).containsExactly("주택임대차보호법 제6조");
+    }
+
+    @Test
     @DisplayName("본문에 일치하는 표기가 없으면 조회한 조문 전체를 출처로 만듦")
     void 본문에_일치하는_표기가_없으면_조회한_조문_전체를_출처로_만듦() {
         ToolCallRecord[] records = {ToolCallRecord.getLawArticles(List.of(article("제6조"), article("제3조")))};

@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 import kr.jipsee.chat.dto.ChatBuildingLink;
 import kr.jipsee.chat.dto.ChatSource;
 import kr.jipsee.chat.dto.ChatSources;
@@ -24,7 +25,7 @@ public class ChatSourceGenerator {
 
     private static final String DEAL_SOURCE_LABEL = "출처: 국토교통부 실거래가";
     private static final String LAW_URL_PREFIX = "https://www.law.go.kr/법령/";
-    private static final String BRANCH_MARKER = "의";
+    private static final Pattern BRANCH_SUFFIX = Pattern.compile("^의\\d");
     private static final int MAX_BUILDING_LINKS = 3;
 
     private final CollectStatusService collectStatusService;
@@ -56,7 +57,7 @@ public class ChatSourceGenerator {
         int from = answer.indexOf(citation);
         while (from >= 0) {
             int end = from + citation.length();
-            if (end >= answer.length() || !answer.startsWith(BRANCH_MARKER, end)) {
+            if (!BRANCH_SUFFIX.matcher(answer.substring(end)).find()) {
                 return true;
             }
             from = answer.indexOf(citation, from + 1);
@@ -66,9 +67,8 @@ public class ChatSourceGenerator {
 
     private static ChatSource toLawSource(LawArticleView article) {
         LocalDate date = article.effectiveDate();
-        String baseLabel = date == null
-                ? "법제처"
-                : "법제처, " + date.getYear() + "년 " + date.getMonthValue() + "월 " + date.getDayOfMonth() + "일 시행";
+        String baseLabel =
+                "법제처, " + date.getYear() + "년 " + date.getMonthValue() + "월 " + date.getDayOfMonth() + "일 시행";
         return new ChatSource(
                 article.lawName() + " " + article.articleLabel(),
                 baseLabel,
