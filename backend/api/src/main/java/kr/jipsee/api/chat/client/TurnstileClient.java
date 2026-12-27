@@ -57,6 +57,7 @@ public class TurnstileClient {
             }
             if (response.errorCodes().stream().anyMatch(SERVER_SIDE_ERROR_CODES::contains)) {
                 log.warn("Turnstile 확인 서버 측 오류 코드: {}", response.errorCodes());
+                return TurnstileResult.UNAVAILABLE;
             }
             return TurnstileResult.REJECTED;
         } catch (HttpClientErrorException exception) {
