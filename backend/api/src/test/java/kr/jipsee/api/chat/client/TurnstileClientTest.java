@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import kr.jipsee.api.chat.config.TurnstileConfig;
@@ -94,6 +95,16 @@ class TurnstileClientTest {
         responseBody = FAILED_BODY;
 
         assertThat(client().verify("fake")).isEqualTo(TurnstileResult.REJECTED);
+    }
+
+    @Test
+    @DisplayName("비밀 키 오류나 internal-error 코드면 UNAVAILABLE을 반환함")
+    void 비밀_키_오류나_internal_error_코드면_UNAVAILABLE을_반환함() {
+        for (String code : List.of("missing-input-secret", "invalid-input-secret", "internal-error")) {
+            responseBody = "{\"success\":false,\"error-codes\":[\"" + code + "\"]}";
+
+            assertThat(client().verify("token-1")).isEqualTo(TurnstileResult.UNAVAILABLE);
+        }
     }
 
     @Test

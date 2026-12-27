@@ -56,6 +56,9 @@ public class ChatService {
         List<ChatMessageView> messages = chatMessageRepository.findByChatIdOrderByIdAsc(chatId).stream()
                 .map(ChatMessageView::from)
                 .toList();
+        if (messages.isEmpty()) {
+            throw new BusinessException(ErrorCode.CHAT_NOT_FOUND);
+        }
         return new ChatDetail(
                 chat.getId(),
                 chat.getTitle(),
