@@ -6,7 +6,9 @@ import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
+import kr.jipsee.api.chat.service.TopicClassifier;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -28,13 +30,16 @@ class ChatLlmConfigTest {
 
     private HttpServer server;
     private final AtomicReference<String> requestBody = new AtomicReference<>();
+    private volatile String answer = "답";
 
     @BeforeEach
     void startServer() throws IOException {
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/", exchange -> {
             requestBody.set(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
-            byte[] response = COMPLETION.getBytes(StandardCharsets.UTF_8);
+            byte[] response = COMPLETION
+                    .replace("\"content\":\"답\"", "\"content\":\"" + answer + "\"")
+                    .getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().add("Content-Type", "application/json");
             exchange.sendResponseHeaders(200, response.length);
             exchange.getResponseBody().write(response);
@@ -79,6 +84,22 @@ class ChatLlmConfigTest {
         assertThat(body.get("provider").get("allow_fallbacks").asBoolean()).isFalse();
         assertThat(body.has("cache_control")).isTrue();
         assertThat(body.get("messages").toString()).doesNotContain("cache_control");
+    }
+
+    @Test
+    @DisplayName("분류 호출 요청 본문에도 provider 고정과 최상위 cache_control과 모델이 있고 max_tokens가 16임")
+    void 분류_호출_요청_본문에도_provider_고정과_최상위_cache_control과_모델이_있고_max_tokens가_16임() throws Exception {
+        answer = "IN_SCOPE";
+        runner().run(context -> new TopicClassifier(
+                        context.getBean(ChatClient.Builder.class), context.getBean(ChatProperties.class))
+                .classify("질문", List.of()));
+
+        JsonNode body = new ObjectMapper().readTree(requestBody.get());
+        assertThat(body.get("provider").get("order").get(0).asString()).isEqualTo("anthropic");
+        assertThat(body.get("provider").get("allow_fallbacks").asBoolean()).isFalse();
+        assertThat(body.has("cache_control")).isTrue();
+        assertThat(body.get("model").asString()).isEqualTo("anthropic/claude-haiku-5.5");
+        assertThat(body.get("max_tokens").asInt()).isEqualTo(16);
     }
 
     @Test

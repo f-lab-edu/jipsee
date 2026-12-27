@@ -17,8 +17,12 @@ public class ChatLlmConfig {
 
     @Bean
     ChatClientBuilderCustomizer chatClientOptionsCustomizer(ChatProperties properties) {
-        return builder -> builder.defaultOptions(OpenAiChatOptions.builder()
+        return builder -> builder.defaultOptions(options(properties));
+    }
+
+    public static OpenAiChatOptions.Builder options(ChatProperties properties) {
+        return OpenAiChatOptions.builder()
                 .model(properties.model())
-                .extraBody(Map.of("provider", PROVIDER, "cache_control", CACHE_CONTROL)));
+                .extraBody(Map.of("provider", PROVIDER, "cache_control", CACHE_CONTROL));
     }
 }
