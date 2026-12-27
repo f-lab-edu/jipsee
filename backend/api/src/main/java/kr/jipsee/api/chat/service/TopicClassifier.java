@@ -13,7 +13,7 @@ public class TopicClassifier {
 
     private static final int RECENT_MESSAGE_COUNT = 2;
     private static final int MAX_TOKENS = 16;
-    private static final Pattern SURROUNDING_MARKS = Pattern.compile("^[\\p{P}\\p{S}\\s]+|[\\p{P}\\p{S}\\s]+$");
+    private static final Pattern SURROUNDING_MARKS = Pattern.compile("(?:^[\\p{P}\\p{S}\\s]+)|(?:[\\p{P}\\p{S}\\s]+$)");
 
     private static final String RULES = """
             사용자 질문을 아래 분류 중 하나로만 답합니다. 분류 이름 외의 글자는 쓰지 않습니다.

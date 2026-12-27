@@ -25,7 +25,7 @@ public class ChatSourceGenerator {
 
     private static final String DEAL_SOURCE_LABEL = "출처: 국토교통부 실거래가";
     private static final String LAW_URL_PREFIX = "https://www.law.go.kr/법령/";
-    private static final Pattern BRANCH_SUFFIX = Pattern.compile("^의\\d");
+    private static final Pattern BRANCH_SUFFIX = Pattern.compile("^의\\d", Pattern.CANON_EQ);
     private static final int MAX_BUILDING_LINKS = 3;
 
     private final CollectStatusService collectStatusService;
