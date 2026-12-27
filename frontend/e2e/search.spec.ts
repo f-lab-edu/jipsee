@@ -1177,6 +1177,36 @@ for (const { label, viewport, layout } of MORE_LAYOUTS) {
 			await expect(page.getByTestId("route-pending")).toHaveCount(0);
 		});
 
+		test(`${caseId("S37", 14)} ${label} 건물 상세 대기 화면의 뒤로 가기는 출발한 검색 결과에 남음`, async ({
+			page,
+		}) => {
+			test.skip(
+				viewport !== MOBILE,
+				"대기 화면의 뒤로 가기 버튼은 모바일 헤더에만 있음",
+			);
+			await gotoAndSettle(page, "/");
+			await gotoAndSettle(page, SEARCH_PATH);
+			let release = () => {};
+			const released = new Promise<void>((resolve) => {
+				release = resolve;
+			});
+			await page.route(/\/buildings\//, async (route) => {
+				await released;
+				await route.continue().catch(() => {});
+			});
+			await page.locator('a[href^="/buildings/"]:visible').first().click();
+
+			await page
+				.getByTestId("route-pending")
+				.getByRole("button", { name: "뒤로 가기" })
+				.click();
+
+			await expect(page.getByTestId("route-pending")).toHaveCount(0);
+			release();
+			await waitForQuiet(page);
+			await expect(page).toHaveURL(/\/search\?/);
+		});
+
 		test(`${caseId("S37", 10)} ${label} 건물 상세에서 뒤로 가 주소의 검색어로 다시 조회하는 동안 이전 결과 대신 스켈레톤을 보여 주고 응답이 오면 결과로 바뀜`, async ({
 			page,
 		}) => {

@@ -4,12 +4,10 @@ import Link from "next/link";
 import type { ComponentProps } from "react";
 import { usePendingRoute } from "@/shared/lib/pendingRoute/usePendingRoute";
 
-type PendingLinkProps = Omit<
-	ComponentProps<typeof Link>,
-	"href" | "onNavigate"
-> & {
+interface PendingLinkProps
+	extends Omit<ComponentProps<typeof Link>, "href" | "onNavigate"> {
 	href: string;
-};
+}
 
 /**
  * 화면 전환 > 대기 화면을 보여 주는 링크

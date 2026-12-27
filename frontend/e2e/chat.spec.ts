@@ -434,6 +434,32 @@ test.describe("질문 전송과 스트리밍", () => {
 		await expect(page).toHaveURL(/\/chat\/1$/);
 	});
 
+	test(`${caseId("CH3", 17)} 대화 상세 대기 화면의 뒤로 가기는 출발한 대화 목록에 남음`, async ({
+		page,
+	}) => {
+		await gotoAndSettle(page, "/chat");
+		await gotoAndSettle(page, "/chat/history");
+		let release = () => {};
+		const released = new Promise<void>((resolve) => {
+			release = resolve;
+		});
+		await page.route(/\/chat\/1(\?|$)/, async (route) => {
+			await released;
+			await route.continue().catch(() => {});
+		});
+		await page.locator('a[href="/chat/1"]:visible').first().click();
+
+		await page
+			.getByTestId("route-pending")
+			.getByRole("button", { name: "뒤로 가기" })
+			.click();
+
+		await expect(page.getByTestId("route-pending")).toHaveCount(0);
+		release();
+		await waitForQuiet(page);
+		await expect(page).toHaveURL(/\/chat\/history$/);
+	});
+
 	test(`${caseId("CH3", 16)} 대화에서 지난 대화로 이동하면 응답 전까지 스켈레톤이 보이고 도착하면 사라짐`, async ({
 		page,
 	}) => {

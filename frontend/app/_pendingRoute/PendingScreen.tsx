@@ -10,6 +10,7 @@ import PageColumn from "@/shared/ui/PageColumn";
 import BottomNav from "@/widgets/bottomNav/ui/BottomNav";
 import Footer from "@/widgets/footer/ui/Footer";
 import { isChatDetailPath } from "./isChatDetailPath";
+import { pendingBaseUrl } from "./pendingBaseUrl";
 
 interface PendingScreenProps {
 	href: string;
@@ -22,7 +23,7 @@ interface PendingScreenProps {
  */
 export default function PendingScreen({ href }: PendingScreenProps) {
 	const session = useSession();
-	const url = new URL(href, "http://pending");
+	const url = new URL(href, pendingBaseUrl);
 
 	if (url.pathname === paths.search) {
 		return (
