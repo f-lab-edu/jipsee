@@ -2,6 +2,7 @@ import { Text, VStack } from "@seed-design/react";
 import { loginCopy } from "@/pages/login/config/loginCopy";
 import { loginStyles } from "@/pages/login/config/loginStyles";
 import { siteMetadata } from "@/shared/config/siteMetadata";
+import { isChatRoutesEnabled } from "@/shared/lib/chatRoutes/isChatRoutesEnabled";
 import LogoSymbol from "@/widgets/header/ui/LogoSymbol";
 
 interface LoginIntroProps {
@@ -24,9 +25,11 @@ export default function LoginIntro({ titleId }: LoginIntroProps) {
 			<Text as="h1" id={titleId} {...style.title}>
 				{siteMetadata.name}
 			</Text>
-			<Text as="p" {...style.description}>
-				{loginCopy.description}
-			</Text>
+			{isChatRoutesEnabled() && (
+				<Text as="p" {...style.description}>
+					{loginCopy.description}
+				</Text>
+			)}
 		</VStack>
 	);
 }

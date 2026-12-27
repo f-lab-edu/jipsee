@@ -4,6 +4,7 @@
 // 로그인 제공자는 구글 하나임
 
 import { expect, type Page } from "@playwright/test";
+import { isChatRoutesEnabled } from "../src/shared/lib/chatRoutes/isChatRoutesEnabled";
 import { sameColor } from "./support/buildingDetail/sameColor";
 import { TOKENS } from "./support/buildingDetail/tokens";
 import { buildingPath } from "./support/buildingId";
@@ -76,7 +77,8 @@ for (const { label, viewport } of SCREENS) {
 // 기대값: 설계 문서 3절 S4 표, 캔버스 S4LoginMobile과 S4LoginDesktop, 2026-11-09 피드백 7번과 8번
 // 피드백 7번에 따라 모바일 헤더는 뒤로 가기, 로고 헤더이고 제목이 없음. 그래서 모바일 h1은 본문의 "집씨"임(캔버스는 헤더의 "로그인")
 // 로고 묶음은 심볼 64, 간격 12, "집씨" 28/36 800 자간 -0.03em, 안내 15/22이므로 높이가 64+12+36+12+22임
-const INTRO_HEIGHT = 146;
+const CHAT_SHOWN = isChatRoutesEnabled();
+const INTRO_HEIGHT = CHAT_SHOWN ? 146 : 112;
 // 기대값: 설계 문서 3절 S4 표(제공자 버튼 값과 색 표), 5절 S4 동작, 10절 3, 캔버스 S4LoginMobile과 DarkS4LoginMobile
 // 높이 52, 좌우 패딩 48, 모서리 12, 16/22, 버튼 사이 10, 아이콘 상자 24를 왼쪽 16에 둠(구글 심볼 20)
 // 글자 굵기는 캔버스가 600인데 Seed fontWeight에 600이 없어 700(bold)을 쓰므로 비교하지 않음
@@ -158,13 +160,18 @@ for (const { label, viewport } of SCREENS) {
 				});
 			}
 
-			test(`${caseId("A2", 3)} ${label} ${theme} 안내 문구가 15/22 fg.neutralMuted임`, async ({
+			test(`${caseId("A2", 3)} ${label} ${theme} 안내 문구가 챗봇 공개 때만 15/22 fg.neutralMuted로 보임`, async ({
 				page,
 			}) => {
 				await gotoAndSettle(page, "/login");
 				const description = page
 					.getByText(LOGIN_TEXT.description)
 					.locator("visible=true");
+				if (!CHAT_SHOWN) {
+					await expect(page.locator("h1:visible")).toHaveCount(1);
+					await expect(description).toHaveCount(0);
+					return;
+				}
 				await expect(description).toHaveCount(1);
 				const style = await description.evaluate((element) => {
 					const computed = getComputedStyle(element);
@@ -315,20 +322,24 @@ for (const { label, viewport } of SCREENS) {
 			}
 
 			if (theme === "light") {
-				test(`${caseId("A2", 9)} 데스크톱 로고, 제목, 안내 사이 간격이 12이고 묶음 높이가 146임`, async ({
+				test(`${caseId("A2", 9)} 데스크톱 로고 묶음의 간격이 12이고 높이가 ${INTRO_HEIGHT}임`, async ({
 					page,
 				}) => {
 					await gotoAndSettle(page, "/login");
 					const body = page.getByTestId("login-body-desktop");
 					const logo = await body.locator("svg").first().boundingBox();
 					const title = await body.locator("h1").boundingBox();
-					const description = await body
-						.getByText(LOGIN_TEXT.description)
-						.boundingBox();
 					expect(title?.y).toBeCloseTo((logo?.y ?? 0) + LOGO_SIZE + 12, 0);
-					expect(description?.y).toBeCloseTo((title?.y ?? 0) + 36 + 12, 0);
+					const description = body.getByText(LOGIN_TEXT.description);
+					let last = title;
+					if (CHAT_SHOWN) {
+						last = await description.boundingBox();
+						expect(last?.y).toBeCloseTo((title?.y ?? 0) + 36 + 12, 0);
+					} else {
+						await expect(description).toHaveCount(0);
+					}
 					expect(
-						(description?.y ?? 0) + (description?.height ?? 0) - (logo?.y ?? 0),
+						(last?.y ?? 0) + (last?.height ?? 0) - (logo?.y ?? 0),
 					).toBeCloseTo(INTRO_HEIGHT, 0);
 				});
 			}
