@@ -1,4 +1,5 @@
 import { paths } from "@/shared/routes/paths";
+import { isBuildingDetailPath } from "./isBuildingDetailPath";
 import { isChatDetailPath } from "./isChatDetailPath";
 import { pendingBaseUrl } from "./pendingBaseUrl";
 
@@ -8,7 +9,7 @@ export function hasPendingScreen(href: string): boolean {
 
 	return (
 		pathname === paths.search ||
-		pathname.startsWith(`${paths.buildings}/`) ||
+		isBuildingDetailPath(pathname) ||
 		isChatDetailPath(pathname)
 	);
 }

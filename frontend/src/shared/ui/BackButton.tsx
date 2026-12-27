@@ -28,7 +28,7 @@ export default function BackButton({ style, children }: BackButtonProps) {
 			<button
 				type="button"
 				aria-label={backButtonCopy.label}
-				onClick={() => (cancelPending ? cancelPending() : router.back())}
+				onClick={cancelPending ?? (() => router.back())}
 			>
 				{children}
 			</button>

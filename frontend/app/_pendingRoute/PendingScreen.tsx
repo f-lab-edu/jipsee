@@ -9,6 +9,7 @@ import { paths } from "@/shared/routes/paths";
 import PageColumn from "@/shared/ui/PageColumn";
 import BottomNav from "@/widgets/bottomNav/ui/BottomNav";
 import Footer from "@/widgets/footer/ui/Footer";
+import { isBuildingDetailPath } from "./isBuildingDetailPath";
 import { isChatDetailPath } from "./isChatDetailPath";
 import { pendingBaseUrl } from "./pendingBaseUrl";
 
@@ -36,7 +37,7 @@ export default function PendingScreen({ href }: PendingScreenProps) {
 		);
 	}
 
-	if (url.pathname.startsWith(`${paths.buildings}/`)) {
+	if (isBuildingDetailPath(url.pathname)) {
 		return (
 			<PageColumn>
 				<BuildingSkeleton currentPath={href} />
