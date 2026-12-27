@@ -55,14 +55,10 @@ public class TurnstileClient {
             if (response.success()) {
                 return TurnstileResult.PASSED;
             }
-            if (response.errorCodes().stream().anyMatch(SERVER_SIDE_ERROR_CODES::contains)) {
-                log.warn("Turnstile 확인 서버 측 오류 코드: {}", response.errorCodes());
-                return TurnstileResult.UNAVAILABLE;
-            }
-            return TurnstileResult.REJECTED;
+            return failureOf(response);
         } catch (HttpClientErrorException exception) {
             log.warn("Turnstile 확인 호출 4xx 응답: {}", exception.getStatusCode().value());
-            return TurnstileResult.REJECTED;
+            return failureOf(exception);
         } catch (HttpServerErrorException exception) {
             log.warn("Turnstile 확인 호출 5xx 응답: {}", exception.getStatusCode().value());
             return TurnstileResult.UNAVAILABLE;
@@ -71,6 +67,23 @@ public class TurnstileClient {
             log.warn("Turnstile 확인 호출 실패: {}", cause.getClass().getSimpleName());
             return TurnstileResult.UNAVAILABLE;
         }
+    }
+
+    private TurnstileResult failureOf(HttpClientErrorException exception) {
+        try {
+            SiteverifyResponse response = exception.getResponseBodyAs(SiteverifyResponse.class);
+            return response == null ? TurnstileResult.REJECTED : failureOf(response);
+        } catch (RestClientException conversionFailure) {
+            return TurnstileResult.REJECTED;
+        }
+    }
+
+    private TurnstileResult failureOf(SiteverifyResponse response) {
+        if (response.errorCodes().stream().anyMatch(SERVER_SIDE_ERROR_CODES::contains)) {
+            log.warn("Turnstile 확인 서버 측 오류 코드: {}", response.errorCodes());
+            return TurnstileResult.UNAVAILABLE;
+        }
+        return TurnstileResult.REJECTED;
     }
 
     private record SiteverifyResponse(

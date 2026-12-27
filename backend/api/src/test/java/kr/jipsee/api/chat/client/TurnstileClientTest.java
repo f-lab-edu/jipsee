@@ -108,6 +108,29 @@ class TurnstileClientTest {
     }
 
     @Test
+    @DisplayName("400 응답의 비밀 키 오류 코드는 UNAVAILABLE을 반환함")
+    void 상태_400_응답의_비밀_키_오류_코드는_UNAVAILABLE을_반환함() {
+        status = 400;
+        for (String code : List.of("missing-input-secret", "invalid-input-secret")) {
+            responseBody = "{\"error-codes\":[\"" + code + "\"],\"success\":false,\"messages\":[]}";
+
+            assertThat(client().verify("token-1")).isEqualTo(TurnstileResult.UNAVAILABLE);
+        }
+    }
+
+    @Test
+    @DisplayName("400 응답의 토큰 오류 코드와 본문 없는 4xx 응답은 REJECTED를 반환함")
+    void 상태_400_응답의_토큰_오류_코드와_본문_없는_4xx_응답은_REJECTED를_반환함() {
+        status = 400;
+        responseBody = FAILED_BODY;
+        assertThat(client().verify("fake")).isEqualTo(TurnstileResult.REJECTED);
+
+        status = 429;
+        responseBody = "";
+        assertThat(client().verify("token-1")).isEqualTo(TurnstileResult.REJECTED);
+    }
+
+    @Test
     @DisplayName("5xx 응답이면 UNAVAILABLE을 반환함")
     void 서버_오류_5xx_응답이면_UNAVAILABLE을_반환함() {
         status = 503;
