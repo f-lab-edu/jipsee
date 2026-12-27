@@ -13,7 +13,7 @@ import org.springframework.ai.chat.prompt.Prompt;
 
 class TopicClassifierTest {
 
-    private static final ChatProperties PROPERTIES = new ChatProperties("anthropic/claude-haiku-5.5");
+    private static final ChatProperties PROPERTIES = new ChatProperties("anthropic/claude-haiku-5.5", true);
 
     private final StubChatModel model = new StubChatModel();
 

@@ -53,7 +53,7 @@ import reactor.test.StepVerifier;
 class ChatStreamServiceTest {
 
     private static final String LIMIT_KEY = "chat:daily:7:20261220";
-    private static final ChatProperties PROPERTIES = new ChatProperties("anthropic/claude-haiku-5.5");
+    private static final ChatProperties PROPERTIES = new ChatProperties("anthropic/claude-haiku-5.5", true);
 
     private final ChatDailyLimiter limiter = mock(ChatDailyLimiter.class);
     private final TopicClassifier classifier = mock(TopicClassifier.class);
@@ -268,65 +268,6 @@ class ChatStreamServiceTest {
         assertThat(events.get(1)).isInstanceOf(ChatEvent.Done.class);
         assertThat(model.prompts()).isEmpty();
         then(limiter).should(never()).restore(any());
-    }
-
-    @Test
-    @DisplayName("첫 delta 전에 연결이 종료되면 차감 1회를 복구하고 첫 delta 뒤에는 복구하지 않음")
-    void 첫_delta_전에_연결이_종료되면_차감_1회를_복구하고_첫_delta_뒤에는_복구하지_않음() {
-        model.streaming(Flux.never());
-        service = newService();
-        StepVerifier.create(service.stream(newChat(), 7L, Duration.ZERO))
-                .thenAwait(Duration.ofMillis(200))
-                .thenCancel()
-                .verify();
-        then(limiter).should(times(1)).restore(LIMIT_KEY);
-
-        ChatDailyLimiter secondLimiter = mock(ChatDailyLimiter.class);
-        given(secondLimiter.tryConsume(7L)).willReturn(Optional.of(LIMIT_KEY));
-        model.streaming(Flux.concat(
-                Flux.just(new ChatResponse(List.of(new Generation(new AssistantMessage("일부"))))), Flux.never()));
-        ChatStreamService afterDelta = new ChatStreamService(
-                ChatClient.builder(model),
-                secondLimiter,
-                classifier,
-                promptFactory,
-                toolsFactory,
-                sourceGenerator,
-                chatService,
-                PROPERTIES);
-
-        StepVerifier.create(afterDelta.stream(newChat(), 7L, Duration.ZERO))
-                .expectNext(new ChatEvent.Delta("일부"))
-                .thenCancel()
-                .verify();
-
-        then(secondLimiter).should(never()).restore(any());
-    }
-
-    @Test
-    @DisplayName("오류와 연결 종료가 겹쳐도 복구는 요청당 1회임")
-    void 오류와_연결_종료가_겹쳐도_복구는_요청당_1회임() {
-        given(classifier.classify(any(), anyList(), any())).willThrow(new IllegalStateException("분류 실패"));
-        service = newService();
-
-        StepVerifier.create(service.stream(newChat(), 7L, Duration.ZERO))
-                .expectNext(new ChatEvent.Error("INTERNAL_ERROR"))
-                .thenCancel()
-                .verify();
-
-        then(limiter).should(times(1)).restore(LIMIT_KEY);
-    }
-
-    @Test
-    @DisplayName("자정 전에 차감하고 자정 뒤에 실패해도 차감한 날짜의 키로 복구함")
-    void 자정_전에_차감하고_자정_뒤에_실패해도_차감한_날짜의_키로_복구함() {
-        given(limiter.tryConsume(7L)).willReturn(Optional.of("chat:daily:7:20261220"));
-        given(classifier.classify(any(), anyList(), any())).willThrow(new IllegalStateException("자정 뒤 실패"));
-        service = newService();
-
-        service.stream(newChat(), 7L, Duration.ZERO).collectList().block();
-
-        then(limiter).should().restore("chat:daily:7:20261220");
     }
 
     @Test

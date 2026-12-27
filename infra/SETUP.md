@@ -39,7 +39,7 @@ sudo install -d -o 1000 -g 1000 -m 755 /var/lib/jipsee-jenkins
 
 | 파일              | 변수                                                                                                                                       |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `.env`            | `MYSQL_ROOT_PASSWORD`, `DB_USERNAME`, `DB_PASSWORD`, `REDIS_PASSWORD`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `OPENROUTER_API_KEY`, `TURNSTILE_SECRET_KEY`, `SENTRY_DSN` (선택) |
+| `.env`            | `MYSQL_ROOT_PASSWORD`, `DB_USERNAME`, `DB_PASSWORD`, `REDIS_PASSWORD`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `OPENROUTER_API_KEY`, `TURNSTILE_SECRET_KEY`, `SENTRY_DSN` (선택), `CHAT_ENABLED` (선택, `true`일 때만 챗봇 질문 전송 사용) |
 | `job.env`         | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `DATA_GO_KR_KEY`, `LAW_OC`                                                                         |
 | `frontend/.env`   | `SITE_URL` (`https://jipsee.link`), `API_URL` (`https://api.jipsee.link`), `TURNSTILE_SITE_KEY`, `SENTRY_DSN` (선택) |
 | `jenkins/.env`    | `DOCKER_GID` (필수), `ALERT_WEBHOOK_URL` (선택)                                                                                            |

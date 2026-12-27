@@ -2,6 +2,7 @@ package kr.jipsee.api.chat.service;
 
 import kr.jipsee.api.chat.client.TurnstileClient;
 import kr.jipsee.api.chat.client.TurnstileResult;
+import kr.jipsee.api.chat.config.ChatProperties;
 import kr.jipsee.api.chat.dto.ChatMessageRequest;
 import kr.jipsee.chat.service.ChatService;
 import kr.jipsee.deal.dto.BuildingKey;
@@ -20,8 +21,12 @@ public class ChatRequestGuard {
     private final TurnstileClient turnstileClient;
     private final ChatService chatService;
     private final BuildingService buildingService;
+    private final ChatProperties properties;
 
     public void check(ChatMessageRequest request, long userId) {
+        if (!properties.enabled()) {
+            throw new BusinessException(ErrorCode.PATH_NOT_FOUND);
+        }
         if (userService.isRestricted(userId)) {
             throw new BusinessException(ErrorCode.ACCOUNT_REJECTED);
         }

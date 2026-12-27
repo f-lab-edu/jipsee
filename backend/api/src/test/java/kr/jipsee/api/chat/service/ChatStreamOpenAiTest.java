@@ -46,7 +46,7 @@ import org.springframework.ai.openai.OpenAiChatOptions;
 class ChatStreamOpenAiTest {
 
     private static final String LIMIT_KEY = "chat:daily:7:20261227";
-    private static final ChatProperties PROPERTIES = new ChatProperties("anthropic/claude-haiku-5.5");
+    private static final ChatProperties PROPERTIES = new ChatProperties("anthropic/claude-haiku-5.5", true);
 
     private final ChatDailyLimiter limiter = mock(ChatDailyLimiter.class);
     private final TopicClassifier classifier = mock(TopicClassifier.class);

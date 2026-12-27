@@ -11,6 +11,7 @@ import static org.mockito.Mockito.mock;
 
 import kr.jipsee.api.chat.client.TurnstileClient;
 import kr.jipsee.api.chat.client.TurnstileResult;
+import kr.jipsee.api.chat.config.ChatProperties;
 import kr.jipsee.api.chat.dto.ChatMessageRequest;
 import kr.jipsee.chat.service.ChatService;
 import kr.jipsee.deal.dto.BuildingKey;
@@ -29,8 +30,8 @@ class ChatRequestGuardTest {
     private final TurnstileClient turnstileClient = mock(TurnstileClient.class);
     private final ChatService chatService = mock(ChatService.class);
     private final BuildingService buildingService = mock(BuildingService.class);
-    private final ChatRequestGuard guard =
-            new ChatRequestGuard(userService, turnstileClient, chatService, buildingService);
+    private final ChatRequestGuard guard = new ChatRequestGuard(
+            userService, turnstileClient, chatService, buildingService, new ChatProperties("model", true));
 
     @BeforeEach
     void setUp() {
@@ -39,6 +40,20 @@ class ChatRequestGuardTest {
 
     private static ErrorCode errorCodeOf(Throwable throwable) {
         return ((BusinessException) throwable).getErrorCode();
+    }
+
+    @Test
+    @DisplayName("공개 설정이 꺼져 있으면 PATH_NOT_FOUND이고 어떤 검사도 호출하지 않음")
+    void 공개_설정이_꺼져_있으면_PATH_NOT_FOUND이고_어떤_검사도_호출하지_않음() {
+        ChatRequestGuard disabled = new ChatRequestGuard(
+                userService, turnstileClient, chatService, buildingService, new ChatProperties("model", false));
+
+        assertThatThrownBy(() -> disabled.check(new ChatMessageRequest(3L, null, "질문", "token"), 7L))
+                .satisfies(e -> assertThat(errorCodeOf(e)).isEqualTo(ErrorCode.PATH_NOT_FOUND));
+        then(userService).shouldHaveNoInteractions();
+        then(turnstileClient).shouldHaveNoInteractions();
+        then(chatService).shouldHaveNoInteractions();
+        then(buildingService).shouldHaveNoInteractions();
     }
 
     @Test
@@ -94,8 +109,8 @@ class ChatRequestGuardTest {
                 .doesNotThrowAnyException();
 
         InOrder order = inOrder(userService, turnstileClient, chatService);
-        order.verify(userService).isRestricted(7L);
-        order.verify(turnstileClient).verify("token");
-        order.verify(chatService).find(7L, 3L);
+        then(userService).should(order).isRestricted(7L);
+        then(turnstileClient).should(order).verify("token");
+        then(chatService).should(order).find(7L, 3L);
     }
 }

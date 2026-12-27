@@ -8,11 +8,13 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 import static org.mockito.Mockito.never;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.IntStream;
 import kr.jipsee.chat.dto.ToolCallRecord;
 import kr.jipsee.deal.dto.BuildingInfo;
@@ -40,6 +42,9 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.ai.support.ToolCallbacks;
 import org.springframework.ai.tool.ToolCallback;
+import org.springframework.boot.env.YamlPropertySourceLoader;
+import org.springframework.core.env.PropertySource;
+import org.springframework.core.io.FileSystemResource;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
@@ -183,5 +188,21 @@ class ChatToolsTest {
 
         assertThat(lawId.get("enum").valueStream().map(JsonNode::asString))
                 .containsExactly("001248", "004950", "014450", "001706");
+    }
+
+    @Test
+    @DisplayName("도구 스키마의 법령 ID는 batch의 수집 대상 법령 ID와 같음")
+    void 도구_스키마의_법령_ID는_batch의_수집_대상_법령_ID와_같음() throws Exception {
+        PropertySource<?> batch = new YamlPropertySourceLoader()
+                .load("batch", new FileSystemResource("../batch/src/main/resources/application.yml"))
+                .getFirst();
+        List<Object> targets = IntStream.iterate(0, index -> index + 1)
+                .mapToObj(index -> batch.getProperty("jipsee.law.targets[" + index + "].id"))
+                .takeWhile(Objects::nonNull)
+                .toList();
+        Schema schema =
+                LawArticleKey.class.getRecordComponents()[0].getAccessor().getAnnotation(Schema.class);
+
+        assertThat(targets).containsExactly((Object[]) schema.allowableValues());
     }
 }
