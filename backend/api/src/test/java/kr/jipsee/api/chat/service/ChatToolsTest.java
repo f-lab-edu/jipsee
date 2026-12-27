@@ -158,9 +158,9 @@ class ChatToolsTest {
         LawArticlesResult result = tools.getLawArticles(keys);
 
         assertThat(result).isSameAs(found);
-        assertThat(tools.records()).singleElement().satisfies(record -> {
-            assertThat(record.tool()).isEqualTo(ToolCallRecord.GET_LAW_ARTICLES);
-            assertThat(record.articles()).containsExactly(view);
+        assertThat(tools.records()).singleElement().satisfies(toolCall -> {
+            assertThat(toolCall.tool()).isEqualTo(ToolCallRecord.GET_LAW_ARTICLES);
+            assertThat(toolCall.articles()).containsExactly(view);
         });
     }
 }

@@ -40,8 +40,8 @@ public class ChatSourceGenerator {
 
     private List<ChatSource> lawSources(ToolCallRecord[] records, String answer) {
         Map<String, LawArticleView> queried = new LinkedHashMap<>();
-        for (ToolCallRecord record : records) {
-            for (LawArticleView article : record.articles()) {
+        for (ToolCallRecord toolCall : records) {
+            for (LawArticleView article : toolCall.articles()) {
                 queried.putIfAbsent(article.lawId() + "/" + article.articleLabel(), article);
             }
         }
@@ -76,9 +76,9 @@ public class ChatSourceGenerator {
     }
 
     private static boolean usedDeals(ToolCallRecord[] records) {
-        for (ToolCallRecord record : records) {
-            if (ToolCallRecord.GET_BUILDING.equals(record.tool())
-                    || ToolCallRecord.GET_NEARBY_DEALS.equals(record.tool())) {
+        for (ToolCallRecord toolCall : records) {
+            if (ToolCallRecord.GET_BUILDING.equals(toolCall.tool())
+                    || ToolCallRecord.GET_NEARBY_DEALS.equals(toolCall.tool())) {
                 return true;
             }
         }
@@ -96,8 +96,8 @@ public class ChatSourceGenerator {
 
     private static List<ChatBuildingLink> buildingLinks(ToolCallRecord[] records, String answer) {
         Map<String, ChatBuildingLink> links = new LinkedHashMap<>();
-        for (ToolCallRecord record : records) {
-            BuildingInfo building = record.building();
+        for (ToolCallRecord toolCall : records) {
+            BuildingInfo building = toolCall.building();
             if (building == null || links.containsKey(building.key().id()) || !mentioned(building, answer)) {
                 continue;
             }
