@@ -9,6 +9,7 @@ public class ChatUsage {
 
     private boolean recorded;
     private boolean extrasReadable = true;
+    private boolean usageMissing;
     private int inputTokens;
     private int outputTokens;
     private long cacheReadTokens;
@@ -38,27 +39,31 @@ public class ChatUsage {
     }
 
     public synchronized void markUnread() {
-        extrasReadable = false;
+        usageMissing = true;
     }
 
     public synchronized Integer inputTokens() {
-        return recorded ? inputTokens : null;
+        return complete() ? inputTokens : null;
     }
 
     public synchronized Integer outputTokens() {
-        return recorded ? outputTokens : null;
+        return complete() ? outputTokens : null;
     }
 
     public synchronized Integer cacheReadTokens() {
-        return recorded ? Math.toIntExact(cacheReadTokens) : null;
+        return complete() ? Math.toIntExact(cacheReadTokens) : null;
     }
 
     public synchronized Integer cacheWriteTokens() {
-        return recorded && extrasReadable ? Math.toIntExact(cacheWriteTokens) : null;
+        return complete() && extrasReadable ? Math.toIntExact(cacheWriteTokens) : null;
     }
 
     public synchronized BigDecimal cost() {
-        return recorded && extrasReadable ? cost : null;
+        return complete() && extrasReadable ? cost : null;
+    }
+
+    private boolean complete() {
+        return recorded && !usageMissing;
     }
 
     private static BigDecimal readCost(CompletionUsage nativeUsage) {

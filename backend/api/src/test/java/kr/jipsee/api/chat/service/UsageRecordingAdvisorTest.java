@@ -114,6 +114,26 @@ class UsageRecordingAdvisorTest {
     }
 
     @Test
+    @DisplayName("한 회차라도 사용량이 없으면 합계와 cost가 모두 null임")
+    void 한_회차라도_사용량이_없으면_모든_값이_null임() {
+        SequenceModel model = new SequenceModel(List.of(
+                response(100, 5, 0, nativeUsage(100, 5, 0L, "0.0001")),
+                new ChatResponse(List.of(new Generation(new AssistantMessage("답"))))));
+        ChatClient client = ChatClient.builder(model)
+                .defaultAdvisors(new UsageRecordingAdvisor())
+                .build();
+        ChatUsage usage = new ChatUsage();
+
+        callTwice(client, usage);
+
+        assertThat(usage.inputTokens()).isNull();
+        assertThat(usage.outputTokens()).isNull();
+        assertThat(usage.cacheReadTokens()).isNull();
+        assertThat(usage.cacheWriteTokens()).isNull();
+        assertThat(usage.cost()).isNull();
+    }
+
+    @Test
     @DisplayName("어드바이저가 한 번도 사용량을 기록하지 못하면 모든 값이 null임")
     void 어드바이저가_한_번도_사용량을_기록하지_못하면_모든_값이_null임() {
         ChatUsage usage = new ChatUsage();
