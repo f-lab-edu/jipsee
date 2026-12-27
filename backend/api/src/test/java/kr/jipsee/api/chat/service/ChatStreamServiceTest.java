@@ -8,7 +8,6 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 
@@ -38,7 +37,12 @@ import kr.jipsee.law.service.LawService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.Message;
@@ -52,20 +56,43 @@ import org.springframework.transaction.support.TransactionTemplate;
 import reactor.core.publisher.Flux;
 import reactor.test.StepVerifier;
 
+@ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
 class ChatStreamServiceTest {
 
     private static final String LIMIT_KEY = "chat:daily:7:20261220";
     private static final ChatProperties PROPERTIES = new ChatProperties("anthropic/claude-haiku-5.5", true);
 
-    private final ChatDailyLimiter limiter = mock(ChatDailyLimiter.class);
-    private final TopicClassifier classifier = mock(TopicClassifier.class);
-    private final ChatPromptFactory promptFactory = mock(ChatPromptFactory.class);
-    private final ChatToolsFactory toolsFactory = mock(ChatToolsFactory.class);
-    private final ChatSourceGenerator sourceGenerator = mock(ChatSourceGenerator.class);
-    private final ChatService chatService = mock(ChatService.class);
+    @Mock
+    private ChatDailyLimiter limiter;
+
+    @Mock
+    private TopicClassifier classifier;
+
+    @Mock
+    private ChatPromptFactory promptFactory;
+
+    @Mock
+    private ChatToolsFactory toolsFactory;
+
+    @Mock
+    private ChatSourceGenerator sourceGenerator;
+
+    @Mock
+    private ChatService chatService;
+
     private final StubChatModel model = new StubChatModel();
 
     private ChatStreamService service;
+
+    @Mock
+    private PlatformTransactionManager transactionManager;
+
+    @Mock
+    private BuildingService buildingService;
+
+    @Mock
+    private LawService lawService;
 
     @BeforeEach
     void setUp() {
@@ -88,7 +115,7 @@ class ChatStreamServiceTest {
                 sourceGenerator,
                 chatService,
                 PROPERTIES,
-                new TransactionTemplate(mock(PlatformTransactionManager.class)));
+                new TransactionTemplate(transactionManager));
     }
 
     private static ChatMessageRequest newChat() {
@@ -343,7 +370,7 @@ class ChatStreamServiceTest {
                         sourceGenerator,
                         chatService,
                         PROPERTIES,
-                        new TransactionTemplate(mock(PlatformTransactionManager.class)))
+                        new TransactionTemplate(transactionManager))
                 .stream(new ChatMessageRequest(3L, null, "추가 질문", "token"), 7L, Duration.ZERO)
                         .collectList()
                         .block();
@@ -376,7 +403,6 @@ class ChatStreamServiceTest {
     void 건물_대화만_첫_질문과_후속_질문의_요청에_건물_한_줄이_있음() {
         BuildingKey key = new BuildingKey("11110", "청운동", "1-1");
         BuildingKey unnamed = new BuildingKey("11110", "청운동", "2-2");
-        BuildingService buildingService = mock(BuildingService.class);
         given(buildingService.find(key))
                 .willReturn(new BuildingInfo(key, "가빌", "서울 종로구 청운동 1-1", List.of(), List.of()));
         given(buildingService.find(unnamed))
@@ -405,12 +431,12 @@ class ChatStreamServiceTest {
                         ChatClient.builder(buildingModel),
                         limiter,
                         classifier,
-                        new ChatPromptFactory(mock(LawService.class), buildingService),
+                        new ChatPromptFactory(lawService, buildingService),
                         toolsFactory,
                         sourceGenerator,
                         chatService,
                         PROPERTIES,
-                        new TransactionTemplate(mock(PlatformTransactionManager.class)))
+                        new TransactionTemplate(transactionManager))
                 .stream(request, 7L, Duration.ZERO).collectList().block();
         return buildingModel.prompts().get(0).getInstructions().stream()
                 .filter(message -> message.getMessageType() == MessageType.SYSTEM)

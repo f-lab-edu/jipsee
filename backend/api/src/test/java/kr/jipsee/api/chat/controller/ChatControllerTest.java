@@ -181,29 +181,6 @@ class ChatControllerTest {
     }
 
     @Test
-    @DisplayName("비로그인 질문 전송은 401")
-    void 비로그인_질문_전송은_401() throws Exception {
-        mockMvc.perform(post("{\"content\":\"질문\"}")).andExpect(status().isUnauthorized());
-    }
-
-    @Test
-    @DisplayName("본문이 0자나 1,001자이거나 chatId와 buildingId가 함께 오면 400 VALIDATION_FAILED")
-    void 본문이_0자나_1001자이거나_chatId와_buildingId가_함께_오면_400() throws Exception {
-        String tooLong = "가".repeat(1001);
-
-        perform(post("{\"content\":\"   \"}"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
-        perform(post("{\"content\":\"" + tooLong + "\"}"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
-        perform(post("{\"chatId\":3,\"buildingId\":\"11110-청운동-1-1\",\"content\":\"질문\"}"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
-        then(streamService).shouldHaveNoInteractions();
-    }
-
-    @Test
     @DisplayName("사전 검사 실패는 스트림 시작 전 ProblemDetail이고 일일 한도 초과는 429 CHAT_DAILY_LIMIT")
     void 사전_검사_실패는_ProblemDetail이고_일일_한도_초과는_429() throws Exception {
         willThrow(new BusinessException(ErrorCode.BOT_SUSPECTED))

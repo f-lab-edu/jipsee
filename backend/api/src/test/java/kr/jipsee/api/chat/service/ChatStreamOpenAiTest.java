@@ -6,7 +6,6 @@ import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 
@@ -38,29 +37,53 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.openai.OpenAiChatModel;
 import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
+@ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
 class ChatStreamOpenAiTest {
 
     private static final String LIMIT_KEY = "chat:daily:7:20261227";
     private static final ChatProperties PROPERTIES = new ChatProperties("anthropic/claude-haiku-5.5", true);
 
-    private final ChatDailyLimiter limiter = mock(ChatDailyLimiter.class);
-    private final TopicClassifier classifier = mock(TopicClassifier.class);
-    private final ChatPromptFactory promptFactory = mock(ChatPromptFactory.class);
-    private final ChatToolsFactory toolsFactory = mock(ChatToolsFactory.class);
-    private final ChatSourceGenerator sourceGenerator = mock(ChatSourceGenerator.class);
-    private final ChatService chatService = mock(ChatService.class);
-    private final BuildingSearchService buildingSearchService = mock(BuildingSearchService.class);
+    @Mock
+    private ChatDailyLimiter limiter;
+
+    @Mock
+    private TopicClassifier classifier;
+
+    @Mock
+    private ChatPromptFactory promptFactory;
+
+    @Mock
+    private ChatToolsFactory toolsFactory;
+
+    @Mock
+    private ChatSourceGenerator sourceGenerator;
+
+    @Mock
+    private ChatService chatService;
+
+    @Mock
+    private BuildingSearchService buildingSearchService;
+
     private final Queue<List<String>> responses = new ConcurrentLinkedQueue<>();
     private final Queue<String> requests = new ConcurrentLinkedQueue<>();
 
     private HttpServer server;
+
+    @Mock
+    private PlatformTransactionManager transactionManager;
 
     @BeforeEach
     void setUp() throws IOException {
@@ -115,7 +138,7 @@ class ChatStreamOpenAiTest {
                 sourceGenerator,
                 chatService,
                 PROPERTIES,
-                new TransactionTemplate(mock(PlatformTransactionManager.class)));
+                new TransactionTemplate(transactionManager));
         return service.stream(new ChatMessageRequest(null, null, "가빌 찾아줘", "token"), 7L, Duration.ZERO)
                 .filter(event -> !(event instanceof ChatEvent.Heartbeat))
                 .collectList()

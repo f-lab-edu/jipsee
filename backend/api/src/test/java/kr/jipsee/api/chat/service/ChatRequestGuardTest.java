@@ -7,7 +7,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 import static org.mockito.Mockito.inOrder;
-import static org.mockito.Mockito.mock;
 
 import kr.jipsee.api.chat.client.TurnstileClient;
 import kr.jipsee.api.chat.client.TurnstileResult;
@@ -22,19 +21,35 @@ import kr.jipsee.user.service.UserService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InOrder;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
 
+@ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
 class ChatRequestGuardTest {
 
-    private final UserService userService = mock(UserService.class);
-    private final TurnstileClient turnstileClient = mock(TurnstileClient.class);
-    private final ChatService chatService = mock(ChatService.class);
-    private final BuildingService buildingService = mock(BuildingService.class);
-    private final ChatRequestGuard guard = new ChatRequestGuard(
-            userService, turnstileClient, chatService, buildingService, new ChatProperties("model", true));
+    @Mock
+    private UserService userService;
+
+    @Mock
+    private TurnstileClient turnstileClient;
+
+    @Mock
+    private ChatService chatService;
+
+    @Mock
+    private BuildingService buildingService;
+
+    private ChatRequestGuard guard;
 
     @BeforeEach
     void setUp() {
+        guard = new ChatRequestGuard(
+                userService, turnstileClient, chatService, buildingService, new ChatProperties("model", true));
         given(turnstileClient.verify("token")).willReturn(TurnstileResult.PASSED);
     }
 

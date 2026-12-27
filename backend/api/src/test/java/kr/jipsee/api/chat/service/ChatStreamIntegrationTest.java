@@ -375,6 +375,7 @@ class ChatStreamIntegrationTest {
         assertThat(anonymous.getResponse().getStatus()).isEqualTo(401);
         assertThat(anonymous.getResponse().getContentAsString()).contains("UNAUTHENTICATED");
         assertRejected("{\"content\":\"\",\"turnstileToken\":\"t\"}", 400, "VALIDATION_FAILED");
+        assertRejected("{\"content\":\"   \",\"turnstileToken\":\"t\"}", 400, "VALIDATION_FAILED");
         assertRejected("{\"content\":\"" + "가".repeat(1001) + "\",\"turnstileToken\":\"t\"}", 400, "VALIDATION_FAILED");
         assertRejected(
                 "{\"chatId\":1,\"buildingId\":\"11110-청운동-1-1\",\"content\":\"질문\",\"turnstileToken\":\"t\"}",
