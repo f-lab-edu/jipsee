@@ -92,6 +92,18 @@ class ChatDailyLimiterTest {
     }
 
     @Test
+    @DisplayName("키가 없으면 복구가 키를 만들지 않음")
+    void 키가_없으면_복구가_키를_만들지_않음() {
+        ChatDailyLimiter limiter = limiterAt("2026-12-03T05:00:00Z");
+        String key = limiter.tryConsume(1L).orElseThrow();
+        redisTemplate.delete(key);
+
+        limiter.restore(key);
+
+        assertThat(redisTemplate.hasKey(key)).isFalse();
+    }
+
+    @Test
     @DisplayName("오늘 질문 수가 19회이면 한도 미도달, 20회이면 도달이고 조회는 카운터를 바꾸지 않음")
     void 오늘_질문_수가_19회이면_한도_미도달_20회이면_도달() {
         ChatDailyLimiter limiter = limiterAt("2026-12-03T05:00:00Z");
