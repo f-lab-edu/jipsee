@@ -4,6 +4,7 @@
 import { expect } from "@playwright/test";
 import { buildingPath } from "./support/buildingId";
 import { caseId } from "./support/caseId";
+import { watchRouteSkeleton } from "./support/chat/watchRouteSkeleton";
 import { countPageRequests } from "./support/countPageRequests";
 import { SEARCH_MORE_FAILURE } from "./support/expectedIssues";
 import { expectSingleHeading } from "./support/expectSingleHeading";
@@ -1107,14 +1108,7 @@ for (const { label, viewport, layout } of MORE_LAYOUTS) {
 			page,
 		}) => {
 			await gotoAndSettle(page, SEARCH_PATH);
-			await page.evaluate(() => {
-				const observer = new MutationObserver(() => {
-					if (document.querySelector('[data-testid="search-route-loading"]')) {
-						document.body.dataset.routeLoadingSeen = "true";
-					}
-				});
-				observer.observe(document.body, { childList: true, subtree: true });
-			});
+			await watchRouteSkeleton(page, "search-route-loading");
 
 			await searchForm(page).input.fill(NO_RESULT_KEYWORD);
 			await submitSearch(page, "enter");
@@ -1125,7 +1119,7 @@ for (const { label, viewport, layout } of MORE_LAYOUTS) {
 			await expect(page).toHaveTitle(IN_PLACE_TITLE(NO_RESULT_KEYWORD));
 
 			await expect(page.locator("body")).not.toHaveAttribute(
-				"data-route-loading-seen",
+				"data-skeleton-seen",
 				"true",
 			);
 		});

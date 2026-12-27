@@ -9,6 +9,6 @@ export const pendingRouteStyles: { overlay: BoxProps } = {
 		left: 0,
 		zIndex: 2,
 		overflowY: "auto",
-		bg: "bg.layerDefault",
+		bg: "var(--jipsee-color-bg-page)",
 	},
 };

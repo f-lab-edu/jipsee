@@ -5,7 +5,10 @@ import type { ComponentProps } from "react";
 import { usePendingRoute } from "@/shared/lib/pendingRoute/usePendingRoute";
 
 interface PendingLinkProps
-	extends Omit<ComponentProps<typeof Link>, "href" | "onNavigate"> {
+	extends Omit<
+		ComponentProps<typeof Link>,
+		"href" | "onNavigate" | "replace" | "scroll" | "transitionTypes"
+	> {
 	href: string;
 }
 
