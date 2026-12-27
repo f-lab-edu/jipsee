@@ -1,6 +1,10 @@
 import type { BrowserOptions } from "@sentry/nextjs";
 import { beforeSend } from "@/shared/lib/sentry/beforeSend";
 
+type Integrations = Extract<BrowserOptions["integrations"], unknown[]>;
+
+const sessionIntegrationNames = ["BrowserSession", "ProcessSession"];
+
 /**
  * Sentry > 초기화 옵션
  *
@@ -9,10 +13,18 @@ import { beforeSend } from "@/shared/lib/sentry/beforeSend";
  */
 export function createSentryOptions(
 	dsn: string,
-): Pick<BrowserOptions, "dsn" | "dataCollection" | "beforeSend"> {
+	overrides: Integrations = [],
+): Pick<
+	BrowserOptions,
+	"dsn" | "dataCollection" | "beforeSend" | "integrations"
+> {
 	return {
 		dsn,
 		dataCollection: { userInfo: false, httpBodies: [] },
 		beforeSend,
+		integrations: (defaults) => [
+			...defaults.filter(({ name }) => !sessionIntegrationNames.includes(name)),
+			...overrides,
+		],
 	};
 }

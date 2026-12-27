@@ -1,5 +1,5 @@
 import * as Sentry from "@sentry/nextjs";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createSentryOptions } from "@/shared/lib/sentry/createSentryOptions";
 
 type EnvelopeLike = [unknown, [{ type: string }, unknown][]];
@@ -41,32 +41,41 @@ function withDigest(digest: string) {
 }
 
 afterEach(async () => {
+	vi.unstubAllEnvs();
 	await Sentry.close();
 	Sentry.getCurrentScope().setClient(undefined);
 });
 
 describe("createSentryOptions", () => {
-	it("요청 본문을 담은 오류는 본문과 사용자 정보 없이 오류 이벤트만 전송함", async () => {
-		const { client, itemTypes, events } = startSentry();
-		Sentry.getCurrentScope().addEventProcessor((event) => {
-			event.request = { data: "질문 본문" };
+	it.each([
+		["있으면", "test-release"],
+		["없으면", ""],
+	])(
+		"release가 %s 요청 본문과 사용자 정보 없이 오류 이벤트만 전송함",
+		async (_label, release) => {
+			vi.stubEnv("SENTRY_RELEASE", release);
+			vi.stubEnv("GITHUB_SHA", release);
+			const { client, itemTypes, events } = startSentry();
+			Sentry.getCurrentScope().addEventProcessor((event) => {
+				event.request = { data: "질문 본문" };
 
-			return event;
-		});
+				return event;
+			});
 
-		Sentry.captureException(new Error("서버 오류"));
-		await Sentry.flush(1000);
+			Sentry.captureException(new Error("서버 오류"));
+			await Sentry.flush(1000);
 
-		expect(itemTypes).toEqual(["event"]);
-		expect(events).toHaveLength(1);
-		expect(events[0]?.request?.data).toBeUndefined();
-		expect(events[0]?.user?.id).toBeUndefined();
-		expect(events[0]?.user?.ip_address).toBeUndefined();
-		expect(events[0]?.user?.username).toBeUndefined();
-		expect(client?.getOptions().dataCollection?.userInfo).toBe(false);
-		expect(client?.getOptions().tracesSampleRate).toBeUndefined();
-		expect(client?.getOptions().tracesSampler).toBeUndefined();
-	});
+			expect(itemTypes).toEqual(["event"]);
+			expect(events).toHaveLength(1);
+			expect(events[0]?.request?.data).toBeUndefined();
+			expect(events[0]?.user?.id).toBeUndefined();
+			expect(events[0]?.user?.ip_address).toBeUndefined();
+			expect(events[0]?.user?.username).toBeUndefined();
+			expect(client?.getOptions().dataCollection?.userInfo).toBe(false);
+			expect(client?.getOptions().tracesSampleRate).toBeUndefined();
+			expect(client?.getOptions().tracesSampler).toBeUndefined();
+		},
+	);
 
 	it("서버 렌더링 오류는 전송하고 notFound, 401 이동, 일일 한도 초과, 중단한 스트림은 전송하지 않음", async () => {
 		const { events } = startSentry();
