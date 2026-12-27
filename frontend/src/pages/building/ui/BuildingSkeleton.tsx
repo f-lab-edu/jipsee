@@ -3,6 +3,7 @@
 import { Box, VStack } from "@seed-design/react";
 import { useSession } from "@/entities/session/model/useSession";
 import { buildingSkeletonStyles } from "@/pages/building/config/buildingSkeletonStyles";
+import ContentContainer from "@/shared/ui/ContentContainer";
 import ResultSkeleton from "@/shared/ui/ResultSkeleton";
 import Footer from "@/widgets/footer/ui/Footer";
 import BuildingHeader from "@/widgets/header/ui/BuildingHeader";
@@ -27,9 +28,11 @@ export default function BuildingSkeleton({
 		<>
 			<BuildingHeader session={session} currentPath={currentPath} />
 			<VStack as="main" data-area="main" {...style.main}>
-				<Box data-testid="building-route-loading" {...style.body}>
-					<ResultSkeleton />
-				</Box>
+				<ContentContainer>
+					<Box data-testid="building-route-loading" {...style.body}>
+						<ResultSkeleton />
+					</Box>
+				</ContentContainer>
 			</VStack>
 			<Footer />
 		</>

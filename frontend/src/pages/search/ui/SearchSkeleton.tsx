@@ -2,6 +2,7 @@
 
 import { Box } from "@seed-design/react";
 import { useSession } from "@/entities/session/model/useSession";
+import { searchPageStyles } from "@/pages/search/config/searchPageStyles";
 import SearchPanelGroup from "@/pages/search/ui/SearchPanelGroup";
 import SearchScreen from "@/pages/search/ui/SearchScreen";
 import ResultSkeleton from "@/shared/ui/ResultSkeleton";
@@ -27,7 +28,10 @@ export default function SearchSkeleton({ keyword }: SearchSkeletonProps) {
 				showsNoticeOnMobile={false}
 				invalid={false}
 			/>
-			<Box data-testid="search-route-loading">
+			<Box
+				data-testid="search-route-loading"
+				{...searchPageStyles.skeletonCell}
+			>
 				<ResultSkeleton />
 			</Box>
 		</SearchScreen>
