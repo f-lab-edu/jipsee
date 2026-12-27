@@ -1,7 +1,6 @@
 import type { PolicyDocument } from "@/pages/policy/model/policyDocument";
 import { paths } from "@/shared/routes/paths";
 
-// 임시 초안. 본문 문서(2026-11-12-s6-policy-content.md) 1절을 그대로 옮김. 처리 위탁과 국외 이전의 수탁자별 표는 수탁자를 소제목으로 둔 줄 묶음으로 옮김
 export const privacyDocument: PolicyDocument = {
 	title: "개인정보처리방침",
 	effectiveDate: "2026.12.28",

@@ -38,6 +38,7 @@ const LOGGED_IN = process.env.TC_SESSION === "in";
 
 const TERMS = { path: "/policies/terms", title: "이용약관" };
 const PRIVACY = { path: "/policies/privacy", title: "개인정보처리방침" };
+const PRIVACY_PREVIOUS_PATH = "/policies/privacy/2026-11-17";
 const DATA_SOURCES = { path: "/policies/data-sources", title: "데이터 출처" };
 const ALL_PAGES = [TERMS, PRIVACY, DATA_SOURCES];
 
@@ -359,24 +360,6 @@ for (const { label, viewport, layout } of SCREENS) {
 							).toHaveCount(paragraphCount);
 						}
 					});
-
-					test(`${caseId("P3", 10)} ${label} ${title} 시행일 줄 위에 임시 초안 안내가 보임`, async ({
-						page,
-					}) => {
-						test.skip(isHiddenPolicyPath(path), PHASE1_POLICY_SKIP_REASON);
-						await gotoAndSettle(page, path);
-						const notice = page.locator(
-							`[data-area="policy-draft-notice-${layout}"]`,
-						);
-						await expect(notice).toHaveText(DRAFT_NOTICE);
-						const noticeBox = await notice.boundingBox();
-						const dateBox = await page
-							.locator(`[data-area="policy-effective-date-${layout}"]`)
-							.boundingBox();
-						expect(
-							(noticeBox?.y ?? 0) + (noticeBox?.height ?? 0),
-						).toBeLessThanOrEqual(dateBox?.y ?? 0);
-					});
 				}
 
 				// P4 데이터 출처 화면
@@ -482,7 +465,6 @@ for (const { label, viewport, layout } of SCREENS) {
 				? {
 						h1: ["22px", "30px"],
 						body: ["15px", "25px"],
-						notice: ["14px", "21px"],
 						clauseTitle: ["17px", "24px"],
 						clauseTop: ["28px", "28px"],
 						dt: ["13px", "18px"],
@@ -492,7 +474,6 @@ for (const { label, viewport, layout } of SCREENS) {
 				: {
 						h1: ["26px", "35px"],
 						body: ["16px", "27px"],
-						notice: ["15px", "23px"],
 						clauseTitle: ["18px", "26px"],
 						clauseTop: ["36px", "32px"],
 						dt: ["14px", "24px"],
@@ -500,48 +481,8 @@ for (const { label, viewport, layout } of SCREENS) {
 						limit: ["15px", "24px"],
 					};
 			const policyTokens = POLICY_TOKENS[theme];
-			const draftNotice = (page: Page, area: string) =>
-				page.locator(`[data-area="${area}-draft-notice-${layout}"]`);
-
-			test(`${caseId("P6", 1)} ${label} ${theme} 임시 초안 안내가 브랜드 테두리 상자이고 정보 아이콘이 있음`, async ({
-				page,
-			}) => {
-				test.skip(PHASE2_OFF, PHASE1_POLICY_SKIP_REASON);
-				await gotoAndSettle(page, TERMS.path);
-				const notice = draftNotice(page, "policy");
-				const style = await readStyle(notice, [
-					"border-top-width",
-					"border-top-color",
-					"border-top-left-radius",
-					"padding-top",
-					"padding-left",
-					"background-color",
-				]);
-				expect(style["border-top-width"]).toBe("1px");
-				expect(
-					sameColor(style["border-top-color"], policyTokens.borderBrandSolid),
-				).toBe(true);
-				expect(style["border-top-left-radius"]).toBe("12px");
-				expect(style["padding-top"]).toBe("12px");
-				expect(style["padding-left"]).toBe("16px");
-				expect(
-					sameColor(style["background-color"], policyTokens.bgInformativeWeak),
-				).toBe(true);
-				const icon = await readBox(notice.locator("svg"));
-				expect([icon.width, icon.height]).toEqual([20, 20]);
-				const text = await readStyle(notice.locator("p"), [
-					"font-size",
-					"line-height",
-					"font-weight",
-					"color",
-				]);
-				expect([text["font-size"], text["line-height"]]).toEqual(size.notice);
-				expect(text["font-weight"]).toBe("500");
-				expect(sameColor(text.color, token.fgNeutral)).toBe(true);
-			});
-
 			if (theme === "light") {
-				test(`${caseId("P6", 2)} ${label} 제목 글자와 제목 아래 안내 간격이 보드와 같음`, async ({
+				test(`${caseId("P6", 2)} ${label} 제목 글자가 보드와 같음`, async ({
 					page,
 				}) => {
 					for (const { path } of ALL_PAGES.filter(
@@ -556,14 +497,6 @@ for (const { label, viewport, layout } of SCREENS) {
 						]);
 						expect([style["font-size"], style["line-height"]]).toEqual(size.h1);
 						expect(style["font-weight"]).toBe("700");
-						if (path === DATA_SOURCES.path) continue;
-						const headingBox = await readBox(heading);
-						const noticeBox = await readBox(
-							page.locator(`[data-area$="-draft-notice-${layout}"]`),
-						);
-						expect(
-							noticeBox.y - (headingBox.y + headingBox.height),
-						).toBeCloseTo(16, 0);
 					}
 				});
 
@@ -1145,3 +1078,13 @@ for (const { label, viewport, layout } of SCREENS) {
 		}
 	});
 }
+
+test(`${caseId("P3", 10)} 정책 문서 화면에 임시 초안 안내 문구가 없음`, async ({
+	page,
+}) => {
+	test.skip(PHASE2_OFF, PHASE1_POLICY_SKIP_REASON);
+	for (const path of [TERMS.path, PRIVACY.path, PRIVACY_PREVIOUS_PATH]) {
+		await gotoAndSettle(page, path);
+		await expect(page.getByText(DRAFT_NOTICE)).toHaveCount(0);
+	}
+});
