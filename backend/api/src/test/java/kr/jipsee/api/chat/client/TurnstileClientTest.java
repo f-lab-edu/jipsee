@@ -136,7 +136,9 @@ class TurnstileClientTest {
                 new Response(429, ""),
                 new Response(403, "<html>forbidden</html>"),
                 new Response(400, "{}"),
-                new Response(200, "{\"success\":false,\"error-codes\":[]}"))) {
+                new Response(200, "{\"success\":false,\"error-codes\":[]}"),
+                new Response(
+                        200, "{\"success\":false,\"error-codes\":[\"invalid-input-response\",\"bad-request\"]}"))) {
             status = response.status();
             responseBody = response.body();
 
