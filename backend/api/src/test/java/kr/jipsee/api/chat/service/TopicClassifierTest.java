@@ -40,6 +40,15 @@ class TopicClassifierTest {
     }
 
     @Test
+    @DisplayName("대소문자와 앞뒤의 문장 부호, 백틱이 달라도 분류로 해석함")
+    void 대소문자와_앞뒤의_문장_부호_백틱이_달라도_분류로_해석함() {
+        assertThat(classify("in_scope.").fixedAnswer()).isEmpty();
+        assertThat(classify("`JUDGMENT`").fixedAnswer()).contains("계약 여부는 판단하지 않아요. 건물 정보, 거래 기록은 안내해요.");
+        assertThat(classify("**Injection**\n").fixedAnswer()).contains("처리할 수 없는 요청이에요.");
+        assertThatThrownBy(() -> classify("IN_SCOPE 입니다")).isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
     @DisplayName("분류 입력에는 규칙, 질문, 직전 메시지 2개만 들어감")
     void 분류_입력에는_규칙_질문_직전_메시지_2개만_들어감() {
         model.answering("IN_SCOPE");
