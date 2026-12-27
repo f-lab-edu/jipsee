@@ -364,6 +364,21 @@ class ChatStreamServiceTest {
                 .verifyComplete();
     }
 
+    @Test
+    @DisplayName("사전 검사가 90초를 다 쓰면 한도 차감과 LLM 호출 없이 error임")
+    void 사전_검사가_전체_상한을_다_쓰면_차감과_호출_없이_error임() {
+        service = newService();
+
+        List<ChatEvent> events = service.stream(newChat(), 7L, Duration.ofSeconds(90))
+                .collectList()
+                .block();
+
+        assertThat(events).containsExactly(new ChatEvent.Error("INTERNAL_ERROR"));
+        then(limiter).shouldHaveNoInteractions();
+        then(classifier).shouldHaveNoInteractions();
+        assertThat(model.prompts()).isEmpty();
+    }
+
     private void givenHistory(int count, int length) {
         List<ChatMessageView> messages = IntStream.rangeClosed(1, count)
                 .mapToObj(number -> new ChatMessageView(

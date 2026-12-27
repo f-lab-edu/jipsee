@@ -69,6 +69,10 @@ public class ChatStreamService {
     }
 
     public Flux<ChatEvent> stream(ChatMessageRequest request, long userId, Duration elapsed) {
+        Duration remaining = TOTAL_TIMEOUT.minus(elapsed);
+        if (!remaining.isPositive()) {
+            return Flux.just(ChatEvent.Error.internal());
+        }
         String key =
                 dailyLimiter.tryConsume(userId).orElseThrow(() -> new BusinessException(ErrorCode.CHAT_DAILY_LIMIT));
         RequestState state = new RequestState(key);
@@ -79,7 +83,7 @@ public class ChatStreamService {
                 .flatMapMany(prepared -> answer(request, userId, prepared, usage, state))
                 .concatMap(state::probeBeforeFirstDelta)
                 .doOnNext(state::observe)
-                .mergeWith(deadline(TOTAL_TIMEOUT.minus(elapsed), state))
+                .mergeWith(deadline(remaining, state))
                 .onErrorResume(error -> {
                     log.error("챗봇 스트림 처리 실패", error);
                     state.fail();
@@ -179,7 +183,7 @@ public class ChatStreamService {
     }
 
     private static Mono<ChatEvent> deadline(Duration remaining, RequestState state) {
-        return Mono.delay(remaining.isNegative() ? Duration.ZERO : remaining)
+        return Mono.delay(remaining)
                 .filter(tick -> state.abort())
                 .flatMap(tick -> Mono.<ChatEvent>error(new TimeoutException("챗봇 응답 전체 상한 초과")));
     }
