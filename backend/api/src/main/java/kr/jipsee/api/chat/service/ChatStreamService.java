@@ -82,11 +82,10 @@ public class ChatStreamService {
                 .subscribeOn(Schedulers.boundedElastic())
                 .flatMapMany(prepared -> answer(request, userId, prepared, usage, state))
                 .concatMap(state::probeBeforeFirstDelta)
-                .doOnNext(state::observe)
                 .mergeWith(deadline(remaining, state))
                 .onErrorResume(error -> {
                     log.error("챗봇 스트림 처리 실패", error);
-                    state.fail();
+                    state.abort();
                     return Flux.just(ChatEvent.Error.internal());
                 })
                 .doOnCancel(state::cancel);
@@ -210,7 +209,6 @@ public class ChatStreamService {
         private final AtomicReference<Outcome> outcome = new AtomicReference<>(Outcome.RUNNING);
         private final AtomicReference<ChatEvent> lastEmitted = new AtomicReference<>();
         private final AtomicBoolean probed = new AtomicBoolean();
-        private final AtomicBoolean firstDeltaGenerated = new AtomicBoolean();
         private final AtomicBoolean firstDeltaDelivered = new AtomicBoolean();
         private final AtomicBoolean restored = new AtomicBoolean();
 
@@ -225,14 +223,11 @@ public class ChatStreamService {
             return Flux.just(event);
         }
 
-        void observe(ChatEvent event) {
-            if (event instanceof ChatEvent.Delta) {
-                firstDeltaGenerated.set(true);
-            }
-        }
-
         void emit(ChatEvent event) {
             lastEmitted.set(event);
+            if (event instanceof ChatEvent.Error) {
+                restoreUnlessDelivered();
+            }
         }
 
         void confirmDelivery() {
@@ -249,15 +244,15 @@ public class ChatStreamService {
             return outcome.compareAndSet(Outcome.RUNNING, Outcome.ABORTED);
         }
 
-        void fail() {
+        void cancel() {
             abort();
-            if (!firstDeltaGenerated.get()) {
-                restore();
+            if (outcome.get() == Outcome.ABORTED) {
+                restoreUnlessDelivered();
             }
         }
 
-        void cancel() {
-            if (abort() && !firstDeltaDelivered.get()) {
+        private void restoreUnlessDelivered() {
+            if (!firstDeltaDelivered.get()) {
                 restore();
             }
         }

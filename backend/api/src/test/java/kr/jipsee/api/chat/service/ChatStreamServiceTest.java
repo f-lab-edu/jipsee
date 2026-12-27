@@ -271,12 +271,15 @@ class ChatStreamServiceTest {
                 Flux.error(new IllegalStateException("중간 실패"))));
         service = newService();
 
-        List<ChatEvent> events = service.stream(newChat(), 7L, Duration.ZERO)
-                .filter(event -> !(event instanceof ChatEvent.Heartbeat))
-                .collectList()
-                .block();
+        StepVerifier.create(
+                        service.stream(newChat(), 7L, Duration.ZERO)
+                                .filter(event -> !(event instanceof ChatEvent.Heartbeat)),
+                        1)
+                .expectNext(new ChatEvent.Delta("일부"))
+                .thenRequest(1)
+                .expectNext(new ChatEvent.Error("INTERNAL_ERROR"))
+                .verifyComplete();
 
-        assertThat(events).containsExactly(new ChatEvent.Delta("일부"), new ChatEvent.Error("INTERNAL_ERROR"));
         then(limiter).should(never()).restore(any());
     }
 
@@ -298,19 +301,35 @@ class ChatStreamServiceTest {
     }
 
     @Test
-    @DisplayName("저장이 실패하면 done 없이 error이고 delta가 이미 나갔으므로 복구하지 않음")
+    @DisplayName("delta가 전달되기 전에 실패하면 LLM이 delta를 만들었어도 차감 1회를 복구함")
+    void delta가_전달되기_전에_실패하면_차감을_복구함() {
+        model.streaming(Flux.concat(
+                Flux.just(new ChatResponse(List.of(new Generation(new AssistantMessage("일부"))))),
+                Flux.error(new IllegalStateException("중간 실패"))));
+        service = newService();
+
+        service.stream(newChat(), 7L, Duration.ZERO).collectList().block();
+
+        then(limiter).should(times(1)).restore(LIMIT_KEY);
+    }
+
+    @Test
+    @DisplayName("저장이 실패하면 done 없이 error이고 delta가 이미 전달됐으므로 복구하지 않음")
     void 저장이_실패하면_done_없이_error이고_복구하지_않음() {
         given(chatService.save(anyLong(), any(), any(), any(), any(ChatAnswer.class)))
                 .willThrow(new IllegalStateException("저장 실패"));
         model.streaming("답");
         service = newService();
 
-        List<ChatEvent> events = service.stream(newChat(), 7L, Duration.ZERO)
-                .filter(event -> !(event instanceof ChatEvent.Heartbeat))
-                .collectList()
-                .block();
+        StepVerifier.create(
+                        service.stream(newChat(), 7L, Duration.ZERO)
+                                .filter(event -> !(event instanceof ChatEvent.Heartbeat)),
+                        1)
+                .expectNext(new ChatEvent.Delta("답"))
+                .thenRequest(1)
+                .expectNext(new ChatEvent.Error("INTERNAL_ERROR"))
+                .verifyComplete();
 
-        assertThat(events).containsExactly(new ChatEvent.Delta("답"), new ChatEvent.Error("INTERNAL_ERROR"));
         then(limiter).should(never()).restore(any());
     }
 
